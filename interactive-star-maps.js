@@ -2,10 +2,9 @@
  * Interactive Star Maps
  * Deterministic, dependency-free local stellar-neighbourhood explorer.
  *
- * Rendering is deliberately split into two layers: a tiny WebGL shader paints
- * the deep-field background while a 2D canvas keeps astrometric labels, hit
- * testing and assistive state sharp and deterministic.  If WebGL is unavailable
- * the map remains fully usable with the 2D fallback.
+ * The map's approximate teaching coordinates render in 2D. An optional,
+ * non-data backdrop may use WebGL; its generated points are never selectable,
+ * never enter the plotted catalogue and never represent observations.
  */
 
 const THREE_SAFE_CLAMP = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, Number(value) || 0));
@@ -19,9 +18,7 @@ class InteractiveStarMaps {
         this.animationFrame = null;
         this.cosmosFrame = null;
         this.cosmos = null;
-        this.cosmosIdleId = null;
-        this.cosmosDelayTimer = null;
-        this.cosmosGeneration = 0;
+        this.artVisible=true;
         this.camera = { x: 0, y: 0, zoom: 1 };
         this.pointer = { active: false, moved: false, id: null, x: 0, y: 0 };
         this.routesVisible = true;
@@ -32,9 +29,9 @@ class InteractiveStarMaps {
         this.selected = null;
         this.selectedIndex = 0;
         this.tutorialStep = 0;
-        this.prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        this.motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
         this.stars = this.createCatalog();
-        this.backgroundStars = this.createBackgroundStars(360);
+        this.backgroundStars=null;
     }
 
     createCatalog() {
@@ -193,7 +190,6 @@ class InteractiveStarMaps {
                 started: performance.now()
             };
             this.container.dataset.cosmosRenderer = 'webgl';
-            this.renderCosmos(performance.now());
         } catch (error) {
             console.warn('Star Maps GPU background unavailable; using deterministic 2D fallback.', error);
             this.container.dataset.cosmosRenderer = 'canvas-fallback';
@@ -201,39 +197,21 @@ class InteractiveStarMaps {
         }
     }
 
-    scheduleCosmosRenderer(container) {
-        const generation = ++this.cosmosGeneration;
-        container.dataset.cosmosRenderer = 'canvas-fallback';
-
-        const initialise = () => {
-            this.cosmosIdleId = null;
-            this.cosmosDelayTimer = null;
-            if (generation !== this.cosmosGeneration || this.container !== container || !container.isConnected || this.cosmos) return;
-            this.initCosmosRenderer();
-            this.scheduleRender();
-        };
-
-        const scheduleIdle = () => {
-            if (generation !== this.cosmosGeneration || this.container !== container || !container.isConnected) return;
-            if (typeof window.requestIdleCallback === 'function') {
-                this.cosmosIdleId = window.requestIdleCallback(initialise, { timeout: 1600 });
-            } else {
-                this.cosmosDelayTimer = window.setTimeout(initialise, 120);
-            }
-        };
-
-        // The complete deterministic canvas, controls, catalogue and tutorial
-        // are painted first. Shader compilation is then promoted during idle
-        // time, keeping the WebGL deep field as an enhancement rather than a
-        // startup dependency.
-        requestAnimationFrame(() => requestAnimationFrame(scheduleIdle));
+    paintBackdrop() {
+        if (this.cosmosFrame!==null) cancelAnimationFrame(this.cosmosFrame);
+        this.cosmosFrame=null;
+        if (!this.showArtwork || !this.cosmos || !this.artVisible || document.hidden) return;
+        const prefersStill=this.motionQuery.matches || Boolean(window.__itaMotionPaused);
+        this.renderCosmos(performance.now(),prefersStill);
     }
 
-    renderCosmos(now) {
-        if (!this.cosmos || document.hidden) return;
+    renderCosmos(now, still = false) {
+        this.cosmosFrame=null;
+        if (!this.showArtwork || !this.cosmos || !this.artVisible || document.hidden) return;
         const { canvas, gl, program } = this.cosmos;
         const rect = canvas.getBoundingClientRect();
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        if (!rect.width || !rect.height) return;
+        const ratio = Math.min(window.devicePixelRatio || 1,1.5,Math.sqrt(1300000/(rect.width*rect.height)));
         const width = Math.max(1, Math.round(rect.width * ratio));
         const height = Math.max(1, Math.round(rect.height * ratio));
         if (canvas.width !== width || canvas.height !== height) {
@@ -241,14 +219,32 @@ class InteractiveStarMaps {
             canvas.height = height;
             gl.viewport(0, 0, width, height);
         }
-        gl.useProgram(program);
-        gl.uniform2f(this.cosmos.resolution, width, height);
-        gl.uniform1f(this.cosmos.time, this.prefersReducedMotion ? 0 : (now - this.cosmos.started) / 1000);
-        gl.uniform2f(this.cosmos.camera, this.camera.x, this.camera.y);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (!this.prefersReducedMotion) {
-            this.cosmosFrame = requestAnimationFrame((time) => this.renderCosmos(time));
+        const latest=this.cosmos.lastPaint;
+        if (still || latest==null || now-latest>=49) {
+            gl.useProgram(program);
+            gl.uniform2f(this.cosmos.resolution,width,height);
+            gl.uniform1f(this.cosmos.time,still ? 0 : (now-this.cosmos.started)/1000);
+            gl.uniform2f(this.cosmos.camera,this.camera.x,this.camera.y);
+            gl.drawArrays(gl.TRIANGLES,0,3);
+            this.cosmos.lastPaint=now;
         }
+        if (!still) this.cosmosFrame=requestAnimationFrame(time=>this.renderCosmos(time));
+    }
+
+    setBackdrop(value) {
+        this.showArtwork=Boolean(value);
+        const canvas=this.container.querySelector('#star-map-cosmos');
+        const bump=this.container.querySelector('#stellar-map-backdrop-status');
+        if (this.showArtwork && !this.backgroundStars) this.backgroundStars=this.createBackgroundStars(360);
+        if (this.showArtwork && !this.cosmos && !this.backdropAttempted) {
+            this.backdropAttempted=true;
+            this.initCosmosRenderer();
+        }
+        canvas.hidden=!this.showArtwork || !this.cosmos;
+        this.container.dataset.cosmosRenderer=!this.showArtwork ? 'off' : this.cosmos?'webgl':'canvas-fallback';
+        bump.textContent=this.showArtwork ? 'Illustrated background · points are not observations' : 'Teaching coordinates · catalogue objects only';
+        this.paintBackdrop();
+        this.scheduleRender();
     }
 
     createCanvas(containerOrId) {
@@ -260,12 +256,14 @@ class InteractiveStarMaps {
         container.dataset.starMapReady = 'true';
         this.canvas = container.querySelector('#star-map');
         this.context = this.canvas.getContext('2d', { alpha: true });
+        this.backdropAttempted=false;
+        this.artVisible=true;
+        this.setBackdrop(false);
         this.bindControls();
         this.resizeObserver = new ResizeObserver(() => this.resize());
         this.resizeObserver.observe(container.querySelector('.stellar-map-viewport'));
         this.resize();
         this.selectStar(this.stars[0], false);
-        this.scheduleCosmosRenderer(container);
         return this.canvas;
     }
 
@@ -276,7 +274,7 @@ class InteractiveStarMaps {
             <section class="stellar-map-shell" aria-labelledby="stellar-map-heading">
                 <div class="stellar-map-command">
                     <div>
-                        <p class="stellar-map-eyebrow">LOCAL STELLAR REFERENCE FRAME · ICRS-INSPIRED EDUCATIONAL PROJECTION</p>
+                        <p class="stellar-map-eyebrow">TEACHING FRAME · APPROXIMATE 3D COORDINATES</p>
                         <h2 id="stellar-map-heading">Astrometry flight console</h2>
                     </div>
                     <button id="stellar-map-tutorial" class="stellar-map-button stellar-map-tutorial-button" type="button" aria-haspopup="dialog">Guided tutorial</button>
@@ -305,13 +303,17 @@ class InteractiveStarMaps {
                     <button id="stellar-map-orbits" class="stellar-map-button" type="button" aria-pressed="true">Habitable zones on</button>
                     <button id="stellar-map-reset" class="stellar-map-button" type="button">Reset view</button>
                 </div>
+                <div class="stellar-map-layer-note">
+                    <label for="stellar-map-backdrop"><input id="stellar-map-backdrop" type="checkbox" aria-describedby="stellar-map-layer-explainer"> Illustrated background</label>
+                    <p id="stellar-map-layer-explainer">Projected axes compress long distances. Use the <a href="tracker.html">nearby-star tracker</a> for source-linked distances. Background art adds no catalogue stars.</p>
+                </div>
                 <div class="stellar-map-stage">
                     <div class="stellar-map-viewport">
-                        <canvas id="star-map-cosmos" class="stellar-map-cosmos" aria-hidden="true"></canvas>
+                        <canvas id="star-map-cosmos" class="stellar-map-cosmos" aria-hidden="true" hidden></canvas>
                         <canvas id="star-map" class="stellar-map-canvas" tabindex="0" role="application" aria-label="Interactive stellar map" aria-describedby="stellar-map-instructions stellar-map-announcer"></canvas>
                         <p id="stellar-map-instructions" class="visually-hidden">Use arrow keys to pan, plus and minus to zoom, N and P to move between stars, V to change projection, L to toggle routes, T to open the tutorial, Enter to center the selected star, and R to reset.</p>
                         <div class="stellar-map-hud" aria-hidden="true">
-                            <span class="stellar-map-status">GPU deep field · deterministic astrometry</span>
+                            <span class="stellar-map-status" id="stellar-map-backdrop-status">Teaching coordinates · catalogue objects only</span>
                             <span id="stellar-map-coordinates" class="stellar-map-coordinates">XY · 0, 0 · 100%</span>
                         </div>
                         <div class="stellar-map-zoom" aria-label="Map zoom controls">
@@ -477,13 +479,25 @@ class InteractiveStarMaps {
             event.preventDefault();
             this.scheduleRender();
         });
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && this.cosmos && !this.cosmosFrame) this.renderCosmos(performance.now());
-            if (document.hidden && this.cosmosFrame) {
-                cancelAnimationFrame(this.cosmosFrame);
-                this.cosmosFrame = null;
-            }
-        }, { signal: this.createAbortController().signal });
+        const signal=this.createAbortController().signal;
+        const art=this.container.querySelector('#stellar-map-backdrop');
+        art.addEventListener('change',()=>this.setBackdrop(art.checked),{signal});
+        const paint=()=>this.paintBackdrop();
+        document.addEventListener('visibilitychange',paint,{signal});
+        window.addEventListener('ita:motion-preference',paint,{signal});
+        this.motionQuery.addEventListener('change',paint,{signal});
+        this.container.querySelector('#star-map-cosmos').addEventListener('webglcontextlost',event=>{
+            event.preventDefault();
+            this.cosmos=null;
+            this.setBackdrop(art.checked);
+        },{signal});
+        if (typeof IntersectionObserver==='function') {
+            this.artObserver=new IntersectionObserver(([entry])=>{
+                this.artVisible=entry.isIntersecting;
+                this.paintBackdrop();
+            },{rootMargin:'70px'});
+            this.artObserver.observe(this.canvas);
+        }
         this.renderObjectList();
     }
 
@@ -542,7 +556,7 @@ class InteractiveStarMaps {
 
     tutorialSteps() {
         return [
-            { title: 'Read the reference frame', copy: 'This is a compact 3D educational projection. Galactic XY, XZ and YZ views reveal why a flat sky chart cannot encode true spatial neighbourhoods.' },
+            { title: 'Read the reference frame', copy: 'The planes project approximate teaching coordinates. A route on this map is a line to a system, not a navigation trajectory. The optional illustrated field does not add stars to the catalogue.' },
             { title: 'Interrogate the catalogue', copy: 'Search or filter the map, then use N and P on the focused canvas to move between objects. The list below the viewport offers the same targets as ordinary accessible buttons.' },
             { title: 'Translate parallax into distance', copy: 'For nearby stars, distance in parsecs is approximately 1 divided by parallax in arcseconds. The console reports the equivalent milliarcsecond parallax and distance modulus.' },
             { title: 'Compare stellar physics', copy: 'Temperature, luminosity, mass, radius and spectral class place a star on the Hertzsprung–Russell diagram. Habitable-zone rings scale approximately with the square root of luminosity.' },
@@ -629,14 +643,16 @@ class InteractiveStarMaps {
         const ctx = this.context;
         const { width, height } = this.viewport;
         ctx.clearRect(0, 0, width, height);
-        if (!this.cosmos) {
+        if (!this.showArtwork || !this.cosmos) {
             const gradient = ctx.createRadialGradient(width * 0.52, height * 0.48, 20, width * 0.52, height * 0.48, Math.max(width, height) * 0.74);
             gradient.addColorStop(0, '#08162e');
             gradient.addColorStop(0.5, '#040a19');
             gradient.addColorStop(1, '#01030a');
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, width, height);
-            this.drawBackground(ctx, width, height);
+            if (this.showArtwork) this.drawBackground(ctx, width, height);
+        } else if (this.motionQuery.matches || window.__itaMotionPaused) {
+            this.paintBackdrop();
         }
         this.drawGrid(ctx, width, height);
         if (this.routesVisible) this.drawRoutes(ctx);
@@ -902,12 +918,10 @@ class InteractiveStarMaps {
     }
 
     destroy() {
-        this.cosmosGeneration += 1;
         this.resizeObserver?.disconnect();
+        this.artObserver?.disconnect();
         if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
         if (this.cosmosFrame) cancelAnimationFrame(this.cosmosFrame);
-        if (this.cosmosIdleId !== null && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(this.cosmosIdleId);
-        if (this.cosmosDelayTimer !== null) clearTimeout(this.cosmosDelayTimer);
         this.abortController?.abort();
         if (this.cosmos?.gl) {
             this.cosmos.gl.deleteBuffer(this.cosmos.buffer);
@@ -915,8 +929,6 @@ class InteractiveStarMaps {
         }
         this.animationFrame = null;
         this.cosmosFrame = null;
-        this.cosmosIdleId = null;
-        this.cosmosDelayTimer = null;
         this.cosmos = null;
     }
 }

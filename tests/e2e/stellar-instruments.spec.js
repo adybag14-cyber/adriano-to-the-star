@@ -341,3 +341,52 @@ test('Education keeps privacy notice clickable inside the phone controls, not ov
   await link.click();
   await expect(page).toHaveURL(/\/privacy\.html/);
 });
+
+
+test('star-map artwork is opt-in, does not relabel the data and has a 2D mode',async({page})=>{
+  await page.addInitScript(()=>{
+    const context=HTMLCanvasElement.prototype.getContext;
+    window.illustrationContextCalls=0;
+    HTMLCanvasElement.prototype.getContext=function(kind,...args){
+      if (this.id==='star-map-cosmos' && /^webgl/.test(kind)) {
+        window.illustrationContextCalls++;
+        return null;
+      }
+      return context.call(this,kind,...args);
+    };
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/star-maps.html',{waitUntil:'domcontentloaded'});
+  const camera=page.locator('#star-map');
+  await expect(camera).toBeVisible();
+  await page.locator('#stellar-map-search').fill('TRAPPIST');
+  await expect(page.locator('#stellar-map-name')).toHaveText('TRAPPIST-1');
+  await page.locator('#stellar-map-projection').selectOption('yz');
+  await expect(camera).toHaveAttribute('aria-label',/YZ projection/);
+  const position=await camera.getAttribute('aria-label');
+  const controls=page.getByRole('checkbox',{name:'Illustrated background'});
+  const badge=page.locator('#stellar-map-backdrop-status');
+  const canvas=page.locator('#star-map-cosmos');
+  const text=page.locator('.stellar-map-layer-note');
+  const actual=page.locator('.stellar-map-detail');
+  const original=await actual.innerText();
+  await expect(controls).not.toBeChecked();
+  await expect(canvas).toBeHidden();
+  await expect(badge).toContainText('catalogue objects only');
+  expect(await page.evaluate(()=>window.illustrationContextCalls)).toBe(0);
+  const fingerprint=()=>camera.evaluate(n=>n.toDataURL());
+  const proof=await fingerprint();
+  await controls.press('Space');
+  await expect(controls).toBeChecked();
+  await expect(badge).toContainText('points are not observations');
+  await expect(text.getByRole('link',{name:'nearby-star tracker'})).toHaveAttribute('href','tracker.html');
+  await expect.poll(async()=>await fingerprint()).not.toBe(proof);
+  expect(await actual.innerText()).toBe(original);
+  expect(await camera.getAttribute('aria-label')).toBe(position);
+  expect(await page.evaluate(()=>window.illustrationContextCalls)).toBe(1);
+  await controls.press('Space');
+  await expect.poll(async()=>await fingerprint()).toBe(proof);
+  await expect(badge).toContainText('catalogue objects only');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+});

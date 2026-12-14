@@ -10,12 +10,19 @@ const consoleFailures = (page) => {
 };
 
 test.describe('Advanced Star Maps', () => {
-  test('renders the GPU-assisted educational console with complete keyboard and tutorial flows', async ({ page }) => {
+  test('renders the educational console without art by default and keeps its keyboard tutorial', async ({ page }) => {
     const failures = consoleFailures(page);
     await page.goto('/star-maps.html', { waitUntil: 'domcontentloaded' });
     const container = page.locator('#star-map-container');
     await expect(container).toHaveAttribute('data-star-map-ready', 'true');
+    await expect(container).toHaveAttribute('data-cosmos-renderer', 'off');
+    const artwork=page.getByRole('checkbox',{name:'Illustrated background'});
+    await expect(artwork).not.toBeChecked();
+    await artwork.check();
     await expect(container).toHaveAttribute('data-cosmos-renderer', /^(webgl|canvas-fallback)$/);
+    await expect(page.locator('#stellar-map-backdrop-status')).toContainText('points are not observations');
+    await artwork.uncheck();
+    await expect(container).toHaveAttribute('data-cosmos-renderer','off');
     await expect(page.locator('#star-map')).toHaveAttribute('role', 'application');
     await expect(page.locator('#stellar-map-object-list [role="option"]')).toHaveCount(17);
 

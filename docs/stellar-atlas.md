@@ -2,6 +2,7 @@
 
 **Work in progress.** This isolated branch is for review, not a release or a
 production deployment.
+
 The homepage is an illustrated invitation to the catalogue. The catalogue is
 a research tool. Those are different jobs. This branch changes the presentation
 of the generated Pages site without changing the science snapshots.
@@ -47,6 +48,12 @@ of the generated Pages site without changing the science snapshots.
   and catalogue source remain separate filters. The tracker ruler reads the
   rounded light-year figures already published in the accessible table; it
   does not infer values from the 3D view.
+- Interactive Star Maps still uses its small, approximate teaching frame.
+  The plotted buttons, sources and CPU geometry do not depend on GL.
+  The illustrated field is off by default and cannot change selections,
+  coordinate planes, route lines, data or distance labels. If requested,
+  it runs as a bounded decorative layer; without WebGL, the same option
+  uses a deterministic canvas. It is neither Gaia data nor sky photography.
 - The nearby-star tracker uses its **own** dated teaching snapshot (257
   systems: Sol, 12 landmarks and 244 host stars with 410 attached planets).
   The 30 NASA mission cards are a separate feed in the same file. Filters
