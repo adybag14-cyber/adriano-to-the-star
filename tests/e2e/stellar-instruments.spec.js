@@ -171,6 +171,23 @@ test('the texture fallback renders one globe inside the measured mobile frame', 
   await centred();
   const bounds = await globe.boundingBox();
   expect(bounds.height).toBeGreaterThan(145);
+
+  // At medium desktop sizes the old window-centred globe could underlap
+  // the right evidence card. Measure the actual rendered content area.
+  await page.setViewportSize({width:1100,height:760});
+  const frame = () => globe.evaluate(canvas => {
+    const b=canvas.getBoundingClientRect(), side=document.getElementById('ui-sidebar');
+    const right=document.getElementById('data-overlay').getBoundingClientRect().left-16;
+    const left=side.classList.contains('active') ? side.offsetLeft+side.offsetWidth+18 : 22;
+    return {left,right,globeLeft:b.left,globeRight:b.right,centreError: Math.abs((b.left+b.right-right-left)*.5)};
+  });
+  await expect.poll(async()=>(await frame()).centreError).toBeLessThan(1);
+  const opened=await frame();
+  expect(opened.globeLeft).toBeGreaterThanOrEqual(opened.left-1);
+  expect(opened.globeRight).toBeLessThanOrEqual(opened.right+1);
+  await page.locator('#education-menu-toggle').press('Enter');
+  await expect.poll(async()=>(await frame()).centreError).toBeLessThan(1);
+  expect((await frame()).globeLeft).toBeLessThan(opened.globeLeft-100);
 });
 
 async function trackerWithoutWebGL(page) {

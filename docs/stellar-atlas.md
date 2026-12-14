@@ -1,5 +1,7 @@
-# Stellar Atlas · visual branch
+# Stellar Atlas · visual review
 
+**Work in progress.** This isolated branch is for review, not a release or a
+production deployment.
 The homepage is an illustrated invitation to the catalogue. The catalogue is
 a research tool. Those are different jobs. This branch changes the presentation
 of the generated Pages site without changing the science snapshots.
@@ -38,6 +40,8 @@ of the generated Pages site without changing the science snapshots.
 - Education still owns its sky. It must never receive an ornamental sky,
   substitute observer, generated sky points or a lens. Its controls can open
   before the renderer is ready; the closed mobile panel cannot steal focus.
+  The software globe measures a safe area between the panels, not a fixed
+  window centre. This reframes the planet image, never a catalogue position.
   In the database, an
   indexed record is **not** necessarily a confirmed planet. Discovery facility
   and catalogue source remain separate filters. The tracker ruler reads the
@@ -74,7 +78,11 @@ of the generated Pages site without changing the science snapshots.
   a headset session. The latter requires an explicit action; the preview and
   controls remain available after a refusal or a failure. The local Pages
   build copies its renderer from the locked version of Three.js along with
-  the licence. There is no third-party module CDN at runtime.
+  the licence. There is no third-party module CDN at runtime. The actual
+  terrain scene layers low-frequency sediment, veins, bounded microtexture,
+  skimming light and aerial perspective in its fragment program. Inset rings
+  and markers are a model observation platform, not geology or a real
+  landing site.
 - Five Signal Studies share `experimental/connected-cosmos/signal-deck.css`.
   On the radio, the loop and trace show the **same** 100 dimensionless
   samples, not a spectrum or a physical radio feed. The simulated mesh is

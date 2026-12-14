@@ -58,6 +58,90 @@ export function createHorizon() {
     return backdrop;
 }
 
+const groundVertex = /* glsl */`
+  varying vec3 vGround;
+  varying vec3 vNormal;
+  void main() {
+    vGround = (modelMatrix * vec4(position,1.0)).xyz;
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vGround,1.0);
+  }
+`;
+
+const groundFragment = /* glsl */`
+  varying vec3 vGround;
+  varying vec3 vNormal;
+
+  float stoneHash(vec2 pos) {
+    vec3 p = fract(vec3(pos.xyx)*vec3(0.1031,0.11369,0.0973));
+    p += dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+  }
+  float grit(vec2 p) {
+    vec2 base = floor(p), t = fract(p);
+    vec2 w = t*t*(3.0-2.0*t);
+    return mix(mix(stoneHash(base),stoneHash(base+vec2(1.,0.)),w.x),
+      mix(stoneHash(base+vec2(0.,1.)),stoneHash(base+1.),w.x),w.y);
+  }
+  void main() {
+    vec2 p = vGround.xz;
+    float depth = length(vGround-cameraPosition);
+    float broad = grit(p*.23);
+    float seams = sin(p.y*1.03+p.x*.29+4.0*broad+.43*vGround.y);
+    float bands = smoothstep(.18,.68,seams);
+    float small = grit(p*2.7+vec2(2.0,-4.0));
+    float lower = bands*.54 + broad*.30 + small*.16;
+
+    vec3 shale = vec3(.085,.035,.047);
+    vec3 schist = vec3(.28,.126,.108);
+    vec3 stone = mix(shale,schist,lower);
+    float vein = 1.0-smoothstep(.016,.088,abs(seams-.79));
+    stone += vec3(.14,.080,.043)*vein*small;
+    // High spatial frequencies taper to avoid sparkle at headset distances.
+    float fine = grit(p*13.0)*2.0-1.0;
+    stone += vec3(.044,.026,.018)*fine*smoothstep(0.0,1.0,1.0-depth/24.0);
+    vec3 n = normalize(vNormal+vec3(.09*(small-.5),0,.1*(broad-.5)));
+    vec3 sun = normalize(vec3(.62,.125,-1.0));
+    vec3 eye = normalize(cameraPosition-vGround);
+    float lit = clamp(dot(n,sun),0.0,1.0);
+    float sky = .31+.44*max(n.y,0.0);
+    float glint = pow(max(dot(normalize(eye+sun),n),0.0),18.0)*(.14+.56*vein);
+    vec3 light = stone * (vec3(.29,.37,.58)*sky + vec3(1.25,.80,.58)*lit);
+    light += vec3(.84,.53,.26)*glint*.24;
+    // Shader-grade floor rings for the teaching viewpoint, not rock strata.
+    float radius = length(p);
+    float inlay = (1.-smoothstep(.026,.061,min(abs(radius-2.4),abs(radius-3.5)))) *
+      step(.21,abs(sin(atan(p.x,p.y)*12.)));
+    light = mix(light,vec3(.93,.41,.14),inlay*.9);
+    vec3 atmosphere = vec3(.39,.173,.15);
+    float mist = 1.0 - exp(-pow(depth*.034,1.24));
+    vec3 rgb = mix(light,atmosphere,min(.9,mist));
+    gl_FragColor = vec4(rgb,1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+function markerGeometry() {
+    // Reuse four materials over all twelve in-world view-range marks.
+    const pedestal = new THREE.CylinderGeometry(.23,.31,.13,6);
+    const section = new THREE.CylinderGeometry(.095,.16,.47,6);
+    const collar = new THREE.CylinderGeometry(.145,.106,.08,8);
+    const lens = new THREE.SphereGeometry(.061,12,6);
+    const bevel = new THREE.MeshStandardMaterial({color:0x8f877b,roughness:.69,metalness:.18});
+    const core = new THREE.MeshStandardMaterial({color:0x1c2639,roughness:.45,metalness:.29});
+    const orange = new THREE.MeshBasicMaterial({color:0xffa773});
+    const mount = new THREE.Group();
+    for (const [geometry,material,y] of [
+        [pedestal,bevel,.065],[section,core,.36],[collar,bevel,.62],[lens,orange,.649]
+    ]) {
+        const mesh = new THREE.Mesh(geometry,material);
+        mesh.position.y = y;
+        mount.add(mesh);
+    }
+    return mount;
+}
+
 export function populateTerrain(scene) {
     scene.background = new THREE.Color(0x0d192e);
     scene.fog = new THREE.FogExp2(0xb47465, 0.020);
@@ -76,22 +160,16 @@ export function populateTerrain(scene) {
         position.setY(i, blend * (2.8 + wave + detail + Math.sin((x+z)*.24)*1.25));
     }
     surface.computeVertexNormals();
-    const ground = new THREE.Mesh(surface, new THREE.MeshStandardMaterial({
-        color: 0x72505b, roughness: .93, metalness: .02, flatShading: true
+    const ground = new THREE.Mesh(surface, new THREE.ShaderMaterial({
+        vertexShader:groundVertex,fragmentShader:groundFragment,fog:false
     }));
     scene.add(ground);
-    // Direction markers are deliberately unlike measured terrain features.
-    const post = new THREE.BoxGeometry(.12,.7,.12);
-    const postMaterial = new THREE.MeshStandardMaterial({color:0x34475f,roughness:.8});
-    const tip = new THREE.BoxGeometry(.12,.035,.12);
-    const amber = new THREE.MeshBasicMaterial({color:0xffb481});
+    const template=markerGeometry();
     for (let i=0;i<12;i++) {
         const a = Math.PI*i/6;
-        const marker = new THREE.Mesh(post,postMaterial);
-        marker.position.set(3.5*Math.cos(a),.35,3.5*Math.sin(a));
-        const lamp = new THREE.Mesh(tip,amber);
-        lamp.position.y = .35;
-        marker.add(lamp);
+        const marker = template.clone();
+        marker.position.set(3.5*Math.cos(a),0,3.5*Math.sin(a));
+        marker.rotation.y=a;
         scene.add(marker);
     }
 }

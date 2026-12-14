@@ -61,21 +61,46 @@
       this.layoutObserver?.disconnect();
       if (typeof ResizeObserver === 'function') {
         this.layoutObserver = new ResizeObserver(() => this.resize());
-        for (const id of ['education-sky-status', 'data-overlay']) {
+        for (const id of ['education-sky-status', 'data-overlay', 'ui-sidebar']) {
           const node = document.getElementById(id);
           if (node) this.layoutObserver.observe(node);
+        }
+        const shelf = document.getElementById('education-menu-toggle');
+        if (shelf && !this.shelfObserver) {
+          this.shelfObserver = new MutationObserver(() => this.resize());
+          this.shelfObserver.observe(shelf,{attributes:true,attributeFilter:['aria-expanded']});
         }
       }
       this.resize();
     }
     resize() {
       const compact = innerWidth <= 760;
-      const overlayTop = document.getElementById('data-overlay')?.getBoundingClientRect().top || innerHeight;
+      const evidence = document.getElementById('data-overlay');
+      const actual = this.viewer.container.matches('#viewer-container');
       const statusBottom = document.getElementById('education-sky-status')?.getBoundingClientRect().bottom || 88;
-      const available = compact ? Math.max(80, overlayTop - statusBottom - 16) : Infinity;
-      const size = Math.max(80, Math.min(Math.min(innerWidth, innerHeight) * .51, available) * this.zoom);
-      const dpr = Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.5 : 2);
-      this.canvas.style.top = compact ? `${(statusBottom + overlayTop) / 2}px` : '50%';
+      const card = evidence?.getBoundingClientRect();
+      const overlayTop = card?.height ? card.top : innerHeight;
+      let centreX = innerWidth*.5, centreY = innerHeight*.5, available = Infinity;
+      if (actual && compact) {
+        centreY = (statusBottom + overlayTop) * .5;
+        available = Math.max(80, overlayTop - statusBottom - 16);
+      } else if (actual && card?.width) {
+        const shelf = document.getElementById('ui-sidebar');
+        const open = document.getElementById('education-menu-toggle')?.getAttribute('aria-expanded')==='true';
+        // offsetLeft/Width are layout coordinates, independent of the
+        // opening transform. Recalculate once, not on every screen frame.
+        const left = open && shelf ? shelf.offsetLeft + shelf.offsetWidth + 18 : 22;
+        const right = card.left-16;
+        if (right-left>=80) {
+          centreX = (right+left)*.5;
+          available = right-left;
+        }
+      }
+      const scale = Math.min(innerWidth,innerHeight)*.51;
+      const size = Math.max(80,Math.min(available,Math.min(scale,available)*this.zoom));
+      const dpr = Math.min(devicePixelRatio || 1, compact ? 1.5 : 2);
+      this.canvas.style.left = centreX+'px';
+      this.canvas.style.top = centreY+'px';
       this.canvas.style.width = `${size}px`;
       this.canvas.style.height = `${size}px`;
       const pixels = Math.round(size * dpr);

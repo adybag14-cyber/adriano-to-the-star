@@ -85,7 +85,25 @@ test('terrain, ridge and procedural sky shader compile on a flat canvas',async (
     gl.readPixels(0,0,384,256,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
     const colours = new Set();
     for (let i=0; i<pixels.length; i+=28) colours.add((pixels[i]<<16) + (pixels[i+1]<<8) + pixels[i+2]);
-    const result = { colours:colours.size, error:gl.getError(), triangles:renderer.info.render.triangles };
+    const land = new Set();
+    // WebGL readback starts at the bottom. Verify the foreground varies
+    // in its own right; an elaborate sky cannot pass a flat-ground check.
+    for (let y=10; y<67; y+=2) for (let x=30; x<354; x+=3) {
+      const i=(y*384+x)*4;
+      land.add((pixels[i]<<16) + (pixels[i+1]<<8) + pixels[i+2]);
+    }
+    const result = { colours:colours.size, groundColours:land.size,
+      error:gl.getError(), triangles:renderer.info.render.triangles };
+    camera.rotation.y=.64;
+    renderer.render(scene,camera);
+    gl.readPixels(0,0,384,256,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    let changed=0;
+    for (let y=10; y<67; y+=2) for (let x=30;x<354;x+=3) {
+      const i=(y*384+x)*4;
+      if(!land.has((pixels[i]<<16) + (pixels[i+1]<<8) + pixels[i+2])) changed++;
+    }
+    result.newGroundSamples=changed;
+    result.rotationError=gl.getError();
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:999999';
     document.body.appendChild(canvas);
     renderer.render(scene,camera);
@@ -95,6 +113,9 @@ test('terrain, ridge and procedural sky shader compile on a flat canvas',async (
   expect(errors).toEqual([]);
   expect(result.error).toBe(0);
   expect(result.colours).toBeGreaterThan(200);
+  expect(result.groundColours).toBeGreaterThan(150);
+  expect(result.newGroundSamples).toBeGreaterThan(50);
+  expect(result.rotationError).toBe(0);
   expect(result.triangles).toBeGreaterThan(32000);
 });
 
