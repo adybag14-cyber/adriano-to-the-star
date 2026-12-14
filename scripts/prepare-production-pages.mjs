@@ -5,6 +5,7 @@ import { FLIGHT_EXEMPT_PAGES, INDEXABLE_LABS, SITE_ORIGIN, SITE_PAGES, canonical
 import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './shared-site-header.mjs';
 import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
 import { engrave } from './stellar-plates.mjs';
+import { appendCommonsDeck } from './stellar-commons.mjs';
 
 const publicRoot = path.resolve(process.argv[2] || 'public');
 // Theme after the instrument-specific sheets; leave hand-offs and generated
@@ -252,6 +253,7 @@ async function transformPage(page) {
   html = applySharedHeader(html, page, homeHeader);
   html = applyInstrumentRail(html, page, homeHeader);
   html = stellarTheme(html, page.path);
+  html = appendCommonsDeck(html, page.path);
   const selfContainedRuntime = new Set(['exoplanet-pioneer.html', 'starsector.html']);
   if (!selfContainedRuntime.has(page.path) && !/(?:src=["'](?:\.\.\/)?i18n\.js(?:\?|["']))/i.test(html)) {
     const prefix = page.path.includes('/') ? '../' : '';

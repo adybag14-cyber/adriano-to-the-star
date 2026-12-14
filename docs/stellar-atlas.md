@@ -111,6 +111,13 @@ of the generated Pages site without changing the science snapshots.
 
 ## Architecture
 
+The Mission Commons rail links Members, Groups, Forum and Followers. Its
+engraving shows routes, not stars. The static site's group content and profile
+storage are browser-local; the forum is a static index and Followers has no
+public feed. This rail does not open a service, request permissions or send
+messages. On Followers, the profile link leads to the Members form instead
+of pointing at a dialog that is not present on that route.
+
 The unit of review is the generated site, not a source file opened directly.
 `scripts/prepare-production-pages.mjs` gives each eligible document one route
 identity and one visual family. The source homepage remains directly readable.

@@ -924,3 +924,187 @@ body[data-stellar-page="shop"] main .product-card :is(.buy-button,.download-butt
   min-height: 48px;
 }
 body[data-stellar-page="shop"] main .product-card button:hover { background: var(--atlas-ink); }
+
+
+/* Mission commons. The four stations are navigation aids, not data marks. */
+body[data-stellar-page] .commons-deck {
+  --commons-line:var(--atlas-hairline);
+  --commons-surface:#0a101e;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,.77fr);
+  gap:clamp(.75rem,2.1vw,1.9rem) clamp(1.25rem,3.2vw,3.6rem);
+  align-items:center;
+  padding:clamp(1.35rem,4.4vw,3.4rem) clamp(1.1rem,3.9vw,3.25rem) 0;
+  width:min(100%,76rem);
+  margin:clamp(2rem,5.2vw,5rem) auto;
+  border:1px solid var(--commons-line);
+  border-radius:6px;
+  background:
+      radial-gradient(ellipse at 78% 22%,#142337 0%,transparent 57%),
+      linear-gradient(127deg,#0a1320,var(--commons-surface) 64%,#09101a);
+}
+body[data-stellar-page] .commons-lead {
+  min-width:0;
+}
+body[data-stellar-page] .commons-overline {
+  display:flex;
+  align-items:center;
+  gap:clamp(.5rem,1.5vw,.92rem);
+  margin:0 0 .9rem;
+  font:460 .76rem/1.35 var(--atlas-mono);
+  letter-spacing:.065em;
+  text-transform:uppercase;
+  color:var(--atlas-soft);
+}
+.commons-overline span { display:inline-block; width:2.2rem; height:1px; background:currentColor; }
+body[data-stellar-page] .commons-lead > h2 {
+  margin:0;
+  color:var(--atlas-ink);
+  text-align:left;
+  text-transform:none;
+  text-shadow:none;
+  font:480 clamp(2.5rem,4.72vw,4.7rem)/.99 var(--atlas-sans);
+  letter-spacing:-.057em;
+}
+body[data-stellar-page] .commons-lead > h2 em {
+  font:italic 500 1.13em/.82 var(--atlas-italic);
+  letter-spacing:-.035em;
+}
+body[data-stellar-page] .commons-lead .commons-disclosure {
+  margin:1.2rem 0 0;
+  max-width:43ch;
+  text-align:left;
+  font:370 clamp(1rem,1.25vw,1.16rem)/1.57 var(--atlas-sans);
+  color:var(--atlas-mist);
+}
+body[data-stellar-page] .commons-plate {
+  min-width:0;
+  margin:0;
+}
+.commons-plate svg {
+  display:block;
+  width:100%;
+  max-height:280px;
+  color:#a9c1e6;
+  font:500 12px var(--atlas-mono);
+}
+.commons-point.active { color:var(--atlas-soft); }
+.commons-point:not(.active) { opacity:.79; }
+body[data-stellar-page] .commons-plate figcaption {
+  margin:0;
+  color:var(--atlas-mist);
+  font:400 .74rem/1.4 var(--atlas-mono);
+  letter-spacing:.045em;
+  text-align:center;
+  text-transform:uppercase;
+}
+.commons-plate figcaption span { padding-inline:.32rem; color:var(--atlas-soft); }
+body[data-stellar-page] .commons-nav {
+  grid-column:1/-1;
+  border-top:1px solid var(--commons-line);
+  max-width:none;
+  width:auto;
+}
+body[data-stellar-page] .commons-nav ol {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+body[data-stellar-page] .commons-nav li {
+  display:block;
+  min-width:0;
+  margin:0;
+  padding:0;
+}
+.commons-nav li + li { border-left:1px solid var(--commons-line); }
+body[data-stellar-page] .commons-nav a {
+  display:flex;
+  align-items:flex-start;
+  gap:.8rem;
+  position:relative;
+  min-height:100%;
+  padding:1.05rem clamp(.55rem,2vw,1.2rem);
+  color:var(--atlas-ink);
+  text-decoration:none;
+  text-align:left;
+  font:390 1.01rem/1.4 var(--atlas-sans);
+  border-radius:0;
+}
+body[data-stellar-page] .commons-nav li:first-child a { padding-left:0; }
+body[data-stellar-page] .commons-nav a:is(:focus-visible,:hover) .commons-label strong {
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+body[data-stellar-page] .commons-nav a[aria-current="page"]::before {
+  content:"";
+  display:block;
+  height:2px;
+  position:absolute;
+  inset:0 .55rem auto 0;
+  background:var(--atlas-dawn);
+}
+body[data-stellar-page] .commons-number {
+  color:var(--atlas-soft);
+  font:440 .78rem/1.7 var(--atlas-mono);
+  min-width:max-content;
+}
+body[data-stellar-page] .commons-label { min-width:0; }
+body[data-stellar-page] .commons-label :is(strong,small) { display:block; overflow-wrap:anywhere; }
+body[data-stellar-page] .commons-label strong { font-weight:570; }
+body[data-stellar-page] .commons-label small {
+  color:var(--atlas-mist);
+  font:385 .84rem/1.39 var(--atlas-sans);
+}
+@media (max-width:750px) {
+  body[data-stellar-page] .commons-deck {
+    grid-template-columns:minmax(0,1fr);
+    margin-block:2rem;
+  }
+  .commons-plate svg { max-height:178px; }
+  body[data-stellar-page] .commons-lead > h2 { font-size:clamp(2.5rem,10.1vw,3.9rem); }
+  body[data-stellar-page] .commons-nav ol { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .commons-nav li:nth-child(3) { border-left:none; }
+  .commons-nav li:nth-child(n+3) { border-top:1px solid var(--commons-line); }
+  body[data-stellar-page] .commons-nav li:nth-child(3) a { padding-left:0; }
+}
+@media (forced-colors:active) {
+  .commons-plate svg { forced-color-adjust:none; background:#090e1d; }
+  body[data-stellar-page] .commons-nav a[aria-current="page"]::before { background:Highlight; }
+}
+
+/* Local pages are disclosure-first. Keep text legible without making the
+   prototype look like an active membership or live activity service. */
+body[data-stellar-page="followers"] #logged-out-view .cta-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+}
+body[data-stellar-page="followers"] #logged-out-view p {
+  margin:.5rem auto 1.4rem;
+  max-width:36ch;
+  color:var(--atlas-mist);
+}
+body[data-stellar-page="members"] .commons-lock-icon {
+  display:block;
+  width:76%;
+  height:76%;
+  margin:auto;
+  color:var(--atlas-soft);
+}
+body[data-stellar-page="forum"] :is(.forum-category,.forum-post) {
+  color:var(--atlas-mist);
+}
+body[data-stellar-page="forum"] :is(.forum-category h3,.forum-post h4) { color:var(--atlas-ink); text-align:left; }
+body[data-stellar-page] :is(.commons-disclosure,.forum-post a,#logged-out-view a) {
+  overflow-wrap:anywhere;
+}
+@media (max-width:650px) {
+  body[data-stellar-page="forum"] .forum-categories {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:1rem !important;
+  }
+}

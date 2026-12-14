@@ -96,32 +96,32 @@
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>Followers</h1>
-            <p class="page-subtitle">Join Our Cosmic Community</p>
+            <p class="page-subtitle">A browser-local connection preview. No public follower feed is shown.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <div class="section-header">
-                    <h2>👥 Your Followers</h2>
+                    <h2>Connections preview</h2>
                     <div class="user-info">
                         <span class="user-display"></span>
-                        <button class="login-button" onclick="showModal('login-modal')">Login</button>
+                        <a class="login-button" href="members.html">Member profile</a>
                         <button class="logout-button" onclick="authManager.logout()" style="display: none;">Logout</button>
                     </div>
                 </div>
 
                 <div id="logged-out-view" style="text-align: center; padding: 3rem 0;">
-                    <h2>Log In to Connect With Members</h2>
-                    <p style="margin: 2rem 0; opacity: 0.9;">View and follow other members, leave comments & more.</p>
-                    <button class="cta-button" onclick="showModal('login-modal')">Log In</button>
+                    <h2>No public followers in this preview</h2>
+                    <p>You can manage your browser-local profile on the Members page.</p>
+                    <a class="cta-button" href="members.html">Open member profile</a>
                 </div>
 
                 <div id="logged-in-view" style="display: none;">
                     <div id="followers-list" class="followers-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
                         <div class="follower-card" style="background: rgba(0, 0, 0, 0.4); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                             <div style="font-size: 3rem; margin-bottom: 0.5rem;">👤</div>
-                            <h3 style="color: #67e8f9;">Coming Soon</h3>
-                            <p>Follower features will be available in Q1 2025</p>
+                            <h3>Profile preview</h3>
+                            <p>No follower feed is loaded here.</p>
                         </div>
                     </div>
                 </div>

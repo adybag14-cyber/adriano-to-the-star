@@ -184,3 +184,69 @@ test('local catalogue remains readable, searchable and pageable without a remote
   await page.locator('#game-search').clear();
   await expect(page.locator('.games-pager')).toContainText('Page 1');
 });
+
+// Mission commons is static navigation; do not log into a real account.
+test('community routes identify the local scope, share the same four shortcuts and do not open services',async ({page},proof)=>{
+  const names = ['members','groups','forum','followers'];
+  const out = [], errors = [];
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route('**/*',route=>{
+    const req=route.request(), url=new URL(req.url());
+    if(!['GET','HEAD'].includes(req.method())) {
+      out.push(req.method()+' '+url.pathname);
+      return route.abort();
+    }
+    if(url.origin!==base.origin && !['blob:','data:'].includes(url.protocol)) {
+      return route.abort();
+    }
+    return route.continue();
+  });
+  for (const current of names) {
+    await page.goto('/'+current+'.html',{waitUntil:'domcontentloaded'});
+    const deck=page.locator('.commons-deck');
+    await expect(deck).toHaveCount(1);
+    await expect(deck.getByRole('heading',{name:/community deck/i})).toBeVisible();
+    const list=deck.getByRole('navigation',{name:'Community routes'});
+    await expect(list).toBeVisible();
+    const links=list.getByRole('link');
+    await expect(links).toHaveCount(4);
+    expect(await links.evaluateAll(rows=>rows.map(a=>a.getAttribute('href'))))
+      .toEqual(names.map(name=>name+'.html'));
+    await expect(list.locator('[aria-current="page"]')).toHaveAttribute('href',current+'.html');
+    await expect(deck.locator('figure')).toContainText('not a sky chart');
+    for (const [width,height] of [[1440,950],[390,844],[320,650]]) {
+      await page.setViewportSize({width,height});
+      await expect.poll(async()=>await deck.evaluate(root=>{
+        const targets=[...root.querySelectorAll('a')];
+        return targets.filter(node=>{
+          const rect=node.getBoundingClientRect();
+          return rect.left<0 || rect.right>innerWidth+1 || rect.height<43.5;
+        }).length;
+      })).toBe(0);
+      if (width>=390) await proof.attach(current+'-'+width,{
+        body:await deck.screenshot({type:'jpeg',quality:89,animations:'disabled'}),
+        contentType:'image/jpeg'
+      });
+    }
+    const next=list.locator('a[href="'+names[(names.indexOf(current)+1)%4]+'.html"]');
+    await next.focus();
+    await expect(next).toBeFocused();
+    await next.press('Enter');
+    await expect(page).toHaveURL(new URL(names[(names.indexOf(current)+1)%4]+'.html',base).href);
+  }
+  expect(out).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('Followers links to the real local profile instead of an absent modal',async({page})=>{
+  await visit(page,'followers');
+  const profile=page.getByRole('link',{name:'Open member profile',exact:true});
+  await expect(profile).toHaveAttribute('href','members.html');
+  await profile.press('Enter');
+  await expect(page).toHaveURL(/\/members\.html$/);
+  await expect(page.locator('#login-modal')).toBeHidden();
+  await page.locator('#logged-out-view .cosmic-login-button').click();
+  await expect(page.locator('#login-modal')).toBeVisible();
+  await expect(page.locator('#login-form #login-password')).toHaveValue('');
+});
