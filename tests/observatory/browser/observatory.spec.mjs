@@ -278,3 +278,50 @@ test('narrow catalogue sky keeps the full date and bright names within the view'
     body:await page.screenshot({type:'jpeg',quality:88,animations:'disabled'}),contentType:'image/jpeg'
   });
 });
+
+test('Education reserves separate fixed chrome, drawer and world-evidence lanes at short viewport heights', async ({page},proof)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:844,height:390});
+  await education(page);
+  await sidebar(page);
+  await page.locator('[data-education-planet="TRAPPIST-1 e"]').click();
+  await expect(page.locator('#education-sky')).toHaveAttribute('data-model','host-location');
+  const toggle=page.locator('#education-menu-toggle'), drawer=page.locator('#ui-sidebar');
+  const trail=page.locator('nav.ita-breadcrumb').first(), status=page.locator('.education-sky-status');
+  const card=page.locator('#data-overlay'), facts=page.locator('#education-planet-details');
+  const between=(a,b)=>a.x+a.width<=b.x+.5||b.x+b.width<=a.x+.5||a.y+a.height<=b.y+.5||b.y+b.height<=a.y+.5;
+  const variants=[];
+  for(const [w,h] of [[844,390],[1100,760],[320,844]]){
+    await page.setViewportSize({width:w,height:h});
+    await page.evaluate(()=>document.fonts.ready);
+    // The compact layout intentionally closes the drawer at its breakpoint.
+    // Exercise an open drawer at every width instead of assuming that state persists.
+    await sidebar(page);
+    for(const control of [toggle,drawer,trail,status,card])await expect(control).toBeVisible();
+    const ledger=async()=>{
+      const [tb,d,b,s,c]=await Promise.all([toggle,drawer,trail,status,card].map(node=>node.boundingBox()));
+      return {tb,d,b,s,c,clear:!!(tb&&d&&b&&s&&c)&&between(tb,d)&&between(b,d)&&(w<=760||between(s,c))};
+    };
+    await expect.poll(async()=>(await ledger()).clear).toBe(true);
+    const entry=await ledger();
+    expect(entry.d.y).toBeGreaterThanOrEqual(entry.tb.y+entry.tb.height);
+    expect(entry.d.y+entry.d.height).toBeLessThanOrEqual(h+1);
+    expect(entry.c.y+entry.c.height).toBeLessThanOrEqual(h+1);
+    if(w>760)await expect(facts).toBeVisible();
+    if(w===844){
+      expect(await card.evaluate(node=>node.scrollHeight>node.clientHeight)).toBe(true);
+      const disclosure=card.getByText('Evidence, provenance and model assumptions',{exact:true});
+      await disclosure.focus();
+      await expect(disclosure).toBeFocused();
+      await expect(disclosure).toBeInViewport();
+      await card.evaluate(node=>{node.scrollTop=0;});
+      await proof.attach('education-844x390-ui-with-separated-evidence',{body:await page.screenshot({type:'jpeg',quality:88,animations:'disabled'}),contentType:'image/jpeg'});
+    }
+    await noOverflow(page);
+    variants.push({width:w,height:h,...entry});
+  }
+  const title=page.locator('#education-sky-status time');
+  await expect(title).toHaveAttribute('datetime','2026-09-27');
+  await expect(page.locator('#education-sky')).toHaveAttribute('data-star-count','8636');
+  await proof.attach('education-dock-gaps',{body:Buffer.from(JSON.stringify(variants,null,2)),contentType:'application/json'});
+});
