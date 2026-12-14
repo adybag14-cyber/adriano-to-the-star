@@ -181,6 +181,11 @@ count of indexable URLs or of catalogue objects.
 - `scripts/stellar-plates.mjs` produces five decorative line engravings
   for the tool headers. They have no runtime, inputs or coordinates from
   the catalogue. The astrometry engraving is a wireframe icon, not a plot.
+- The arrival poster loads immediately. Six decorative surfaces further
+  down the homepage request their existing illustrations as they approach
+  view or receive keyboard focus. Without JavaScript or an intersection
+  observer the same static art is available. Data, links, motion settings
+  and the explicit illustration controls do not wait on these plates.
 - The Field Relay links ordinary shared pages to nearby parts of the site.
   Its etched signal is decorative. The card descriptions separate source
   records from modelled views, the footer and policy links stay where they

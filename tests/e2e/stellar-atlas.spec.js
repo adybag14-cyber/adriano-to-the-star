@@ -152,10 +152,99 @@ test('the unenhanced hero remains an operable link with a real local poster', as
     await expect(page.locator('.planet-texture')).toBeVisible();
     await expect(page.locator('.hero a.button-primary')).toBeVisible();
     await expect(page.locator('.scene-buttons')).toBeHidden();
+    await expect(page.locator('.passage-world')).toHaveCSS('background-image',/landfall\.webp/);
+    await expect(page.locator('.final-orbit')).toHaveCSS('background-image',/andromeda\.webp/);
     await page.locator('.hero a.button-primary').click();
     await expect(page).toHaveURL(/database\.html/);
     await expect(page.locator('main h1')).toBeVisible();
   } finally {
     await context.close();
   }
+});
+
+const arrivalResources = page => page.evaluate(() => {
+  const sizes = entries => entries.reduce((sum,entry)=>sum+entry.encodedBodySize,0);
+  const network = performance.getEntriesByType('resource');
+  const art = network.filter(entry=>/\/images\/stellar\/[^/]+\.webp$/.test(new URL(entry.name).pathname));
+  const navigation=performance.getEntriesByType('navigation')[0];
+  return {
+    size:[innerWidth,innerHeight], scrollY, dataLens:document.querySelector('.hero-stage')?.dataset.lens,
+    resourceBytes:sizes(network)+(navigation?.encodedBodySize||0),
+    artBytes:sizes(art),
+    plates:art.map(item=>[new URL(item.name).pathname.split('/').at(-1), item.initiatorType, item.encodedBodySize]),
+  };
+});
+
+// The eager arrival and links do not depend on decorative CSS images from
+// below the fold. Scroll restores original bytes, not a substitute scene.
+test('lower artwork waits while the arrival poster and links remain available', async ({page},proof) => {
+  const artRequests = new Set();
+  page.on('request',request=>{
+    const u=new URL(request.url());
+    if(u.origin===base.origin && /\/images\/stellar\/[^/]+\.webp$/.test(u.pathname)) artRequests.add(u.pathname.split('/').pop());
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await home(page);
+  const root=page.locator('html');
+  const hero=page.locator('.planet-texture');
+  const chart=page.locator('.route-chart');
+  const passage=page.locator('.passage-world');
+  const final=page.locator('.final-orbit');
+  await expect(root).toHaveAttribute('data-stellar-art','deferred');
+  await expect(hero).toHaveAttribute('src',/rings\.webp$/);
+  await expect(page.locator('.hero a.button-primary')).toBeVisible();
+  await expect(passage).not.toHaveAttribute('data-plate-ready');
+  await expect(final).not.toHaveAttribute('data-plate-ready');
+  expect(artRequests.has('rings.webp')).toBe(true);
+  expect(artRequests.has('landfall.webp')).toBe(false);
+  expect(artRequests.has('pulsar.webp')).toBe(false);
+  await page.waitForTimeout(450);
+  const first=await arrivalResources(page);
+  expect(first.scrollY).toBe(0);
+  expect(first.plates.some(([name])=>name==='landfall.webp'||name==='pulsar.webp')).toBe(false);
+  await proof.attach('arrival-mobile-before-scroll',{
+    body:Buffer.from(JSON.stringify(first,null,2)),contentType:'application/json'
+  });
+  await chart.scrollIntoViewIfNeeded();
+  await expect(chart).toHaveAttribute('data-plate-ready','');
+  await expect.poll(()=>chart.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('andromeda.webp');
+  await expect.poll(()=>artRequests.has('andromeda.webp')).toBe(true);
+  await passage.scrollIntoViewIfNeeded();
+  await expect(passage).toHaveAttribute('data-plate-ready','');
+  await expect(passage).toHaveCSS('background-image',/landfall\.webp/);
+  await expect.poll(()=>artRequests.has('landfall.webp')).toBe(true);
+  await proof.attach('lazy-passage-after-scroll-390',{
+    body:await page.locator('.passage-section').screenshot({type:'jpeg',quality:87,animations:'disabled'}),contentType:'image/jpeg'
+  });
+  await final.scrollIntoViewIfNeeded();
+  await expect(final).toHaveAttribute('data-plate-ready','');
+  await expect(final).toHaveCSS('background-image',/andromeda\.webp/);
+  await expect(hero).toHaveAttribute('src',/rings\.webp$/);
+});
+
+// A fresh desktop page is measured separately from the mobile scroll test.
+// This proves which actual bytes fire, not a public-speed or FPS number.
+test('desktop arrival keeps far panels out of the first artwork receipt', async ({page},proof) => {
+  await page.setViewportSize({width:1536,height:1024});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await home(page);
+  await expect(page.locator('html')).toHaveAttribute('data-stellar-art','deferred');
+  await page.waitForTimeout(450);
+  const first=await arrivalResources(page);
+  expect(first.scrollY).toBe(0);
+  expect(first.plates.some(([name])=>name==='rings.webp')).toBe(true);
+  expect(first.plates.some(([name])=>name==='landfall.webp')).toBe(false);
+  expect(first.plates.some(([name])=>name==='pulsar.webp')).toBe(false);
+  await proof.attach('arrival-desktop-before-scroll',{
+    body:Buffer.from(JSON.stringify(first,null,2)),contentType:'application/json'
+  });
+});
+
+test('older browser without an intersection observer keeps static lower artwork', async ({page}) => {
+  await page.addInitScript(()=>{ delete globalThis.IntersectionObserver; });
+  await page.goto('/index.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).not.toHaveAttribute('data-stellar-art');
+  await expect(page.locator('.passage-world')).toHaveCSS('background-image',/landfall\.webp/);
+  await expect(page.locator('.final-orbit')).toHaveCSS('background-image',/andromeda\.webp/);
 });

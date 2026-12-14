@@ -936,3 +936,10 @@ html[data-motion-paused="true"] .passage-nebula, [data-motion-offscreen] .passag
   .hero-stage,.passage-section { min-height: auto; padding-block: 2rem; background: none; }
   body[data-stellar-family="home"] { --atlas-ink: black; --atlas-mist: #333; --display-size: 40pt; background: white; color: black; }
 }
+
+/* The first poster/scene swap remains eager. These are only the lower
+   decorative plates; statically rendered pages keep the original CSS images. */
+html[data-stellar-art="deferred"] [data-stellar-plate]:not([data-plate-ready]),
+html[data-stellar-art="deferred"] [data-stellar-plate]:not([data-plate-ready])::before {
+  background-image: none;
+}

@@ -10,6 +10,43 @@
   <link rel="canonical" href="https://adrianotothestar.com/">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192x192.png">
   <link rel="preload" href="images/stellar/rings.webp" as="image" type="image/webp" fetchpriority="high">
+  <!-- The arrival poster stays eager; these flags govern decorative art below it only. -->
+  <script>
+  (() => {
+    if (typeof IntersectionObserver !== 'function') return;
+    const root = document.documentElement;
+    const selector = '[data-stellar-plate]';
+    let observer;
+    const show = plate => {
+      if (!plate || plate.hasAttribute('data-plate-ready')) return;
+      plate.setAttribute('data-plate-ready', '');
+      observer.unobserve(plate);
+    };
+    try {
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) show(entry.target);
+      }, { rootMargin: '160px 0px' });
+      root.setAttribute('data-stellar-art', 'deferred');
+    } catch {
+      return;
+    }
+    const start = () => {
+      try {
+        document.querySelectorAll(selector).forEach(plate => observer.observe(plate));
+        document.addEventListener('focusin', event => {
+          const section = event.target.closest?.('.route-card,.passage-section,.final-panel');
+          section?.querySelectorAll(selector).forEach(show);
+        });
+      } catch {
+        // Restore all static art if an embedded browser cannot track a section.
+        observer.disconnect();
+        root.removeAttribute('data-stellar-art');
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+  })();
+  </script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Adriano To The Star">
   <meta property="og:title" content="Interstellar Travel Agency | Explore Worlds Beyond Earth">
@@ -105,19 +142,19 @@
       </div>
     </section>
     <section id="routes" class="routes-section section-shell" aria-labelledby="routes-title">
-      <div class="section-heading" data-reveal>
+      <div class="section-heading" data-stellar-plate data-reveal>
         <h2 id="routes-title" data-i18n="routes.title">Every journey begins with a system.</h2>
         <p data-i18n="routes.lead">Start with a catalogue entry, explore its neighbourhood or ask a question about the evidence.</p>
       </div>
       <div class="route-cards">
         <a class="route-card" href="database.html" data-reveal>
-          <div class="route-image route-orbit" aria-hidden="true"></div>
+          <div class="route-image route-orbit" data-stellar-plate aria-hidden="true"></div>
           <span class="card-number">01</span>
           <div class="card-copy"><h3 data-i18n="routes.databaseTitle">Exoplanet Database</h3><p data-i18n="routes.databaseText">Compare planets, candidates and disputed signals across catalogues.</p></div>
           <span class="card-link"><span data-i18n="routes.openDatabase">Open database</span><b aria-hidden="true">→</b></span>
         </a>
         <a class="route-card" href="star-maps.html" data-reveal>
-          <div class="route-image route-chart" aria-hidden="true">
+          <div class="route-image route-chart" data-stellar-plate aria-hidden="true">
             <svg viewBox="0 0 400 130" fill="none">
               <path d="m-8 95 85-57 44 51 55-24 17-34 25 53 60 18 49-52 89-32M77 38l99 27 42 19 109-34M193 31l85 71"/>
               <g><circle cx="77" cy="38" r="3"/><circle cx="121" cy="89" r="2"/><circle cx="176" cy="65" r="2.5"/><circle cx="193" cy="31" r="2"/><circle cx="218" cy="84" r="3"/><circle cx="278" cy="102" r="2"/><circle cx="327" cy="50" r="3"/></g>
@@ -128,7 +165,7 @@
           <span class="card-link"><span data-i18n="routes.openMaps">Plot a route</span><b aria-hidden="true">→</b></span>
         </a>
         <a class="route-card" href="stellar-ai.html" data-reveal>
-          <div class="route-image route-signal" aria-hidden="true"></div>
+          <div class="route-image route-signal" data-stellar-plate aria-hidden="true"></div>
           <span class="card-number">03</span>
           <div class="card-copy"><h3 data-i18n="routes.aiTitle">Stellar AI</h3><p data-i18n="routes.aiText">Ask about a distant world, then check the answer against the source.</p></div>
           <span class="card-link"><span data-i18n="routes.openAi">Open mission AI</span><b aria-hidden="true">→</b></span>
@@ -139,7 +176,7 @@
     <section class="passage-section" aria-labelledby="passage-title">
       <div class="passage-cosmos" aria-hidden="true">
         <span class="passage-nebula"></span>
-        <span class="passage-world"></span>
+        <span class="passage-world" data-stellar-plate></span>
         <span class="passage-star"></span>
       </div>
       <div class="passage-vignette" aria-hidden="true"></div>
@@ -215,7 +252,7 @@
       </div>
     </section>
     <section class="manifesto-section"><div class="section-shell manifesto-inner"><p class="section-index" data-reveal>04 / AGENCY PRINCIPLE</p><blockquote data-reveal><span>“</span><p data-i18n="manifesto.quote">The first interstellar journey begins long before launch. It begins when the universe becomes legible.</p></blockquote><div class="manifesto-signature" data-reveal><span></span><p>I.T.A / ADRIANO TO THE STAR</p></div></div></section>
-    <section class="final-cta section-shell" aria-labelledby="final-title"><div class="final-panel" data-reveal><div class="final-orbit" aria-hidden="true"></div><p class="section-index">05 / DEPARTURE GATE</p><h2 id="final-title" data-i18n="final.title">Choose your first world.</h2><p data-i18n="final.text">The catalogue is open. Your route begins with one question, one signal, and one destination.</p><a class="button button-primary magnetic" href="database.html"><span data-i18n="final.cta">Start the expedition</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a></div></section>
+    <section class="final-cta section-shell" aria-labelledby="final-title"><div class="final-panel" data-reveal><div class="final-orbit" data-stellar-plate aria-hidden="true"></div><p class="section-index">05 / DEPARTURE GATE</p><h2 id="final-title" data-i18n="final.title">Choose your first world.</h2><p data-i18n="final.text">The catalogue is open. Your route begins with one question, one signal, and one destination.</p><a class="button button-primary magnetic" href="database.html"><span data-i18n="final.cta">Start the expedition</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a></div></section>
   </main>
   <footer class="site-footer"><div class="section-shell footer-grid"><div><a class="brand footer-brand" href="/"><svg class="stellar-mark" viewBox="0 0 94 48" aria-hidden="true" fill="none" focusable="false">
           <ellipse cx="46" cy="28" rx="45" ry="5.6" transform="rotate(-20 46 28)" stroke="currentColor" stroke-width=".95"/>
