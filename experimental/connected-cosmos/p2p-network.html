@@ -1,193 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>P2P Data Mesh | Connected Cosmos</title>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../styles.css">
-    <style>
-        body {
-            margin: 0;
-            background: #050510;
-            color: #fff;
-            font-family: 'Orbitron', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            margin-top: 50px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .panel {
-            background: rgba(20, 20, 30, 0.8);
-            border: 1px solid #333;
-            border-radius: 8px;
-            padding: 20px;
-            height: 400px;
-            overflow-y: auto;
-        }
-
-        h1 {
-            color: #4ade80;
-            text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
-        }
-
-        h2 {
-            border-bottom: 1px solid #444;
-            padding-bottom: 10px;
-            margin-top: 0;
-        }
-
-        .peer-node {
-            background: #111;
-            padding: 10px;
-            margin-bottom: 5px;
-            border-left: 3px solid #4ade80;
-            animation: fadeIn 0.5s ease;
-        }
-
-        .log-entry {
-            font-family: monospace;
-            font-size: 0.9em;
-            color: #aaa;
-            margin-bottom: 4px;
-        }
-
-        .log-entry.rx {
-            color: #60a5fa;
-        }
-
-        .log-entry.tx {
-            color: #facc15;
-        }
-
-        .btn {
-            background: #2563eb;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            font-family: inherit;
-            cursor: pointer;
-            margin-top: 10px;
-            border-radius: 4px;
-        }
-
-        .btn:hover {
-            background: #1d4ed8;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(5px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    </style>
-    <!-- MASTER MEGA-ENGINE ARCHITECTURE -->
-    <script src="/universal-simulation-hub.js"></script>
-    <script src="/void-warfare-engine.js"></script>
-    <script src="/planetary-environment-engine.js"></script>
-    <script src="/galactic-governance-engine.js"></script>
-    <script src="/mining-resource-engine.js"></script>
-    <script src="/xeno-intelligence-engine.js"></script>
-    <script src="/quantum-propulsion-engine.js"></script>
-    <script src="/intelligence-shadow-engine.js"></script>
-    <script src="/fleet-command-mega-engine.js"></script>
-    <script src="/deep-space-industry-engine.js"></script>
-    <script src="/procedural-content-engine.js"></script>
-    <script src="/galactic-commerce-engine.js"></script>
-    <script src="/metaphysics-apotheosis-engine.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P2P Data Mesh | Connected Cosmos</title>
+  <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
+  <script type="module" src="relay-desk.js"></script>
 </head>
-
-<body>
-    <a href="../../projects.html"
-        style="position: absolute; top: 20px; left: 20px; color: #aaa; text-decoration: none;">← BACK TO LAB</a>
-
-    <div class="container">
-        <h1>DECENTRALIZED DATA MESH</h1>
-        <p>Open this page in multiple tabs to simulate a P2P cluster.</p>
-
-        <div class="grid">
-            <div class="panel">
-                <h2>Active Peers</h2>
-                <div id="peer-list"></div>
-            </div>
-
-            <div class="panel">
-                <h2>Data Stream Log</h2>
-                <div id="data-log"></div>
-            </div>
-        </div>
-
-        <div style="margin-top: 20px; text-align: center;">
-            <button class="btn" id="broadcast-btn">Broadcast Planet Data Chunk</button>
-        </div>
+<body class="signal-deck signal-map">
+  <header class="signal-mast">
+    <a class="signal-mark" href="../../index.html" aria-label="Adriano to the Star · Home">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 84 46" fill="none">
+        <ellipse cx="42" cy="23" rx="41" ry="6.7" stroke="currentColor" stroke-width=".85" transform="rotate(-19 42 23)"/>
+        <path d="M27 38 41 6h2l14 32h-5l-4-10H34l-4 10ZM35 25h12l-6-14z" fill="currentColor" fill-rule="evenodd"/>
+        <circle cx="76" cy="9" r="2.2" fill="#fd8356"/>
+      </svg>
+    </a>
+    <a href="../../projects.html">Projects</a>
+    <a href="cosmic-radio.html">Cosmic radio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="signal-main">
+    <div class="signal-intro">
+      <div>
+        <p class="signal-key">02 / 05 <span aria-hidden="true"></span> Signal studies</p>
+        <h1>Tab <em>mesh</em><span aria-hidden="true">.</span></h1>
+      </div>
+      <p>Open this page twice in the same browser. Send a fictional planet between tabs and check which node received it. No external network is involved.</p>
     </div>
-
-    <script type="module">
-        import { P2PManager } from './p2p-core.js';
-
-        const logPanel = document.getElementById('data-log');
-        const peerList = document.getElementById('peer-list');
-
-        function log(msg, type = 'info') {
-            const div = document.createElement('div');
-            div.className = `log-entry ${type}`;
-            div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
-            logPanel.prepend(div);
-        }
-
-        const manager = new P2PManager({ log: (msg) => log(msg) });
-
-        // Listen for new peers
-        window.addEventListener('peer-connected', (e) => {
-            const peerId = e.detail.peerId;
-            const div = document.createElement('div');
-            div.className = 'peer-node';
-            div.id = `peer-${peerId}`;
-            div.innerHTML = `<strong>NODE:</strong> ${peerId} <span style="float:right; color:#4ade80">● ONLINE</span>`;
-            peerList.appendChild(div);
-        });
-
-        // Listen for data
-        manager.onDataReceived = (nodeId, data) => {
-            log(`Received Data Chunk: ${JSON.stringify(data).substring(0, 50)}...`, 'rx');
-        };
-
-        // Broadcast Button
-        document.getElementById('broadcast-btn').addEventListener('click', () => {
-            const mockPlanetData = {
-                id: Math.floor(Math.random() * 1000),
-                name: `Kepler-${Math.floor(Math.random() * 5000)}b`,
-                temp: Math.random() * 1000 + 200,
-                hash: crypto.randomUUID()
-            };
-
-            manager.broadcastData(mockPlanetData);
-            log(`Broadcasting Chunk: ${mockPlanetData.name}`, 'tx');
-        });
-
-        // Set own ID
-        document.querySelector('h1').textContent += ` [NODE: ${manager.nodeId}]`;
-    </script>
+    <section class="relay-desk" aria-label="Tab-to-tab demonstration">
+      <figure class="scope">
+        <figcaption><span id="self-label">Starting local channel</span><span id="peer-count">0 neighbours</span></figcaption>
+        <svg id="mesh-diagram" role="img" aria-label="This tab is at the centre. Nearby tabs are listed beside the diagram." viewBox="0 0 512 334">
+          <defs>
+            <radialGradient id="relay-halo">
+              <stop stop-color="#ffbd96" stop-opacity=".65"/>
+              <stop offset=".18" stop-color="#ff7a4e" stop-opacity=".2"/>
+              <stop offset="1" stop-color="#ff7a4e" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g fill="none" stroke="#90b6ef" stroke-width=".8">
+            <circle cx="256" cy="167" r="140" opacity=".48" stroke-dasharray="1 4"/>
+            <circle cx="256" cy="167" r="107" opacity=".36"/>
+            <circle cx="256" cy="167" r="64" opacity=".31"/>
+            <circle cx="256" cy="167" r="48" opacity=".42" stroke-dasharray="2 5"/>
+            <path d="M31 167H481 M256 9V325" stroke-dasharray="6 5" opacity=".24"/>
+            <ellipse cx="256" cy="167" rx="193" ry="41" transform="rotate(-22 256 167)" opacity=".54"/>
+          </g>
+          <g id="mesh-arcs"></g>
+          <circle cx="256" cy="167" r="46" fill="url(#relay-halo)"/>
+          <circle cx="256" cy="167" r="6" fill="#ffe3c9"/>
+          <text x="256" y="188" text-anchor="middle" fill="#ffddc7">YOU</text>
+        </svg>
+        <div class="scope-ruler"><span id="tx-total">0 sent</span><span id="rx-total">0 received</span></div>
+      </figure>
+      <div class="relay-streams">
+        <section aria-labelledby="relay-peers">
+          <h2 id="relay-peers">Active neighbours</h2>
+          <p id="peer-empty">Listening for another tab…</p>
+          <ul id="peer-list"></ul>
+        </section>
+        <section aria-labelledby="relay-events">
+          <h2 id="relay-events">Packet log</h2>
+          <div id="data-log" role="log" aria-labelledby="relay-events" tabindex="0"></div>
+        </section>
+      </div>
+    </section>
+    <div class="packet-actions">
+      <button type="button" id="broadcast-btn" disabled>Broadcast Planet Data Chunk</button>
+      <p id="channel-note" class="signal-note">The rings are a diagram, not distances. Neighbours drop from the next check after 18 seconds of silence. A sent count is not a delivery receipt.</p>
+    </div>
+  </main>
+  <noscript>Use a browser with JavaScript enabled to run this local experiment.</noscript>
 </body>
-
 </html>

@@ -1,87 +1,94 @@
-/**
- * P2P Core Logic
- * Handles WebRTC Data Channels and WebTransport connections.
- */
+// Same-origin, same-partition browser tabs only. This demo does not
+// negotiate WebRTC, contact a tracker or open an internet connection.
+const HELLO_INTERVAL = 5000;
+const EXPIRY = 18000;
+
+function instanceId() {
+  const words = new Uint32Array(1);
+  crypto.getRandomValues(words);
+  return words[0].toString(16).padStart(8,'0');
+}
 
 export class P2PManager {
-    constructor(config = {}) {
-        this.peers = new Map();
-        this.nodeId = crypto.randomUUID().split('-')[0];
-        this.discoveryChannel = new BroadcastChannel('cosmic-p2p-discovery');
+  constructor({ log = () => {}, onPeers = () => {} } = {}) {
+    this.peers = new Map();
+    this.nodeId = instanceId();
+    this.log = log;
+    this.onPeers = onPeers;
+    this.wake = () => this.start();
+    this.sleep = () => this.stop();
+    this.start();
+    window.addEventListener('pagehide',this.sleep);
+    window.addEventListener('pageshow',this.wake);
+  }
 
-        // WebTransport support check
-        this.supportsWebTransport = 'WebTransport' in window;
+  get available() { return Boolean(this.channel); }
 
-        this.log = config.log || console.log;
-
-        this.init();
+  start() {
+    if (this.channel) return;
+    try {
+      this.channel = new BroadcastChannel('cosmic-p2p-discovery');
+      this.channel.onmessage = event => this.receive(event.data);
+      this.post('HELLO');
+      this.timer = window.setInterval(() => {
+        this.expire();
+        this.post('HELLO');
+      }, HELLO_INTERVAL);
+    } catch {
+      this.stop();
+      this.log('Tab sharing is unavailable in this browser.');
     }
+  }
 
-    init() {
-        this.log(`Initializing P2P Node: ${this.nodeId}`);
+  post(type,data) {
+    if (!this.channel) return false;
+    try {
+      this.channel.postMessage({type, nodeId:this.nodeId, data});
+      return true;
+    } catch { return false; }
+  }
 
-        // 1. Local Discovery (Tab-to-Tab) via BroadcastChannel
-        this.discoveryChannel.onmessage = (event) => this.handleDiscoveryMessage(event);
-        this.announcePresence();
+  stop() {
+    clearInterval(this.timer);
+    this.post('LEAVE');
+    this.channel?.close();
+    this.channel = null;
+    this.peers.clear();
+    this.onPeers(this.peers);
+  }
 
-        // Re-announce periodically
-        setInterval(() => this.announcePresence(), 5000);
+  expire(now = performance.now()) {
+    let changed = false;
+    for (const [id,seen] of this.peers) {
+      if (now-seen >= EXPIRY) { this.peers.delete(id); changed = true; }
     }
+    if (changed) this.onPeers(this.peers);
+  }
 
-    announcePresence() {
-        this.discoveryChannel.postMessage({
-            type: 'HELLO',
-            nodeId: this.nodeId,
-            timestamp: Date.now()
-        });
+  receive(message) {
+    if (!message || typeof message !== 'object') return;
+    const {nodeId,type,data} = message;
+    if (typeof nodeId !== 'string' || !/^[a-f0-9]{8}$/.test(nodeId) || nodeId===this.nodeId) return;
+
+    if (type==='LEAVE') {
+      if (this.peers.delete(nodeId)) this.onPeers(this.peers);
+      return;
     }
-
-    handleDiscoveryMessage(event) {
-        const { type, nodeId, data } = event.data;
-        if (nodeId === this.nodeId) return; // Ignore self
-
-        if (type === 'HELLO') {
-            if (!this.peers.has(nodeId)) {
-                this.log(`New Peer Discovered: ${nodeId}`);
-                this.peers.set(nodeId, { lastSeen: Date.now() });
-                // Simulate "Connection" establishment
-                this.onPeerConnected(nodeId);
-            } else {
-                this.peers.get(nodeId).lastSeen = Date.now();
-            }
-        }
-
-        if (type === 'DATA_CHUNK') {
-            this.log(`Received Data from ${nodeId}: ${data.length} bytes`);
-            if (this.onDataReceived) this.onDataReceived(nodeId, data);
-        }
-
-        if (type === 'RADIO_WAVE') {
-            if (this.onRadioReceived) this.onRadioReceived(nodeId, data);
-        }
+    if (type==='HELLO' || type==='HERE') {
+      const fresh = !this.peers.has(nodeId);
+      this.peers.set(nodeId,performance.now());
+      if (fresh) this.onPeers(this.peers);
+      // Only HELLO receives a response, otherwise two pages amplify it.
+      if (type==='HELLO' && fresh) this.post('HERE');
+    } else if (type==='RADIO_WAVE' && Array.isArray(data) && data.length===100 &&
+        Array.from(data).every(sample=>Number.isFinite(sample) && Math.abs(sample)<=1)) {
+      this.onRadioReceived?.(nodeId,data);
+    } else if (type==='DATA_CHUNK' && data && typeof data.name==='string' && data.name.length<=72 &&
+        Number.isFinite(data.temp) && Number.isSafeInteger(data.id)) {
+      this.onDataReceived?.(nodeId,data);
     }
+  }
 
-    onPeerConnected(peerId) {
-        // Callback for UI
-        const event = new CustomEvent('peer-connected', { detail: { peerId } });
-        window.dispatchEvent(event);
-    }
-
-    // Simulate sending data via P2P (uses BroadcastChannel for local simulation)
-    broadcastData(data) {
-        this.discoveryChannel.postMessage({
-            type: 'DATA_CHUNK',
-            nodeId: this.nodeId,
-            data: data
-        });
-    }
-
-    // Simulate Streaming Radio
-    broadcastRadio(frequencyData) {
-        this.discoveryChannel.postMessage({
-            type: 'RADIO_WAVE',
-            nodeId: this.nodeId,
-            data: frequencyData
-        });
-    }
+  broadcastData(data) { return this.post('DATA_CHUNK',data); }
+  broadcastRadio(samples) { return this.post('RADIO_WAVE',samples); }
 }

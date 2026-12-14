@@ -12,8 +12,8 @@ export class NativeBridge {
         this.keepReading = false;
 
         // Feature Detection
-        this.supportsFileSystem = window.isSecureContext && 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
-        this.supportsSerial = window.isSecureContext && 'serial' in navigator;
+        this.supportsFileSystem = window.isSecureContext && typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function';
+        this.supportsSerial = window.isSecureContext && typeof navigator.serial?.requestPort === 'function';
     }
 
     // --- File System API ---
@@ -21,7 +21,7 @@ export class NativeBridge {
     async openFile() {
         if (!this.supportsFileSystem) throw new Error("File System API not supported.");
 
-        [this.fileHandle] = await window.showOpenFilePicker({
+        const [candidate] = await window.showOpenFilePicker({
             types: [{
                 description: 'Text Files',
                 accept: { 'text/plain': ['.txt', '.log', '.md'] }
@@ -29,18 +29,19 @@ export class NativeBridge {
             multiple: false
         });
 
-        const file = await this.fileHandle.getFile();
-        return {
-            name: file.name,
-            content: await file.text()
-        };
+        // Keep the previous save destination until the new file can be read.
+        const file = await candidate.getFile();
+        const content = await file.text();
+        this.fileHandle = candidate;
+        return {name: file.name, content};
     }
 
     async saveFile(content, saveAsNew = false) {
         if (!this.supportsFileSystem) throw new Error("File System API not supported.");
 
-        if (saveAsNew || !this.fileHandle) {
-            this.fileHandle = await window.showSaveFilePicker({
+        let destination = this.fileHandle;
+        if (saveAsNew || !destination) {
+            destination = await window.showSaveFilePicker({
                 types: [{
                     description: 'Text Files',
                     accept: { 'text/plain': ['.txt'] }
@@ -48,11 +49,16 @@ export class NativeBridge {
             });
         }
 
-        const writable = await this.fileHandle.createWritable();
-        await writable.write(content);
-        await writable.close();
-
-        return this.fileHandle.name;
+        const writable = await destination.createWritable();
+        try {
+            await writable.write(content);
+            await writable.close();
+        } catch (error) {
+            await writable.abort?.().catch(() => {});
+            throw error;
+        }
+        this.fileHandle = destination;
+        return destination.name;
     }
 
     // --- WebSerial API ---
@@ -65,8 +71,10 @@ export class NativeBridge {
             throw new RangeError('Baud rate must be an integer between 300 and 3000000.');
         }
 
-        this.port = await navigator.serial.requestPort();
-        await this.port.open({ baudRate: normalizedBaudRate });
+        const requested = await navigator.serial.requestPort();
+        await requested.open({ baudRate: normalizedBaudRate });
+        // A failed open must not look like an active link on the next attempt.
+        this.port = requested;
 
         this.keepReading = true;
         this.readLoop();

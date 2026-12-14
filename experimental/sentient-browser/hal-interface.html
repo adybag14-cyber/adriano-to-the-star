@@ -1,378 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>H.A.L. | Sentient Ship Computer</title>
-    <link rel="stylesheet" href="../../styles.css">
-    <link rel="stylesheet" href="../../projects.css">
-    <style>
-        body {
-            margin: 0;
-            background:
-                radial-gradient(circle at 16% 12%, rgba(14, 165, 233, .16), transparent 32rem),
-                radial-gradient(circle at 88% 82%, rgba(124, 58, 237, .14), transparent 34rem),
-                #020611;
-            overflow: auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100svh;
-            padding: clamp(4.5rem, 8vw, 7rem) 1rem 2rem;
-            box-sizing: border-box;
-        }
-
-        .hal-terminal {
-            width: 100%;
-            max-width: 900px;
-            min-height: min(780px, calc(100svh - 7rem));
-            max-height: 900px;
-            background: linear-gradient(145deg, rgba(3, 10, 24, .97), rgba(20, 14, 48, .92));
-            border: 1px solid rgba(103, 232, 249, .32);
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            box-shadow: 0 30px 100px rgba(0, 0, 0, .55), 0 0 60px rgba(56, 189, 248, .08);
-            backdrop-filter: blur(20px);
-        }
-
-        .hal-header {
-            padding: 1rem;
-            border-bottom: 1px solid rgba(103, 232, 249, .28);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(8, 47, 73, .22);
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .hal-header-right {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .hal-toggle {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.7rem;
-            color: #cbd5e1;
-            user-select: none;
-        }
-
-        .hal-toggle input {
-            accent-color: #67e8f9;
-            min-width: 1.1rem;
-            min-height: 1.1rem;
-        }
-
-        .hal-title {
-            color: #f8fafc;
-            font-family: 'Orbitron', sans-serif;
-            letter-spacing: 2px;
-            font-size: 1.2rem;
-            text-transform: uppercase;
-        }
-
-        .hal-status {
-            font-family: 'Fira Code', monospace;
-            font-size: 0.8rem;
-            color: #a5f3fc;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background: #67e8f9;
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% {
-                opacity: 1;
-                box-shadow: 0 0 10px #67e8f9;
-            }
-
-            50% {
-                opacity: 0.5;
-                box-shadow: 0 0 2px #67e8f9;
-            }
-
-            100% {
-                opacity: 1;
-                box-shadow: 0 0 10px #67e8f9;
-            }
-        }
-
-        .hal-eye-container {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            min-height: 200px;
-        }
-
-        .hal-eye {
-            width: 150px;
-            height: 150px;
-            background: radial-gradient(circle at 46% 42%, #ffffff 0 3%, #67e8f9 8%, #2563eb 32%, #4c1d95 58%, #020617 74%);
-            border-radius: 50%;
-            box-shadow: 0 0 60px rgba(56, 189, 248, .38), inset 0 0 28px rgba(255,255,255,.12);
-            transition: all 0.3s ease;
-        }
-
-        .hal-eye.listening {
-            box-shadow: 0 0 100px rgba(255, 0, 0, 0.8);
-            transform: scale(1.1);
-        }
-
-        .hal-eye.thinking {
-            animation: thinking 1s infinite alternate;
-        }
-
-        @keyframes thinking {
-            from {
-                opacity: 0.8;
-                transform: scale(0.95);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1.05);
-            }
-        }
-
-        .chat-area {
-            flex: 1;
-            overflow-y: auto;
-            padding: 2rem;
-            font-family: 'Fira Code', monospace;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-            border-top: 1px solid rgba(103, 232, 249, .2);
-        }
-
-        .message {
-            max-width: 80%;
-            line-height: 1.6;
-            font-size: 0.95rem;
-            animation: fadeIn 0.3s ease;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .message.hal {
-            align-self: flex-start;
-            color: #e0f2fe;
-            border-left: 3px solid #67e8f9;
-            padding-left: 1rem;
-        }
-
-        .message.user {
-            align-self: flex-end;
-            color: #cccccc;
-            text-align: right;
-            border-right: 3px solid #666;
-            padding-right: 1rem;
-        }
-
-        .input-area {
-            padding: 1.5rem;
-            border-top: 1px solid rgba(103, 232, 249, .2);
-            display: flex;
-            gap: 1rem;
-            background: rgba(0, 0, 0, 0.4);
-        }
-
-        #voice-btn {
-            background: transparent;
-            border: 1px solid #67e8f9;
-            color: #67e8f9;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        #voice-btn:hover {
-            background: rgba(255, 51, 51, 0.2);
-            box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
-        }
-
-        #voice-btn.active {
-            background: #ff3333;
-            color: #000;
-            box-shadow: 0 0 20px #ff3333;
-        }
-
-        #text-input {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(103, 232, 249, .3);
-            border-radius: 4px;
-            padding: 0 1rem;
-            color: #fff;
-            font-family: 'Fira Code', monospace;
-            outline: none;
-        }
-
-        #text-input:focus {
-            border-color: #67e8f9;
-            background: rgba(14, 165, 233, .08);
-        }
-
-        .system-log {
-            position: fixed;
-            bottom: 1rem;
-            right: 1rem;
-            width: min(250px, 38vw);
-            font-family: 'Fira Code', monospace;
-            font-size: 0.7rem;
-            color: rgba(165, 243, 252, .65);
-            text-align: right;
-            pointer-events: none;
-        }
-
-        .back-btn {
-            position: absolute;
-            top: 1rem;
-            left: 1rem;
-            color: #a5f3fc;
-            text-decoration: none;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.8rem;
-            border: 1px solid rgba(103, 232, 249, .3);
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            transition: all 0.3s;
-        }
-
-        .back-btn:hover {
-            border-color: #67e8f9;
-            color: #f8fafc;
-        }
-
-        /* WebLLM Progress */
-        #model-status {
-            position: absolute;
-            bottom: 80px;
-            left: 0;
-            width: 100%;
-            text-align: center;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.8rem;
-            color: #bae6fd;
-            background: rgba(0, 0, 0, 0.8);
-            padding: 5px;
-            display: none;
-        }
-
-        .hal-provider-boundary { margin:0; padding:.7rem 1rem; border-bottom:1px solid rgba(129,140,248,.2); color:#cbd5e1; background:rgba(99,102,241,.08); font: .72rem/1.5 'Fira Code', monospace; }
-        .home-logo { position:fixed; top:1rem; right:1rem; z-index:20; width:auto; display:block; }
-        .home-logo .ita-logo { position:static; width:42px; height:42px; object-fit:contain; }
-        .hal-toggle:focus-within, #voice-btn:focus-visible, #text-input:focus-visible, .back-btn:focus-visible { outline:3px solid #67e8f9; outline-offset:3px; }
-        @media (max-width: 760px) {
-            body { align-items:flex-start; padding:4.5rem .6rem 1rem; }
-            .hal-terminal { min-height:calc(100svh - 5.5rem); max-height:none; }
-            .hal-header-right { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
-            .hal-status { grid-column:1 / -1; }
-            .hal-eye-container { min-height:130px; }
-            .hal-eye { width:105px; height:105px; }
-            .chat-area { padding:1rem; min-height:14rem; }
-            .message { max-width:94%; }
-            .input-area { padding:.85rem; gap:.65rem; }
-            .system-log { display:none; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.001ms !important; }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ship Console | Sentient Browser</title>
+  <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
+  <script src="hal-core.js?v=v20" type="module" data-cfasync="false"></script>
+  <script src="voice-bridge.js" defer data-cfasync="false"></script>
 </head>
-
-<body>
-    <a href="../../index.html" class="home-logo" aria-label="Return to Adriano To The Star home">
-        <img src="../../images/ita_logo.png" alt="ITA Logo" class="ita-logo">
+<body class="signal-deck signal-console">
+  <header class="signal-mast">
+    <a class="signal-mark" href="../../index.html" aria-label="Adriano to the Star · Home">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 84 46" fill="none">
+        <ellipse cx="42" cy="23" rx="41" ry="6.7" stroke="currentColor" stroke-width=".85" transform="rotate(-19 42 23)"/>
+        <path d="M27 38 41 6h2l14 32h-5l-4-10H34l-4 10ZM35 25h12l-6-14z" fill="currentColor" fill-rule="evenodd"/>
+        <circle cx="76" cy="9" r="2.2" fill="#fd8356"/>
+      </svg>
     </a>
-
-
-    <a href="../../projects.html" class="back-btn">← TERMINATE SESSION</a>
-
-    <main class="hal-terminal" aria-labelledby="hal-title">
-        <div class="hal-header">
-            <span class="hal-title" id="hal-title">H.A.L. 9000 // LOCAL FALLBACK</span>
-            <div class="hal-header-right">
-                <label class="hal-toggle">
-                    <input type="checkbox" id="webllm-toggle" aria-describedby="hal-provider-boundary">
-                    <span>Local WebLLM</span>
-                </label>
-                <label class="hal-toggle">
-                    <input type="checkbox" id="cerebras-toggle" aria-describedby="hal-provider-boundary">
-                    <span>Cerebras (Qwen3 235B)</span>
-                </label>
-                <div class="hal-status">
-                    <span id="connection-status" aria-live="polite">AWAITING SYSTEM BOOT...</span>
-                    <div class="status-dot"></div>
-                </div>
-            </div>
-        </div>
-        <p class="hal-provider-boundary" id="hal-provider-boundary">Default mode is an offline deterministic demo. Enabling WebLLM explicitly downloads model assets; enabling Cerebras permits network inference only after a prompt is submitted.</p>
-
-        <div class="hal-eye-container">
-            <div class="hal-eye" id="hal-eye" role="img" aria-label="Animated H.A.L. neural status indicator"></div>
-        </div>
-
-        <div class="chat-area" id="chat-history" role="log" aria-live="polite" aria-relevant="additions">
-            <div class="message hal">
-                System initializing... <br><br>
-                Please ensure you are serving this page via a local HTTP server if using ESM modules.
-            </div>
-        </div>
-
-        <div id="model-status" role="status">Neural link initializing...</div>
-
-        <div class="input-area">
-            <button type="button" id="voice-btn" title="Voice Command" aria-label="Start voice command" aria-pressed="false">
-                🎤
-            </button>
-            <label for="text-input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">H.A.L. command</label>
-            <input type="text" id="text-input" placeholder="Enter command or query…" autocomplete="off">
-        </div>
-    </main>
-
-    <div class="system-log" id="system-log" aria-hidden="true">
-        > SYSTEM BOOT<br>
-        > MEMORY: 64TB OK<br>
-        > WEBGPU: DETECTED<br>
+    <a href="../../projects.html">Projects</a>
+    <a href="../native-integration/captains-log.html">Captain’s log <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="signal-main">
+    <div class="signal-intro">
+      <div>
+        <p class="signal-key">05 / 05 <span aria-hidden="true"></span> Signal studies</p>
+        <h1>Ship <em>console</em><span aria-hidden="true">.</span></h1>
+      </div>
+      <p>Explore the on-board Kepler sample with a scripted demo. No model runs until you choose one.</p>
     </div>
-
-    <!-- WebLLM Logic -->
-    <script src="hal-core.js?v=v20" type="module" data-cfasync="false"></script>
-    <script src="voice-bridge.js" data-cfasync="false"></script>
+    <div class="console-layout">
+      <section class="control-spine" aria-labelledby="options-heading">
+        <div class="aperture" id="hal-eye" aria-hidden="true">
+          <svg focusable="false" viewBox="0 0 356 166">
+            <defs>
+              <radialGradient id="console-core">
+                <stop stop-color="#f8fcff"/>
+                <stop offset=".09" stop-color="currentColor"/>
+                <stop offset=".38" stop-color="currentColor" stop-opacity=".22"/>
+                <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="178" cy="83" r="80" fill="url(#console-core)"/>
+            <g fill="none" stroke="currentColor" stroke-width=".75">
+              <circle cx="178" cy="83" r="60" stroke-dasharray="1 5"/>
+              <circle cx="178" cy="83" r="43"/>
+              <circle cx="178" cy="83" r="31" stroke-dasharray="5 5"/>
+              <ellipse cx="178" cy="83" rx="142" ry="24" transform="rotate(-18 178 83)"/>
+              <path d="M178 0v67 M178 99v67 M11 83h149 M196 83h149" opacity=".48"/>
+              <path d="m178 9 6 4m-6-4-6 4m6 144 6-4m-6 4-6-4"/>
+            </g>
+            <circle cx="278" cy="69" r="3" fill="#ffbb82"/>
+          </svg>
+        </div>
+        <h2 id="options-heading">Optional models</h2>
+        <p id="hal-provider-boundary">The default is a deterministic, browser-local demo. WebLLM downloads model files when enabled. Cerebras sends submitted prompts to a remote service.</p>
+        <label><input type="checkbox" id="webllm-toggle" aria-describedby="hal-provider-boundary"> Local WebLLM</label>
+        <label><input type="checkbox" id="cerebras-toggle" aria-describedby="hal-provider-boundary"> Cerebras (Qwen3 235B)</label>
+        <details>
+          <summary>System log</summary>
+          <div id="system-log" tabindex="0" role="region" aria-label="Console diagnostics"></div>
+        </details>
+      </section>
+      <section class="dialogue" aria-labelledby="hal-title">
+        <h2 id="hal-title">H.A.L. 9000 // LOCAL FALLBACK</h2>
+        <p id="connection-status" role="status">Initialising…</p>
+        <p id="model-status" role="status">Loading local demo…</p>
+        <div id="chat-history" aria-label="Command history" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+          <div class="message hal">Type a command and press Enter to send it.</div>
+        </div>
+        <div class="command-line">
+          <input id="text-input" autocomplete="off" aria-label="H.A.L. command" placeholder="Write a command…" enterkeyhint="send">
+          <button type="button" id="voice-btn" aria-label="Start voice command" aria-describedby="voice-note" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="9" y="2" width="6" height="13" rx="3"/>
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
+            </svg>
+          </button>
+        </div>
+        <p id="voice-note">Voice uses the browser’s recognition service, which may process audio online, and sends the transcript to the selected mode automatically.</p>
+      </section>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to use the console.</noscript>
 </body>
-
 </html>

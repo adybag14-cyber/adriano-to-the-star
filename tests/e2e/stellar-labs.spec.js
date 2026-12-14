@@ -255,3 +255,140 @@ test('a browser without WebGL or workers keeps the route back to the other labs'
   }
   expect(errors).toEqual([]);
 });
+
+const signalRoutes=[
+  'connected-cosmos/cosmic-radio','connected-cosmos/p2p-network','native-integration/captains-log',
+  'native-integration/telemetry','sentient-browser/hal-interface'
+];
+
+test('signal studies keep the controls usable without external resources or implicit permissions', async ({page})=>{
+  const failures=[], remote=[];
+  page.on('pageerror',error=>failures.push(String(error)));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if (url.origin===base.origin || ['blob:','data:'].includes(url.protocol)) return route.continue();
+    remote.push(url.hostname);
+    return route.abort();
+  });
+  await page.addInitScript(()=>{
+    const reject=()=>{throw new Error('Unexpected permission request');};
+    window.showOpenFilePicker=window.showSaveFilePicker=reject;
+    Object.defineProperty(navigator,'serial',{value:{requestPort:reject}});
+    window.SpeechRecognition=window.webkitSpeechRecognition=class {start(){reject();}};
+  });
+  for (const route of signalRoutes) {
+    await open(page,route);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('.signal-mast a').nth(1)).toHaveAttribute('href','../../projects.html');
+    for (const [width,height] of [[320,660],[390,844],[844,390],[1440,980]]) {
+      await page.setViewportSize({width,height});
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),
+        route+': width '+width).toBeLessThanOrEqual(1);
+    }
+  }
+  await expect(page.locator('#connection-status')).toHaveText('ONLINE // LOCAL FALLBACK');
+  await expect(page.locator('#webllm-toggle')).not.toBeChecked();
+  await expect(page.locator('#cerebras-toggle')).not.toBeChecked();
+  expect(remote).toEqual([]);
+  expect(failures).toEqual([]);
+});
+
+test('radio honours reduced motion, manual input, pause and a missing channel',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{delete window.BroadcastChannel;});
+  await open(page,signalRoutes[0]);
+  await expect(page.locator('#signal-strength')).toHaveText('LOCAL ONLY');
+  await expect(page.locator('#radio-motion')).toContainText('still trace');
+  const pixels=()=>page.locator('#viz').evaluate(n=>n.toDataURL());
+  const first=await pixels();
+  await expect.poll(()=>page.locator('#peak-value').textContent()).toBe('0.80');
+  expect(await pixels()).toBe(first);
+  await page.locator('#knob-freq').press('End');
+  await expect(page.locator('#frequency-value')).toHaveText('4.0');
+  expect(await pixels()).not.toBe(first);
+  await page.locator('#knob-gain').press('Home');
+  await expect(page.locator('#peak-value')).toHaveText('0.00');
+  await page.locator('#radio-pause').click();
+  await expect(page.locator('#signal-strength')).toHaveText('PAUSED');
+  await page.locator('#radio-pause').click();
+  await expect(page.locator('#signal-strength')).toHaveText('LOCAL ONLY');
+});
+
+test('two-tab mesh draws actual neighbours and counts received practice packets',async({page,context})=>{
+  const other=await context.newPage();
+  try {
+    await open(page,signalRoutes[1]);
+    await open(other,signalRoutes[1]);
+    for (const tab of [page,other]) {
+      await expect(tab.locator('#peer-list li')).toHaveCount(1);
+      await expect(tab.locator('#mesh-arcs text')).toHaveText(await tab.locator('#peer-list li').innerText());
+    }
+    const id=(await other.locator('#self-label').innerText()).split(' / ').at(-1);
+    await expect(page.locator('#mesh-arcs text')).toHaveText(id);
+    await page.locator('#broadcast-btn').click();
+    await expect(page.locator('#tx-total')).toHaveText('1 sent');
+    await expect(other.locator('#rx-total')).toHaveText('1 received');
+    await expect(other.locator('#data-log')).toContainText('Received Data Chunk: Practice world 001');
+    await expect(other.locator('#data-log')).not.toContainText('Kepler');
+    // A page transition retires a tab from the channel, including bfcache.
+    await other.goto('about:blank');
+    await expect(page.locator('#peer-list li')).toHaveCount(0);
+    await expect(page.locator('#mesh-arcs text')).toHaveCount(0);
+  } finally { await other.close(); }
+});
+
+test('simulated samples reconcile with the plots, history and command state',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'serial',{value:undefined}));
+  await open(page,signalRoutes[3]);
+  const button=page.locator('#simulate-btn');
+  await expect(page.locator('#sample-empty')).toBeVisible();
+  await expect(page.locator('#cmd-input')).toBeDisabled();
+  await button.click();
+  await expect(page.locator('#connect-btn')).toBeDisabled();
+  await expect(page.locator('#terminal')).toContainText('[TELEMETRY]');
+  await button.click();
+  await expect(page.locator('#send-btn')).toBeDisabled();
+  await page.locator('#sample-table summary').click();
+  const latest=await page.locator('#sample-rows tr').last().locator('td').allInnerTexts();
+  expect(latest).toHaveLength(3);
+  expect(Number(latest[0])).toBeGreaterThan(0);
+  for (const [key,value,unit,low,range] of [['temp',latest[1],'°C',20,5],['pressure',latest[2],'kPa',100,10]]) {
+    await expect(page.locator('#'+key+'-value')).toHaveText(value+' '+unit);
+    const graph=page.locator('#'+key+'-plot');
+    const y=Number(await graph.locator('circle').getAttribute('cy'));
+    expect(y).toBeCloseTo(60-54*(Number(value)-low)/range,5);
+    await expect(graph).toHaveAttribute('aria-label',new RegExp('^Latest value '+value));
+  }
+  await expect(page.locator('#terminal')).toContainText('TEMP: '+latest[1]+'C | PRESS: '+latest[2]+'kPa');
+});
+
+test('opening a text file never silently copies it to browser drafts; a failed open retains the right destination',async({page})=>{
+  await page.addInitScript(()=>{
+    window.savedForTest=[];
+    let count=0;
+    window.showOpenFilePicker=async()=>{
+      const name=(++count===1?'first':'second')+'.txt';
+      return [{name,getFile:async()=>{
+        if (name==='second.txt') throw Error('Unreadable file fixture');
+        return {name,text:async()=>'Fixture document'};
+      },createWritable:async()=>({
+        write:async value=>window.savedForTest.push({name,value}),close:async()=>{}
+      })}];
+    };
+    window.showSaveFilePicker=async()=>{throw Error('unexpected picker');};
+  });
+  await open(page,signalRoutes[2]);
+  await page.locator('#open-btn').click();
+  await expect(page.locator('#current-file')).toHaveText('first.txt');
+  await expect(page.locator('#editor')).toHaveValue('Fixture document');
+  await page.locator('#open-btn').click();
+  await expect(page.locator('#status-msg')).toContainText('Could not open');
+  const editor=page.locator('#editor');
+  await editor.fill('Fixture document\nSecond line.');
+  await expect(page.locator('#ln-count')).toHaveText('2');
+  await expect(page.locator('#words')).toHaveText('4 words');
+  await page.locator('#save-btn').click();
+  await expect(page.locator('#status-msg')).toHaveText('Saved successfully');
+  const result=await page.evaluate(()=>({writes:window.savedForTest,draft:localStorage.getItem('ita-captains-log-draft')}));
+  expect(result).toEqual({writes:[{name:'first.txt',value:'Fixture document\nSecond line.'}],draft:null});
+});

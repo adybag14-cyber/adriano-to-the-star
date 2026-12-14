@@ -75,6 +75,24 @@ of the generated Pages site without changing the science snapshots.
   controls remain available after a refusal or a failure. The local Pages
   build copies its renderer from the locked version of Three.js along with
   the licence. There is no third-party module CDN at runtime.
+- Five Signal Studies share `experimental/connected-cosmos/signal-deck.css`.
+  On the radio, the loop and trace show the **same** 100 dimensionless
+  samples, not a spectrum or a physical radio feed. The simulated mesh is
+  a same-origin browser demonstration. Its SVG shows up to eight real
+  neighbouring tabs; the adjacent list is complete. Counts distinguish
+  packets offered to the channel from packets actually received. World
+  names and temperatures in demo packets are fictional.
+- The serial terminal starts disconnected. Its two fixed-scale plots and
+  accessible history use only the locally simulated numbers; no device
+  reading is interpreted or plotted. The log editor uses the browser-draft
+  fallback only when file pickers aren't supported. A file being edited
+  isn't silently copied into the local-storage draft slot. A failed open
+  or save-as does not change the destination of the next save.
+- The ship console keeps the existing deterministic demo and provider
+  controls. The diagram is a status icon, not hardware diagnostics. Voice
+  input may use an external recognition service. Test the demo with fresh
+  contexts and blocked external requests, not a saved user session. No
+  recording, provider activation or file/device permissions are needed.
 
 ## Architecture
 
