@@ -638,7 +638,28 @@
         </div>
     </div>
 
-    <main id="game-container" aria-label="Exoplanet Pioneer simulation"></main>
+    <main id="game-container" aria-label="Exoplanet Pioneer simulation">
+        <section id="ep-arrival" hidden aria-labelledby="ep-arrival-heading">
+            <div>
+                <p class="ep-arrival-note">Exoplanet Pioneer / Colony simulation</p>
+                <h1 id="ep-arrival-heading">Kepler-186 <em>f.</em></h1>
+                <p id="ep-flight-status" role="status"></p>
+                <nav aria-label="Other ways to explore">
+                    <a href="education.html?target=Kepler-186f">Explore the sky</a>
+                    <a href="database.html">World database</a>
+                    <button type="button" id="ep-retry">Retry simulation</button>
+                </nav>
+                <p class="ep-arrival-credit">Artist’s concept, not an observation.</p>
+            </div>
+        </section>
+        <noscript>
+            <div id="ep-no-script">
+                <h1>Exoplanet Pioneer</h1>
+                <p>JavaScript and WebGL are needed for this colony simulation.</p>
+                <a href="tracker.html">Read the nearby star table</a>
+            </div>
+        </noscript>
+    </main>
     <canvas id="quantum-layer"
         style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1; display:none;"></canvas>
 
@@ -1029,8 +1050,15 @@
     <script>
         // Initialize Game when Three.js is ready
         window.addEventListener('load', () => {
+            const showArrival = (message) => {
+                document.body.classList.add('ep-standby');
+                document.getElementById('ep-arrival').hidden = false;
+                document.getElementById('ep-flight-status').textContent = message;
+                document.getElementById('ep-retry').addEventListener('click', () => window.location.reload());
+            };
             if (typeof THREE === 'undefined') {
-                alert('Error: Three.js failed to load.');
+                showArrival('The 3D engine didn’t load. Check your connection and retry, or explore the catalogue.');
+                document.getElementById('ep-data-overlay').hidden = true;
                 return;
             }
             console.log('Initializing Exoplanet Pioneer...');
@@ -1042,7 +1070,7 @@
                 console.log('Game Initialized Successfully');
             } catch (e) {
                 console.error('Game Initialization Failed:', e);
-                alert('Game Initialization Failed! Check console.');
+                showArrival('The 3D simulation couldn’t start. Try a browser with WebGL enabled, or explore the sky in 2D.');
             }
 
             // Keep optional Science Deck tooling off the critical Pioneer startup path.

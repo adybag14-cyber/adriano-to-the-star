@@ -5,6 +5,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { FLIGHT_EXEMPT_PAGES, SITE_PAGES } from './site-pages.mjs';
 import { HEADER_EXEMPTIONS, INSTRUMENT_RAILS } from './shared-site-header.mjs';
+import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
 
 const root = path.resolve(process.argv[2] || 'public');
 const files = (await readdir(root, { recursive: true }))
@@ -25,7 +26,7 @@ for (const file of files) {
   counts[kind]++;
   const html = await readFile(path.join(root, file), 'utf8');
   if (kind === 'plot' || kind === 'redirect') {
-    assert.doesNotMatch(html, /stellar-(atlas|home|labs|pages|instruments)\.(css|js)/, file);
+    assert.doesNotMatch(html, /stellar-(atlas|home|labs|pages|instruments|workspace)\.(css|js)/, file);
     if (kind === 'redirect') assert.match(html, /http-equiv=["']refresh["']|location\.replace\s*\(/i,file);
     continue;
   }
@@ -37,12 +38,14 @@ for (const file of files) {
   assert.ok(['home','lab','atlas','landing','community','field','instrument'].includes(family), file + ': missing family');
   assert.equal(family === 'home', isHome, file);
   assert.equal(family === 'lab', kind === 'lab', file);
-  const sheets = [...html.matchAll(/<link\b[^>]*href=["']([^"']*stellar-(?:home|atlas|pages|labs|instruments)\.css)(?:\?[^"']*)?["'][^>]*>/gi)]
+  const sheets = [...html.matchAll(/<link\b[^>]*href=["']([^"']*stellar-(?:home|atlas|pages|labs|instruments|workspace)\.css)(?:\?[^"']*)?["'][^>]*>/gi)]
     .map(match => path.posix.normalize(path.posix.join(path.posix.dirname(file),match[1])));
   const linked = ['stellar-atlas.css', isHome ? 'stellar-home.css' : kind === 'lab' ? 'stellar-labs.css' : 'stellar-pages.css'];
   if (family === 'instrument') linked.push('stellar-instruments.css');
+  if (kind === 'page' && STELLAR_WORKSPACES.has(pageId)) linked.push('stellar-workspace.css');
   assert.deepEqual(sheets, linked, file);
   const header = kind === 'page' && !HEADER_EXEMPTIONS.has(file);
+  if (header && !isHome) assert.doesNotMatch(html, /universal-graphics\.js/, file + ': second decorative sky');
   const rail = kind === 'page' && INSTRUMENT_RAILS.has(file);
   assert.equal((html.match(/data-instrument-rail/g) || []).length, Number(rail), file + ': tool rail');
   if (header) counts.header++;
@@ -54,6 +57,9 @@ for (const file of files) {
   assert.equal(html.includes('class="stellar-vista"'), header && !isHome, file + ': vista placement');
   assert.equal(html.includes('stellar-lens.js'), isHome, file + ': shader is restricted to home');
   assert.equal(html.includes('stellar-transit.js'), isHome, file + ': illustrative photometry is restricted to home');
+  const plate = ['star-maps','broadband-checker','mechgen','brotli2-memory-profiler','galaxy-object-trading'].includes(pageId);
+  assert.equal((html.match(/<svg class="atlas-engraving" /g) || []).length, Number(plate), file + ': decorative plate count');
+  if (plate) assert.match(html, /<svg class="atlas-engraving"[^>]+aria-hidden="true" focusable="false"/, file);
   if (isHome) {
     for (const src of ['stellar-lens.js','stellar-transit.js','stellar-transit-model.js','stellar-photosphere.js']) {
       const bytes = (await stat(path.join(root,src))).size;
@@ -63,10 +69,25 @@ for (const file of files) {
   if (file === 'education.html') {
     assert.doesNotMatch(html,/class="stellar-vista"|stellar-lens\.js|images\/stellar\//, 'Education must only show its data sky.');
   }
-  if (kind === 'lab') assert.match(html, /class="ita-lab-disclosure"/, file);
+  if (kind === 'lab') {
+    assert.match(html, /class="ita-lab-disclosure"/, file);
+    assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com/, file + ': remote type request');
+  }
+  if (file.startsWith('experimental/holographic-xr/')) {
+    assert.doesNotMatch(html, /unpkg\.com|cdn\.jsdelivr\.net/, file);
+    assert.match(html, /id="xr-bearing"/, file);
+    for (const name of ['xr-brief.js','xr-brief.css','xr-core.js','xr-study.js']) {
+      assert.ok((await stat(path.join(root, path.dirname(file), name))).size, name);
+    }
+    for (const name of ['three.module.min.js','LICENSE.txt']) {
+      assert.ok((await stat(path.join(root, 'vendor/xr/0.160.1', name))).size, name);
+    }
+  }
+  const renderer = kind === 'lab' && ['procedural-planets','fluid-nebula','galaxy-sim','nebula-sim'].includes(pageId);
+  assert.equal((html.match(/stellar-labs\.js/g) || []).length, Number(renderer), file + ': unobstructed renderer toggle');
 }
 const assets = new Set();
-for (const stylesheet of ['stellar-home.css','stellar-atlas.css','stellar-pages.css','stellar-labs.css','stellar-instruments.css']) {
+for (const stylesheet of ['stellar-home.css','stellar-atlas.css','stellar-pages.css','stellar-labs.css','stellar-instruments.css','stellar-workspace.css']) {
   const css = await readFile(path.join(root, stylesheet), 'utf8');
   for (const match of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
     assert.match(match[1],/^(?:fonts|images\/stellar)\//,stylesheet + ': non-local request');

@@ -67,20 +67,83 @@
       const stats = this.stats;
       const claims = readClaims();
       const activeClaims = claims.filter(item => item.status === 'active' || item.confirmed).length;
-      this.container.innerHTML = `<section class="database-analytics-panel"><header class="database-analytics-heading"><div><p class="analytics-kicker">KEPLER CATALOGUE SNAPSHOT</p><h2>Catalogue signal overview</h2><p>Counts come from the same-origin <code>data/exoplanets.jsonl</code> release asset. Local claim cards are calculated separately and never presented as site-wide activity.</p></div><div class="database-analytics-actions"><button id="analytics-reload" type="button">Reanalyse</button><button id="analytics-export" type="button">Export summary</button></div></header><div class="database-stat-grid"><article><span>Catalogue rows</span><strong>${stats.rows.toLocaleString()}</strong><small>${stats.uniqueSystems.toLocaleString()} unique KEPIDs</small></article><article><span>Confirmed planets</span><strong>${stats.confirmed.toLocaleString()}</strong><small>${(stats.confirmed / stats.rows * 100).toFixed(1)}% of rows</small></article><article><span>Candidate rows</span><strong>${stats.candidates.toLocaleString()}</strong><small>Catalogue classification</small></article><article><span>Named Kepler worlds</span><strong>${stats.named.toLocaleString()}</strong><small>Rows with Kepler names</small></article><article><span>Local claims</span><strong>${claims.length.toLocaleString()}</strong><small>${activeClaims} active in this browser</small></article></div><div class="database-chart-grid"><section tabindex="0" role="region" aria-label="Scrollable catalogue classification chart"><h3>Catalogue classification</h3><canvas id="classification-chart" width="720" height="340" role="img" aria-label="Bar chart of confirmed, candidate, false-positive, and other catalogue rows"></canvas></section><section tabindex="0" role="region" aria-label="Scrollable disposition score chart"><h3>Disposition score distribution</h3><canvas id="score-chart" width="720" height="340" role="img" aria-label="Bar chart of catalogue score bins from zero to one"></canvas></section></div><footer class="database-analytics-source"><p><strong>Source boundary:</strong> this page makes no runtime request to a database backend and reports no global users, revenue, or transactions.</p><a href="database.html">Search the full local catalogue</a></footer><p id="database-analytics-status" role="status" aria-live="polite">Analysis complete.</p></section>`;
+      const scored = stats.scoreBins.reduce((total, value) => total + value, 0);
+      const fraction = stats.rows ? (stats.confirmed / stats.rows * 100).toFixed(1) + '% of rows' : 'No rows';
+      this.container.innerHTML = `
+        <section class="database-analytics-panel">
+          <header class="database-analytics-heading">
+            <div>
+              <p class="analytics-kicker">KEPLER CATALOGUE SNAPSHOT</p>
+              <h2>Catalogue signal overview</h2>
+              <p>Counts come from the same-origin <code>data/exoplanets.jsonl</code> release asset. Local claim cards are calculated separately and never presented as site-wide activity.</p>
+            </div>
+            <div class="database-analytics-actions">
+              <button id="analytics-reload" type="button">Reanalyse</button>
+              <button id="analytics-export" type="button">Export summary</button>
+            </div>
+          </header>
+          <div class="database-stat-grid">
+            <article><span>Catalogue rows</span><strong>${stats.rows.toLocaleString()}</strong><small>${stats.uniqueSystems.toLocaleString()} unique KEPIDs</small></article>
+            <article><span>Confirmed rows</span><strong>${stats.confirmed.toLocaleString()}</strong><small>${fraction}</small></article>
+            <article><span>Candidate rows</span><strong>${stats.candidates.toLocaleString()}</strong><small>Catalogue classification</small></article>
+            <article><span>Named Kepler worlds</span><strong>${stats.named.toLocaleString()}</strong><small>Rows with Kepler names</small></article>
+            <article><span>Local claims</span><strong>${claims.length.toLocaleString()}</strong><small>${activeClaims} active in this browser</small></article>
+          </div>
+          <div class="database-chart-grid">
+            <section aria-labelledby="classification-title">
+              <h3 id="classification-title">Catalogue classification</h3>
+              <p>All ${stats.rows.toLocaleString()} rows, grouped by their classification in this snapshot.</p>
+              <canvas id="classification-chart" width="720" height="340" role="img" aria-label="Bar chart of confirmed, candidate, false-positive, and other catalogue rows"></canvas>
+            </section>
+            <section aria-labelledby="score-title">
+              <h3 id="score-title">Disposition score distribution</h3>
+              <p class="score-coverage">${scored.toLocaleString()} scored rows. Missing: ${stats.missingScores.toLocaleString()}. Outside the scale or invalid: ${stats.invalidScores.toLocaleString()}. Unscored rows are not plotted as zero.</p>
+              <canvas id="score-chart" width="720" height="340" role="img" aria-label="Bar chart of catalogue score bins from zero to one"></canvas>
+            </section>
+          </div>
+          <footer class="database-analytics-source">
+            <p><strong>Source boundary:</strong> this page makes no runtime request to a database backend and reports no global users, revenue, or transactions.</p>
+            <a href="database.html">Search the full local catalogue</a>
+          </footer>
+          <p id="database-analytics-status" role="status" aria-live="polite">Analysis complete.</p>
+        </section>`;
       this.drawChart('classification-chart', ['Confirmed', 'Candidate', 'False positive', 'Other'], [stats.confirmed, stats.candidates, stats.falsePositives, stats.other]);
-      this.drawChart('score-chart', ['0–.2', '.2–.4', '.4–.6', '.6–.8', '.8–1'], stats.scoreBins);
+      this.drawChart('score-chart', ['0 to <0.2', '0.2 to <0.4', '0.4 to <0.6', '0.6 to <0.8', '0.8 to 1'], stats.scoreBins);
       document.getElementById('analytics-reload').addEventListener('click', () => { this.renderLoading(); this.load(); });
       document.getElementById('analytics-export').addEventListener('click', () => this.export({ catalogue: stats, browserLocal: { claims: claims.length, activeClaims }, generatedAt: new Date().toISOString() }));
     }
 
     drawChart(id, labels, values) {
       const canvas = document.getElementById(id);
+      // The table is the same series as the canvas, not a second independently
+      // rounded calculation. It stays available at high zoom and without 2D.
+      const table = document.createElement('table');
+      table.className = 'catalogue-series';
+      table.setAttribute('aria-labelledby', canvas.parentElement.querySelector('h3').id);
+      const head = table.createTHead().insertRow();
+      const rows = table.createTBody();
+      for (const text of [id === 'score-chart' ? 'Score' : 'Classification', 'Rows']) {
+        const header = document.createElement('th');
+        header.scope = 'col';
+        header.textContent = text;
+        head.appendChild(header);
+      }
+      const max = Math.max(1, ...values);
+      values.forEach((value, index) => {
+        const row = rows.insertRow();
+        const label = document.createElement('th');
+        label.scope = 'row';
+        label.textContent = labels[index];
+        row.appendChild(label);
+        row.insertCell().textContent = value.toLocaleString();
+        row.style.setProperty('--series-fill', (100 * value / max) + '%');
+      });
+      canvas.after(table);
       const context = canvas.getContext('2d');
+      if (!context) { canvas.hidden = true; return; }
       const width = canvas.width;
       const height = canvas.height;
       const margin = { top: 32, right: 24, bottom: 70, left: 76 };
-      const max = Math.max(1, ...values);
       context.clearRect(0, 0, width, height);
       context.strokeStyle = 'rgba(148, 163, 184, .45)';
       context.fillStyle = '#cbd5e1';
@@ -101,8 +164,8 @@
         const x = margin.left + index * slot + slot * .16;
         const y = height - margin.bottom - barHeight;
         const gradient = context.createLinearGradient(0, y, 0, height - margin.bottom);
-        gradient.addColorStop(0, '#67e8f9');
-        gradient.addColorStop(1, '#8b5cf6');
+        gradient.addColorStop(0, '#c6ddfa');
+        gradient.addColorStop(1, '#617dae');
         context.fillStyle = gradient;
         context.fillRect(x, y, slot * .68, barHeight);
         context.fillStyle = '#f8fafc';

@@ -55,16 +55,34 @@
       addEventListener('pageshow', () => this.worker.postMessage({ type: 'visibility', hidden: document.hidden || this.viewer.skyOnly }));
       this.resize();
     }
+    // The evidence panel is collapsible and comes up after the texture
+    // worker. Measure the real frame, including labels that wrap in translation.
+    observeLayout() {
+      this.layoutObserver?.disconnect();
+      if (typeof ResizeObserver === 'function') {
+        this.layoutObserver = new ResizeObserver(() => this.resize());
+        for (const id of ['education-sky-status', 'data-overlay']) {
+          const node = document.getElementById(id);
+          if (node) this.layoutObserver.observe(node);
+        }
+      }
+      this.resize();
+    }
     resize() {
       const compact = innerWidth <= 760;
       const overlayTop = document.getElementById('data-overlay')?.getBoundingClientRect().top || innerHeight;
-      const available = compact ? Math.max(80, overlayTop - 104) : Infinity;
+      const statusBottom = document.getElementById('education-sky-status')?.getBoundingClientRect().bottom || 88;
+      const available = compact ? Math.max(80, overlayTop - statusBottom - 16) : Infinity;
       const size = Math.max(80, Math.min(Math.min(innerWidth, innerHeight) * .51, available) * this.zoom);
       const dpr = Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.5 : 2);
-      this.canvas.style.top = compact ? `${(88 + overlayTop) / 2}px` : '50%';
+      this.canvas.style.top = compact ? `${(statusBottom + overlayTop) / 2}px` : '50%';
       this.canvas.style.width = `${size}px`;
       this.canvas.style.height = `${size}px`;
-      this.worker.postMessage({ type: 'resize', size: Math.round(size * dpr) });
+      const pixels = Math.round(size * dpr);
+      if (pixels !== this.outputSize) {
+        this.outputSize = pixels;
+        this.worker.postMessage({ type: 'resize', size: pixels });
+      }
     }
     async load(config, name) {
       const generation = ++this.generation;

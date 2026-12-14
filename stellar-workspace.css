@@ -1,0 +1,727 @@
+/* The workspace is a quieter instrument than the title spread. Use real
+   line boundaries, unobstructed labels and room for large browser quotas. */
+body[data-stellar-page] main#main-content.storage-page {
+  background: none;
+  color: var(--atlas-ink);
+  padding: 0;
+}
+.storage-page :is(.storage-header,.storage-dashboard) > .container {
+  box-sizing: border-box;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.storage-page .storage-header .subtitle {
+  color: var(--atlas-ink);
+  font: 355 clamp(1.06rem,1.48vw,1.55rem)/1.37 var(--atlas-sans);
+  margin: 1.18em 0 0;
+  text-wrap: balance;
+  opacity: 1;
+}
+.storage-page .storage-dashboard {
+  border-top: 1px solid var(--atlas-hairline);
+  padding: clamp(24px,3.1vw,62px) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.storage-page .storage-privacy-note {
+  background: none;
+  border: 0;
+  text-align: left;
+  max-width: 68ch;
+  padding: 0;
+}
+.storage-page .storage-privacy-note h2 {
+  font-size: clamp(1.7rem,2.3vw,2.6rem);
+  margin-bottom: .55em;
+}
+.storage-page .storage-privacy-note p { color: var(--atlas-mist); }
+.storage-page .storage-stats {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: clamp(.75rem,2.2vw,2rem);
+  margin: 1.5rem 0;
+}
+body .storage-page .storage-stats .stat-card {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: none;
+  padding: 1em 0 0;
+  margin: 0;
+  transform: none;
+  box-shadow: none;
+  text-align: left;
+  min-width: 0;
+}
+.storage-stats .stat-icon { display: none; }
+.storage-stats .stat-info { min-width: 0; }
+.storage-stats .stat-label {
+  color: var(--atlas-mist);
+  font: 420 1rem/1.5 var(--atlas-sans);
+  opacity: 1;
+}
+.storage-stats .stat-value {
+  color: var(--atlas-ice);
+  font: 420 clamp(1.6rem,2.7vw,3.55rem)/1.1 var(--atlas-sans);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.storage-page :is(.storage-progress-container,.files-section,.upload-area,.file-card) {
+  background: var(--ita-surface);
+  border-color: var(--atlas-hairline);
+  border-width: 1px;
+  border-radius: 6px;
+  padding: clamp(16px,2.5vw,36px);
+}
+.storage-page .progress-label { gap: .65rem; flex-wrap: wrap; text-align: left; }
+.storage-page .progress-fill { background: var(--atlas-ice); }
+.storage-page .upload-area {
+  background: none;
+  border-color: var(--atlas-ice);
+  padding-block: 2.5rem;
+}
+.storage-page .upload-area:is(:hover,.drag-over) {
+  border-color: var(--atlas-soft);
+  background: #ff7d5011;
+}
+.storage-page .files-list { grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); }
+.storage-page :is(.file-card,.file-actions,.section-header,.progress-file-info) { flex-wrap: wrap; }
+.storage-page :is(.file-info,.file-actions,.file-meta,.search-input,.sort-select) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.storage-page :is(.file-name,.progress-file-name) { white-space: normal; overflow-wrap: anywhere; }
+.storage-page #clear-vault {
+  border: 1px solid #ff9b8f;
+  background: transparent;
+  color: #ffb6ac;
+  font-size: 1rem;
+  text-transform: none;
+}
+.storage-page #clear-vault:hover { background: #3f2026; }
+@media(max-width: 730px) {
+  .storage-page .storage-stats { grid-template-columns: minmax(0,1fr); }
+  .storage-stats .stat-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  .storage-stats .stat-label { margin: 0; }
+  .storage-page .files-section { padding-inline: 0; border-width: 1px 0 0; background: none; }
+  .storage-page :is(.empty-state,.error-state) { padding: 1.4rem .75rem; }
+}
+
+/* All seven calendar dates remain visible, including the last day of each
+   week. Don't shrink the event count or crop days to get a compact month. */
+#event-calendar-container .event-calendar {
+  border: none;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.event-calendar .calendar-header { border-color: var(--atlas-hairline); border-width: 1px; }
+.event-calendar .calendar-grid { grid-template-columns: minmax(0,1fr); overflow: visible; }
+.event-calendar :is(.calendar-weekdays,.calendar-days) {
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: clamp(2px,.65vw,10px);
+  min-width: 0;
+}
+.event-calendar .weekday {
+  font: .87rem/1.35 var(--atlas-mono);
+  color: var(--atlas-ice);
+  padding-inline: 0;
+}
+.event-calendar button.calendar-day {
+  /* Seven genuine columns still fit a 320px viewport. The shared
+     44px *minimum width* would force adjacent dates to overlap. */
+  box-sizing: border-box;
+  padding: .6rem !important;
+  min-width: 0 !important;
+  width: 100%;
+  border: 1px solid var(--atlas-hairline);
+  background: var(--ita-surface);
+  text-align: left;
+  align-items: flex-start;
+}
+.event-calendar .calendar-day.other-month { color: var(--atlas-mist); opacity: .78; border-color: transparent; }
+.event-calendar .calendar-day.selected { border: 2px solid var(--atlas-ice); background: #213147; }
+.event-calendar .calendar-day .day-number {
+  font: 450 1rem/1.35 var(--atlas-sans);
+  color: currentColor;
+}
+.event-calendar .calendar-day.today .day-number {
+  font-weight: 600;
+  color: var(--atlas-soft);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.event-calendar .calendar-day:hover { background: #242a38; border-color: var(--atlas-ink); }
+.event-calendar .calendar-day:focus-visible { outline-offset: -3px !important; }
+.event-calendar .day-events {
+  flex: 0 1 auto;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: .24rem;
+  width: 100%;
+}
+.event-calendar .event-dot { margin: 0; }
+.event-calendar .more-events { color: var(--atlas-mist); overflow-wrap: anywhere; }
+.event-calendar .calendar-controls button {
+  font-size: 1rem;
+  background: none;
+  border: 1px solid var(--atlas-hairline);
+  color: var(--atlas-ink);
+  min-width: 0;
+  padding: .65rem 1rem;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.event-calendar .calendar-controls button[aria-pressed=true] {
+  color: var(--atlas-deep);
+  background: var(--atlas-ink);
+  border-color: var(--atlas-ink);
+  box-shadow: none;
+}
+.event-calendar .calendar-controls button:hover { border-color: var(--atlas-dawn); }
+.event-calendar :is(.week-day,.week-event,.list-event-item,.event-title,.event-info) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media(max-width: 820px) {
+  .event-calendar .calendar-controls {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: .35rem;
+    width: 100%;
+  }
+  .event-calendar .calendar-controls button {
+    padding: .4rem .13rem !important;
+    font-size: .94rem;
+    min-height: 46px;
+    word-break: normal;
+  }
+  .event-calendar .calendar-controls #today-btn { grid-column: 2 / span 2; }
+  .event-calendar .calendar-header { gap: 1.3rem; margin-bottom: 1.35rem; }
+  .event-calendar button.calendar-day { min-height: 54px; align-items: center; padding: .48rem 1px !important; }
+  .event-calendar .weekday { font-size: clamp(.72rem,3.25vw,.9rem); letter-spacing: 0; }
+  .event-calendar .day-events { justify-content: center; gap: .14rem; }
+  .event-calendar .event-dot { width: 6px; height: 6px; }
+  .event-calendar .more-events { font-size: .77rem; }
+}
+
+body[data-stellar-page] .event-calendar .nav-btn[hidden] { display: none !important; }
+.event-calendar #calendar-source,
+.event-calendar .calendar-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4em 1em;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 1em 0;
+  text-align: left;
+  color: var(--atlas-mist);
+  font: 400 1rem/1.4 var(--atlas-sans);
+}
+.event-calendar .calendar-readout { color: var(--atlas-ink); }
+.event-calendar #calendar-source button,
+.event-calendar .calendar-readout button {
+  color: var(--atlas-soft);
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: .26em;
+  font: 440 1rem/1.35 var(--atlas-sans);
+  min-height: 44px;
+  cursor: pointer;
+}
+.event-calendar #calendar-keys {
+  border-block-start: 1px solid var(--atlas-hairline);
+  font: 385 .94rem/1.4 var(--atlas-sans);
+  color: var(--atlas-mist);
+  padding-block: .92em;
+  margin: 0;
+  text-align: left;
+}
+@media(pointer:coarse) { .event-calendar #calendar-keys { display: none; } }
+.event-calendar dialog.event-details {
+  inset: 0;
+  margin: auto;
+  transform: none;
+  background: var(--atlas-panel);
+  color: var(--atlas-ink);
+  padding: clamp(20px,3vw,40px);
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 8px;
+  box-sizing: border-box;
+  max-height: min(80vh,90dvh);
+  overscroll-behavior: contain;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.event-calendar dialog.event-details::backdrop { background: rgb(2 4 10 / 80%); }
+.event-calendar dialog.event-details h3 { padding-right: 40px; }
+.event-calendar .close-details { top: 10px; right: 10px; width: 44px; height: 44px; }
+.event-calendar .event-list-sidebar {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+.event-calendar .event-list-sidebar :is(.today-events,.upcoming-events) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap: .6rem;
+}
+.event-calendar .event-list-sidebar button.sidebar-event {
+  text-align: left;
+  padding: 1.15rem;
+  background: var(--ita-surface);
+  border-width: 0 0 0 2px;
+  min-height: 52px;
+}
+.event-calendar .event-list-sidebar button.sidebar-event:hover { background: var(--atlas-panel); }
+.event-calendar .event-title-small { white-space: normal; overflow-wrap: anywhere; }
+
+/* Instrument readouts. Reserve colour for links, actions and measurements;
+   never apply a filter or layout transform to a data canvas. */
+body[data-site-header="home"] main :is(.database-analytics-panel,.analytics-overview,.newsletter-manager,.space-api-dashboard,.ai-metrics-dashboard,.reputation-card) {
+  background: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  color: var(--atlas-ink);
+  text-align: left;
+}
+body[data-site-header="home"] main :is(.database-analytics-panel,.analytics-overview,.space-api-dashboard,.ai-metrics-dashboard,.newsletter-manager,.reputation-card,.booking-shell,#logged-out-view,.dashboard-header) h2 {
+  text-align: left;
+  color: var(--atlas-ink) !important;
+  font: 480 clamp(1.6rem,2.3vw,2.7rem)/1.15 var(--atlas-sans) !important;
+  margin-top: 0;
+}
+body[data-site-header="home"] main :is(.database-analytics-panel,.analytics-overview,.space-api-dashboard,.reputation-card,.ai-metrics-dashboard,.booking-shell,.newsletter-manager,.monitor-card) :is(h3,h4) {
+  text-align: left;
+  font-weight: 480;
+}
+body[data-site-header="home"] main :is(.booking-kicker,.snapshot-kicker,.analytics-kicker,.analytics-eyebrow,.monitor-kicker) {
+  color: var(--atlas-ice) !important;
+  font: .82rem/1.5 var(--atlas-mono) !important;
+  letter-spacing: .08em;
+  word-spacing: .1em;
+  margin: 0 0 1.1em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body[data-site-header="home"] main :is(.reputation-card,.analytics-overview,.metrics-header,.database-analytics-panel,.space-api-dashboard,.booking-shell,.newsletter-manager,.monitor-card,.dashboard-header,.mission-plan-form) {
+  overflow-wrap: anywhere;
+}
+body[data-site-header="home"] main :is(.analytics-controls,.database-analytics-actions,.badges-header-actions,.calendar-controls,.user-info,.mission-plan-actions,.dashboard-local-controls,.dashboard-tabs,.marketplace-features-bar) button,
+body[data-site-header="home"] main :is(button.refresh-btn,button.monitor-refresh,button.login-button,button.logout-button) {
+  padding: .65rem 1rem;
+  border: 1px solid var(--atlas-hairline);
+  background: var(--ita-surface);
+  color: var(--atlas-ink);
+  font: 480 1rem/1.35 var(--atlas-sans);
+  letter-spacing: 0;
+  min-height: 44px;
+  text-shadow: none;
+  box-shadow: none;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+body[data-site-header="home"] main :is(.analytics-controls,.database-analytics-actions,.badges-header-actions,.calendar-controls,.user-info,.mission-plan-actions,.dashboard-local-controls,.dashboard-tabs,.marketplace-features-bar) button:is(.active,[aria-pressed=true],[aria-selected=true]) {
+  background: var(--atlas-ink);
+  color: var(--atlas-deep);
+  border-color: var(--atlas-ink);
+}
+body[data-site-header="home"] main :is(.analytics-controls,.database-analytics-actions,.badges-header-actions,.calendar-controls,.user-info,.mission-plan-actions,.dashboard-local-controls,.dashboard-tabs,.marketplace-features-bar) button:hover,
+body[data-site-header="home"] main :is(button.refresh-btn,button.monitor-refresh,button.login-button,button.logout-button):hover {
+  border-color: var(--atlas-soft);
+  background: #261d22;
+  color: var(--atlas-soft);
+}
+body[data-site-header="home"] main :is(.analytics-metric-grid,.database-stat-grid,.metrics-summary,.stats-grid,.monitor-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr));
+  gap: 1.3rem;
+  margin: 1.8rem 0;
+}
+body[data-site-header="home"] main :is(.analytics-metric-card,.database-stat-grid article,.metrics-summary .summary-card,.stats-grid .stat-card,.monitor-grid .monitor-card) {
+  background: transparent;
+  border: solid var(--atlas-hairline);
+  border-width: 1px 0 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 1.05rem 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body[data-site-header="home"] main :is(.analytics-metric-card strong,.database-stat-grid strong,.metrics-summary .summary-value,.stats-grid .stat-value) {
+  color: var(--atlas-ice) !important;
+  font: 415 clamp(1.9rem,2.65vw,3.42rem)/1.08 var(--atlas-sans);
+  letter-spacing: -.032em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  margin-block: .22em;
+}
+body[data-site-header="home"] .database-analytics-panel :is(.database-analytics-heading p,.database-chart-grid p) {
+  color: var(--atlas-mist);
+  font: 375 1.045rem/1.55 var(--atlas-sans);
+  text-align: left;
+  margin-bottom: 1em;
+}
+body[data-site-header="home"] .database-analytics-panel :is(.database-analytics-heading,.database-analytics-actions) {
+  flex-wrap: wrap;
+}
+body[data-site-header="home"] .database-analytics-panel .database-chart-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,480px),1fr));
+  gap: clamp(16px,3.2vw,48px);
+}
+.database-analytics-panel .database-chart-grid section {
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.database-analytics-panel .database-chart-grid canvas { min-width: 0; margin-top: auto; }
+.database-chart-grid .catalogue-series {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font: 385 1rem/1.45 var(--atlas-sans);
+  margin: 0 0 1.6rem;
+  text-align: left;
+}
+.catalogue-series :is(td,th) {
+  padding: .81em .3em;
+  border-bottom: 1px solid var(--atlas-hairline);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.catalogue-series :is(td,th):last-child { text-align: right; color: var(--atlas-ice); }
+.catalogue-series thead th { font-size: .92em; color: var(--atlas-mist); }
+@container (max-width: 515px) {
+  /* Use the exact values with proportional rules instead of clipping the
+     canvas labels or making the entire page scroll on a narrow display. */
+  .database-chart-grid canvas { display: none; }
+  .catalogue-series tbody tr {
+    background: linear-gradient(to right,var(--atlas-ice) var(--series-fill),transparent var(--series-fill))
+      left bottom / 100% 3px no-repeat;
+  }
+}
+@media(max-width: 650px) {
+  body[data-site-header="home"] main :is(.analytics-metric-grid,.database-stat-grid,.metrics-summary,.stats-grid) {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,133px),1fr));
+    gap: .8rem;
+  }
+  body[data-site-header="home"] main :is(.analytics-controls,.database-analytics-actions,.badges-header-actions,.mission-plan-actions,.dashboard-tabs,.marketplace-features-bar) button {
+    font-size: .94rem;
+    min-width: 0;
+    padding-inline: .7rem;
+  }
+  body[data-site-header="home"] main .calendar-controls button {
+    font-size: .94rem;
+    padding-inline: .08rem !important;
+  }
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard { min-height: 0; }
+body[data-stellar-page="database-analytics"] .database-analytics-panel .database-analytics-source a {
+  border: none;
+  padding: .6em 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  color: var(--atlas-soft);
+}
+body[data-stellar-page="dashboard"] main #logged-out-view {
+  margin-bottom: 2.5rem;
+  text-align: left !important;
+  padding-block: 0 !important;
+}
+body[data-stellar-page="dashboard"] main #logged-out-view p {
+  max-width: 54ch;
+  text-align: left;
+  margin: 1em 0 1.45em;
+}
+body[data-stellar-page="dashboard"] main .dashboard-header {
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--atlas-hairline);
+  text-align: left;
+}
+body[data-stellar-page="monitor"] main.monitor-shell .monitor-header {
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+body[data-stellar-page="monitor"] main.monitor-shell .monitor-copy { margin: 1.3em 0 0; }
+body[data-stellar-page="monitor"] main.monitor-shell .monitor-refresh { margin-top: 1rem; }
+body[data-stellar-page="monitor"] .monitor-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)) !important; }
+
+/* Local controls and account state have a different hierarchy from the
+   collection list. Keep the two aligned without changing logged-out states. */
+body[data-stellar-page] main :is(.messages-container,.groups-grid,.followers-grid,.forum-categories,.search-filter-section,.user-info,.section-header),
+body[data-stellar-page] main .section-header :is(h1,h2,p) { min-width: 0; }
+body:is([data-stellar-page="members"],[data-stellar-page="followers"],[data-stellar-page="groups"]) main .section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0;
+  margin: 0 0 1.8rem;
+  text-align: left;
+}
+body[data-site-header="home"] main .section-header h2 { margin: 0; }
+body[data-stellar-page] main .section-header .user-info { flex-wrap: wrap; gap: .7rem; }
+body[data-stellar-page] main .section-header .user-display:empty { display: none; }
+body[data-stellar-page] main :is(.forum-categories,.groups-grid,.followers-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,253px),1fr)) !important;
+  gap: 1rem;
+}
+body[data-stellar-page] main :is(.forum-category,.forum-post,.messaging-boundary,.login-prompt,.login-container,.search-filter-section,.newsletter-manager .subscription-form,.mission-plan-form,.marketplace-features-bar,.group-card,.badge-card,.ai-metrics-dashboard .chart-container,.ai-metrics-dashboard .recent-requests-section) {
+  padding: clamp(16px,2.2vw,34px);
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 6px;
+  box-shadow: none;
+  background: var(--ita-surface);
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page] main :is(.forum-category,.group-card,.messaging-boundary,.login-prompt) h3 {
+  font-size: clamp(1.3rem,1.65vw,1.73rem);
+  margin-top: 0;
+  text-align: left;
+}
+body[data-stellar-page] main :is(.forum-post,.forum-category,.group-card,.login-prompt) p {
+  margin-block: .85rem;
+  line-height: 1.55;
+}
+body[data-stellar-page] main .login-container .login-graphics { display: none; }
+body[data-stellar-page] main :is(.messaging-boundary,.marketplace-boundary) {
+  text-align: left;
+  border-width: 0 0 0 2px;
+  border-color: var(--atlas-soft);
+  border-radius: 0;
+  color: var(--atlas-mist);
+  font: 390 1rem/1.56 var(--atlas-sans);
+}
+body[data-stellar-page="games"] main .content-section:first-child > .content-container { border-top: 0 !important; }
+body[data-stellar-page="games"] main .section-subtitle { color: var(--atlas-ink); text-align: left; }
+body[data-stellar-page="games"] main .section-header { padding-bottom: 0; margin-bottom: 0; }
+body[data-stellar-page] main :is(.ai-metrics-dashboard,.newsletter-manager,.booking-shell,.reputation-card) p {
+  font: 380 clamp(1rem,1.22vw,1.18rem)/1.55 var(--atlas-sans);
+  color: var(--atlas-mist);
+  text-align: left;
+  max-width: 68ch;
+}
+body[data-stellar-page] main .ai-metrics-dashboard :is(.chart-empty,.summary-label) {
+  color: var(--atlas-mist);
+  text-align: left;
+  font-size: 1rem;
+  margin: 0;
+}
+body[data-stellar-page] .ai-metrics-dashboard .charts-section {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,390px),1fr));
+  gap: 1.2rem;
+}
+body[data-stellar-page] .ai-metrics-dashboard .chart-container:has(.chart-empty) {
+  min-height: auto;
+  height: auto;
+}
+body[data-stellar-page] main .ai-metrics-dashboard .chart-container:has(.chart-empty) > div {
+  min-height: 0;
+  height: auto;
+}
+body[data-stellar-page] .ai-metrics-dashboard .request-header { flex-wrap: wrap; }
+body[data-stellar-page] main .analytics-overview .analytics-source-badge {
+  padding: .52em 0;
+  background: none;
+  border: none;
+  color: var(--atlas-ice);
+  font: .88rem/1.4 var(--atlas-mono);
+}
+body[data-stellar-page] main :is(.database-analytics-panel,.analytics-overview) :is(.analytics-kicker,.analytics-eyebrow) {
+  font: .86rem/1.4 var(--atlas-mono) !important;
+  color: var(--atlas-ice) !important;
+  margin: 0 0 1em;
+}
+body[data-stellar-page] main :is(.marketplace-features-bar,.dashboard-tabs) {
+  gap: .58rem;
+  padding: .6rem;
+  border-radius: 5px;
+}
+body[data-stellar-page] main .marketplace-features-bar { grid-template-columns: repeat(auto-fit,minmax(min(100%,153px),1fr)); }
+
+/* Chat puts appearance, language and sound in its own dock below the
+   composer. Empty berths must not leave dead spaces in the masthead. */
+body[data-stellar-page="stellar-ai"] .site-header :is([data-berth],.ita-language-slot):empty {
+  display: none;
+}
+body[data-stellar-page="stellar-ai"] #stellar-model-detail {
+  color: var(--atlas-mist);
+  text-align: left;
+  font: .95rem/1.45 var(--atlas-sans);
+  margin: 0 0 .4rem;
+}
+body[data-stellar-page="stellar-ai"] #stellar-chat-shell .chat-title .ai-indicator {
+  font-size: 0;
+  width: 24px;
+  height: 24px;
+  background: var(--atlas-dawn);
+  clip-path: polygon(50% 0%,59% 35%,77% 22%,65% 41%,100% 50%,65% 59%,77% 78%,59% 65%,50% 100%,41% 65%,22% 78%,35% 59%,0 50%,35% 41%,22% 22%,41% 35%);
+  animation: none;
+}
+body[data-stellar-page="stellar-ai"] #stellar-chat-shell :is(.chat-header,.bonsai-local-panel) {
+  border-color: var(--atlas-hairline);
+  background: var(--ita-surface);
+}
+body[data-stellar-page="stellar-ai"] #stellar-chat-shell .bonsai-eyebrow {
+  font: .83rem/1.35 var(--atlas-mono);
+  letter-spacing: .08em;
+  color: var(--atlas-ice);
+}
+body[data-stellar-page="stellar-ai"] #stellar-chat-shell .bonsai-local-copy p:not(.bonsai-eyebrow) {
+  max-width: 62ch;
+  font: 370 1rem/1.5 var(--atlas-sans);
+  color: var(--atlas-mist);
+  margin-top: .7em;
+}
+body[data-stellar-page="secure-chat"] main .chat-container {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  min-width: 0;
+  border-color: var(--atlas-hairline);
+  border-radius: 6px;
+}
+body[data-stellar-page="secure-chat"] .chat-title { flex-wrap: wrap; gap: .65rem; }
+body[data-stellar-page="secure-chat"] .chat-title .ai-indicator,
+body[data-stellar-page="secure-chat"] .welcome-message .welcome-icon {
+  font: 500 .87rem/1.35 var(--atlas-mono);
+  letter-spacing: .06em;
+  color: var(--atlas-ice);
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="secure-chat"] .welcome-message .welcome-icon {
+  width: auto;
+  height: auto;
+  margin-bottom: .8rem;
+  border: none;
+  background: none;
+  color: var(--atlas-soft);
+  text-shadow: none;
+  box-shadow: none;
+}
+body[data-stellar-page="secure-chat"] main .welcome-message :is(h2,p) {
+  max-width: 48ch;
+  margin: .75rem auto;
+  text-align: center;
+}
+body[data-stellar-page="secure-chat"] main .welcome-message p { color: var(--atlas-mist); }
+body[data-stellar-page="secure-chat"] main .secure-chat-helper {
+  margin: .8rem 0 0;
+  color: var(--atlas-mist);
+  font: 370 1rem/1.48 var(--atlas-sans);
+}
+@media(max-width: 700px) {
+  body[data-stellar-page="secure-chat"] .chat-container .chat-title { align-items: baseline; }
+  body[data-stellar-page="secure-chat"] .chat-container .chat-main { min-width: 0; }
+  body[data-stellar-page="secure-chat"] .chat-container .messages-container { padding: 1rem; }
+  body[data-stellar-page="secure-chat"] .welcome-message { margin: 0; padding: .9rem 0; }
+  body[data-stellar-page="secure-chat"] .chat-title #current-chat-title { font-size: 1rem; }
+}
+
+
+/* Archive navigation remains live when the optional player or game files
+   are out of reach. Do not dim the catalogue titles with the disabled UI. */
+body[data-stellar-page="games"] #archive-connection-status {
+  box-sizing: border-box;
+  border: none;
+  border-left: 2px solid var(--atlas-dawn);
+  background: #111927;
+  text-align: left;
+  padding: clamp(14px,2vw,28px);
+  margin-block: 0 1.5rem;
+  border-radius: 0;
+  color: var(--atlas-ink);
+}
+body[data-stellar-page="games"] #archive-connection-message {
+  font: 390 1rem/1.55 var(--atlas-sans);
+  color: var(--atlas-mist);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="games"] #main-content #games-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr));
+}
+body[data-stellar-page="games"] #games-grid .game-card {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  padding: 1.15rem 1rem;
+  color: var(--atlas-ink) !important;
+  border: 1px solid var(--atlas-hairline) !important;
+  background: var(--atlas-panel) !important;
+}
+body[data-stellar-page="games"] #games-grid .game-card:disabled {
+  opacity: 1;
+  color: var(--atlas-mist) !important;
+  background: #070b13 !important;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+body[data-stellar-page="games"] #games-grid .game-card > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: inherit;
+}
+body[data-stellar-page="games"] .games-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: none;
+  padding: 1.25rem 0;
+  color: var(--atlas-ink);
+}
+body[data-stellar-page="games"] #main-content :is(#archive-retry-connection,.games-pager button) {
+  color: var(--atlas-ink) !important;
+  border: 1px solid var(--atlas-hairline) !important;
+  background: var(--atlas-panel) !important;
+  min-height: 46px;
+  max-width: 100%;
+  padding: .65rem .95rem;
+  white-space: normal;
+  text-align: center;
+  font: 460 1rem/1.26 var(--atlas-sans);
+  border-radius: 5px !important;
+}
+body[data-stellar-page="games"] #main-content :is(#archive-retry-connection,.games-pager button):not(:disabled):hover {
+  border-color: var(--atlas-dawn) !important;
+}
+@media(max-width: 520px) {
+  body[data-stellar-page="games"] .games-pager > span { flex-basis: 100%; order: -1; text-align: center; }
+  body[data-stellar-page="games"] .games-pager { gap: 12px; }
+}

@@ -5,49 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AR Star Chart | Holodeck</title>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css">
-    <style>
-        body {
-            margin: 0;
-            background: #000;
-            overflow: hidden;
-            font-family: 'Orbitron', sans-serif;
-        }
-
-        #info {
-            position: absolute;
-            top: 20px;
-            width: 100%;
-            text-align: center;
-            color: #fff;
-            pointer-events: none;
-            z-index: 100;
-            text-shadow: 0 0 5px #000;
-        }
-
-        .back-btn {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            color: rgba(255, 255, 255, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            padding: 8px 16px;
-            text-decoration: none;
-            border-radius: 4px;
-            pointer-events: auto;
-            z-index: 101;
-            background: rgba(0, 0, 0, 0.5);
-        }
-    </style>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="./xr-brief.css">
     <!-- MASTER MEGA-ENGINE ARCHITECTURE -->
     <script src="/universal-simulation-hub.js"></script>
     <script src="/void-warfare-engine.js"></script>
@@ -64,27 +23,40 @@
     <script src="/metaphysics-apotheosis-engine.js"></script>
 </head>
 
-<body>
-    <a href="../../projects.html" class="back-btn">← EXIT AR</a>
-    <div id="info">
-        <h1>AR STAR CHART</h1>
-        <p>Point camera at floor to calibrate -> Tap to place Star</p>
-    </div>
-
+<body data-xr-mode="AR">
+    <nav class="xr-nav" aria-label="Lab navigation">
+        <a href="../../projects.html" class="back-btn">← Projects</a>
+        <a href="../../index.html" aria-label="Return home"><img src="../../images/ita_logo.png" alt="" width="44" height="44"></a>
+    </nav>
+    <main id="info" class="xr-brief">
+        <header>
+            <p class="xr-number">Immersive / 06 · AR</p>
+            <h1>Star <em>chart</em></h1>
+            <p>Rotate the illustrated sky here. In augmented reality, point at a clear surface and tap the ring to place a model star.</p>
+        </header>
+        <figure>
+            <div class="xr-plate">
+                <canvas id="xr-study" width="1080" height="900" aria-hidden="true"></canvas>
+                <p class="xr-key">Synthetic star field · 2D</p>
+            </div>
+            <figcaption>
+                <label for="xr-bearing">Sky rotation</label>
+                <output for="xr-bearing">0°</output>
+                <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+            </figcaption>
+        </figure>
+        <section class="xr-launch" aria-label="AR session">
+            <button type="button" id="xr-prepare">Check AR support</button>
+            <button type="button" id="xr-enter" hidden>Enter AR</button>
+            <p id="xr-guidance" role="status">A supported phone and camera permission are required for AR. The preview works without either.</p>
+        </section>
+    </main>
     <div id="container"></div>
-
-    <script type="module">
-        import { XRManager } from './xr-core.js';
-
-        // Init AR Scene
-        const manager = new XRManager('container', 'AR');
-
-        // Update UI info
-        const renderer = manager.renderer;
-        renderer.xr.addEventListener('sessionstart', () => {
-            document.getElementById('info').innerHTML = '<p>Scanning Environment...</p>';
-        });
-    </script>
+    <div id="xr-overlay" hidden>
+        <button id="xr-exit" type="button">Exit AR</button>
+        <span id="xr-live" role="status"></span>
+    </div>
+    <script type="module" src="./xr-brief.js"></script>
 </body>
 
 </html>

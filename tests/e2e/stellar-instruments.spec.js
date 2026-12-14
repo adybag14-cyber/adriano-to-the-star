@@ -100,3 +100,75 @@ test('offline retry has an internal target and a readable standalone layout with
   await retry.click();
   expect((await response).status()).toBe(200);
 });
+
+test('Pioneer offers working alternatives when the 3D surface is unavailable', async ({page}) => {
+  const dialogs = [];
+  page.on('dialog', dialog => { dialogs.push(dialog.message()); void dialog.dismiss(); });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (/webgl/i.test(kind)) return null;
+      return original.call(this, kind, ...args);
+    };
+  });
+  await page.goto('/exoplanet-pioneer.html', {waitUntil:'load'});
+  const arrival = page.locator('#ep-arrival');
+  await expect(arrival).toBeVisible();
+  await expect(arrival.locator('[role="status"]')).toContainText('WebGL');
+  await expect(page.locator('#ep-touch-controls')).toBeHidden();
+  for (const [width,height] of [[320,650],[844,390],[1536,960]]) {
+    await page.setViewportSize({width,height});
+    const size = await arrival.evaluate(node => [node.clientWidth,node.scrollWidth]);
+    expect(size[1]).toBeLessThanOrEqual(size[0] + 1);
+    await page.locator('#ep-retry').click({trial:true});
+    await arrival.getByRole('link',{name:'Explore the sky'}).click({trial:true});
+  }
+  expect(dialogs).toEqual([]);
+  await arrival.getByRole('link',{name:'World database'}).click();
+  await expect(page).toHaveURL(/\/database\.html/);
+});
+
+test('Pioneer names a local text route without scripts', async ({browser}) => {
+  const context = await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:650}});
+  try {
+    const page = await context.newPage();
+    await page.goto(new URL('/exoplanet-pioneer.html',base).href);
+    await expect(page.locator('#ep-no-script')).toBeVisible();
+    await page.getByRole('link',{name:'Read the nearby star table'}).click();
+    await expect(page.locator('#tracker-static-fallback tbody tr').first()).toContainText('Proxima Centauri');
+  } finally { await context.close(); }
+});
+
+test('the texture fallback renders one globe inside the measured mobile frame', async ({page}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (/webgl/i.test(kind)) return null;
+      return original.call(this, kind, ...args);
+    };
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/education.html',{waitUntil:'domcontentloaded'});
+  const viewer = page.locator('#viewer-container');
+  const globe = viewer.locator('canvas:not(#education-sky)');
+  await expect(viewer).toHaveAttribute('data-renderer','cpu-textured');
+  await expect(viewer).toHaveAttribute('data-surface-ready','true');
+  await expect(viewer).toHaveAttribute('data-surface-width',/^[1-9]\d+$/);
+  expect(await viewer.evaluate(node => getComputedStyle(node,'::before').display)).toBe('none');
+  await expect(globe).toHaveCount(1);
+  const centred = () => expect.poll(() => globe.evaluate(canvas => {
+    const b = canvas.getBoundingClientRect();
+    const low = document.querySelector('#education-sky-status').getBoundingClientRect().bottom;
+    const high = document.querySelector('#data-overlay').getBoundingClientRect().top;
+    return Math.abs((b.top + b.bottom - low - high) * .5);
+  })).toBeLessThan(1);
+  await centred();
+  await page.locator('#education-details-toggle').click();
+  await centred();
+  await page.locator('#education-details-toggle').click();
+  await page.setViewportSize({width:320,height:690});
+  await centred();
+  const bounds = await globe.boundingBox();
+  expect(bounds.height).toBeGreaterThan(145);
+});

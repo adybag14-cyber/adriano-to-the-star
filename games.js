@@ -330,7 +330,8 @@ class RuffleGamesManager {
                     this.renderGames();
                     const nextControl = document.querySelector(`.games-pager [data-page="${action}"]:not([disabled])`) || document.querySelector('.games-pager button:not([disabled])');
                     nextControl?.focus({ preventScroll: true });
-                    document.getElementById('games-grid')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                    const still = window.__itaMotionPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    document.getElementById('games-grid')?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
                 });
                 gamesGrid.after(pager);
             }
@@ -436,7 +437,8 @@ class RuffleGamesManager {
             this.renderArchiveStatus(`Archive storage is reachable.${summary} Individual legacy games may depend on features or remote services that Ruffle cannot reproduce.`);
         } catch (error) {
             this.archiveState = 'unavailable';
-            this.renderArchiveStatus(`${error.message}. Browser launches are temporarily unavailable; the catalogue remains searchable. Check the connection again to retry. No game files have been removed.`);
+            const detail = error instanceof TypeError ? '' : ' ' + error.message;
+            this.renderArchiveStatus(`The remote game files couldn’t be reached. You can still search the catalogue. Check the archive connection to try again.${detail}`);
         }
         this.renderGames();
     }

@@ -251,7 +251,9 @@ body[data-site-header="home"] main :is(button,.btn,.cta-button,input[type="submi
   letter-spacing: .01em;
   border-radius: 5px;
 }
-body[data-site-header="home"] main :is(.cta-button,.primary-button,.button-primary) {
+body[data-site-header="home"] main :is(.cta-button,.primary-button,.button-primary),
+body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary,
+body[data-stellar-page="broadband-checker"] #main-content :is(#search-btn,#clear-filters) {
   color: #110a08 !important;
   border: 1px solid var(--atlas-dawn) !important;
   background: var(--atlas-dawn) !important;
@@ -260,9 +262,26 @@ body[data-site-header="home"] main :is(.cta-button,.primary-button,.button-prima
   text-transform: none;
   text-decoration: none;
 }
-body[data-site-header="home"] main :is(.cta-button,.primary-button,.button-primary):hover {
+body[data-site-header="home"] main :is(.cta-button,.primary-button,.button-primary):hover,
+body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary:hover,
+body[data-stellar-page="broadband-checker"] #main-content :is(#search-btn,#clear-filters):hover {
   background: #ff9e76 !important;
 }
+body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-ghost {
+  border: 1px solid var(--atlas-hairline) !important;
+  color: var(--atlas-ink) !important;
+}
+body[data-stellar-page="broadband-checker"] #main-content .broadband-search-section {
+  padding: clamp(14px, 2vw, 28px);
+  background: var(--atlas-deep);
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 6px;
+}
+body[data-stellar-page="broadband-checker"] #main-content :is(input, select, button) {
+  min-height: 46px;
+  border-radius: 4px !important;
+}
+body[data-stellar-page="broadband-checker"] #provider-search::placeholder { color: var(--atlas-mist); opacity: 1; }
 body[data-site-header="home"] main :is(.action-btn,.control-btn,.filter-btn,.new-chat-btn) {
   color: var(--atlas-ink) !important;
   border: 1px solid var(--atlas-hairline) !important;
@@ -672,14 +691,14 @@ body[data-stellar-page="starsector-login"] .login-container > p {
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-body[data-stellar-page="offline"] main.offline-orbit a.cta-button,
+body[data-stellar-page="offline"] #main-content.offline-orbit a.cta-button,
 body[data-stellar-page="starsector-login"] main .login-btn {
   display: inline-flex;
   justify-content: center;
   padding: .92rem 1.6rem;
   width: auto;
   min-height: 48px;
-  background: var(--atlas-dawn);
+  background: var(--atlas-dawn) !important;
   border: none;
   border-radius: 3px;
   text-decoration: none;
@@ -687,10 +706,10 @@ body[data-stellar-page="starsector-login"] main .login-btn {
   font: 520 1.05rem/1.3 var(--atlas-sans);
   letter-spacing: .005em;
   color: #170d08 !important;
-  box-shadow: none;
+  box-shadow: none !important;
 }
-body[data-stellar-page="offline"] main.offline-orbit a.cta-button:hover,
-body[data-stellar-page="starsector-login"] main .login-btn:hover { background: var(--atlas-ink); }
+body[data-stellar-page="offline"] #main-content.offline-orbit a.cta-button:hover,
+body[data-stellar-page="starsector-login"] main .login-btn:hover { background: var(--atlas-ink) !important; }
 body[data-stellar-page="starsector-login"] {
   display: block;
   min-height: 100svh;
@@ -820,3 +839,88 @@ body.hiv-page[data-stellar-page] main .data-table th {
   body.hiv-page[data-stellar-page] .metric-card { break-inside: avoid; }
   body.hiv-page[data-stellar-page] .hero-metrics { display: block; }
 }
+
+/* Short folios use the same terminal mark without a forced line break.
+   Leave the original heading text intact for search and translation. */
+body[data-stellar-page][data-site-header="home"] main .page-hero h1.atlas-single:lang(en) {
+  text-transform: lowercase !important;
+}
+body[data-site-header="home"] main h1.atlas-single:lang(en)::first-letter { text-transform: uppercase; }
+body[data-site-header="home"] main h1.atlas-single:lang(en)::after {
+  display: inline-block;
+  content: "";
+  background: var(--atlas-dawn) !important;
+  width: .135em;
+  height: .135em;
+  margin: 0 0 0 .042em;
+  padding: 0;
+  position: static;
+  border-radius: 100%;
+  transform: none;
+}
+body[data-stellar-page] main .section-header > .observatory-header-trace { display: none; }
+body[data-site-header="home"] main article.atlas-notebook {
+  max-width: 66ch;
+  text-align: left;
+}
+body[data-stellar-page] main :is(.atlas-notebook,.shop-edition) :is(h2,h3) {
+  font: 465 clamp(1.72rem,2.35vw,3.1rem)/1.12 var(--atlas-sans);
+  letter-spacing: -.03em;
+  text-align: left;
+  margin: 0 0 .7em;
+}
+body[data-stellar-page] main :is(.atlas-notebook,.shop-edition) p {
+  font: 365 clamp(1.06rem,1.28vw,1.34rem)/1.62 var(--atlas-sans);
+  text-align: left;
+  color: var(--atlas-mist);
+  margin: 0 0 1.2em;
+}
+body[data-stellar-page] main :is(.atlas-notebook,.shop-edition) p.notebook-label {
+  color: var(--atlas-ice);
+  font: .9rem/1.35 var(--atlas-mono);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  margin-bottom: 1.25em;
+}
+.atlas-notebook nav { display: flex; flex-wrap: wrap; gap: .55em 2em; }
+body[data-stellar-page] main article.atlas-notebook nav a {
+  color: var(--atlas-soft);
+  text-decoration: underline;
+  text-underline-offset: .24em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.08rem;
+}
+body[data-stellar-page="shop"] main .content-container .product-card {
+  max-width: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr));
+  gap: clamp(1.5rem,4.6vw,5rem);
+  align-items: center;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  transform: none;
+  text-align: left;
+}
+body[data-stellar-page="shop"] main .product-card img {
+  width: 100%;
+  border-radius: 5px;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+body[data-stellar-page="shop"] main .product-card :is(.buy-button,.download-button) {
+  color: var(--atlas-deep);
+  font: 520 1rem/1.3 var(--atlas-sans);
+  padding: .9rem 1.2rem;
+  text-transform: none;
+  background: var(--atlas-dawn);
+  border: none;
+  box-shadow: none;
+  min-height: 48px;
+}
+body[data-stellar-page="shop"] main .product-card button:hover { background: var(--atlas-ink); }

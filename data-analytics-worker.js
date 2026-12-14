@@ -15,6 +15,8 @@ self.addEventListener('message', async event => {
       other: 0,
       named: 0,
       uniqueSystems: new Set(),
+      missingScores: 0,
+      invalidScores: 0,
       scoreBins: [0, 0, 0, 0, 0]
     };
     const consume = line => {
@@ -28,8 +30,20 @@ self.addEventListener('message', async event => {
       else if (status.includes('candidate')) stats.candidates += 1;
       else if (status.includes('false')) stats.falsePositives += 1;
       else stats.other += 1;
-      const score = Number(row.score);
-      if (Number.isFinite(score)) stats.scoreBins[Math.min(4, Math.max(0, Math.floor(score * 5)))] += 1;
+      // A null disposition score is not a measurement of zero. Retain all
+      // records in the classification counts, but bin only in-domain scores.
+      const raw = typeof row.score === 'string' ? row.score.trim() : row.score;
+      if (raw == null || raw === '') {
+        stats.missingScores += 1;
+        return;
+      }
+      const score = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
+      if (!Number.isFinite(score) || score < 0 || score > 1) {
+        stats.invalidScores += 1;
+        return;
+      }
+      // [0, .2), [.2, .4), [.4, .6), [.6, .8), [.8, 1].
+      stats.scoreBins[Math.min(4, Math.floor(score * 5))] += 1;
     };
     if (reader) {
       while (true) {

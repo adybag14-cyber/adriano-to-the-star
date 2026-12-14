@@ -499,3 +499,96 @@ body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb [aria-current="page"]
 @media (scripting: none), print {
   body[data-stellar-page] .stellar-rail :is(.rail-atlas,.nav-actions) { display: none; }
 }
+
+
+/* The playlist and theme sheet are shared by mastheads and instrument
+   rails. Keep the compact docks unchanged; style only the open players. */
+body[data-stellar-page] #theme-selector-menu.theme-selector-menu,
+body[data-stellar-page] #cosmic-music-player:not(:has(.is-minimized)) {
+  background: linear-gradient(145deg,#1c2637ab,transparent 54%),var(--atlas-deep) !important;
+  border: 1px solid var(--atlas-hairline) !important;
+  box-shadow: 0 18px 70px #02040ab8 !important;
+  color: var(--atlas-ink) !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #929eb0 var(--atlas-deep);
+}
+body[data-stellar-page] #theme-selector-menu .theme-selector-header h3,
+body[data-stellar-page] #cosmic-music-player .ita-player-title {
+  margin: 0;
+  color: var(--atlas-ink) !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font: 550 .77rem/1.4 var(--atlas-mono) !important;
+}
+body[data-stellar-page] #theme-selector-menu .theme-selector-header { margin-bottom: .9rem; }
+body[data-stellar-page] #theme-selector-menu button.theme-option,
+body[data-stellar-page] #cosmic-music-player #playlist-container .playlist-item,
+body[data-stellar-page] #cosmic-music-player #download-track {
+  border-radius: 5px !important;
+  min-height: 44px;
+  color: var(--atlas-ink) !important;
+  font-family: var(--atlas-sans) !important;
+  background: #ffffff06 !important;
+  border: 1px solid var(--atlas-hairline) !important;
+  box-shadow: none !important;
+}
+body[data-stellar-page] #theme-selector-menu .theme-option:is([aria-checked="true"],:hover,:focus-visible),
+body[data-stellar-page] #cosmic-music-player #playlist-container .playlist-item:is(.active,:hover,:focus-visible),
+body[data-stellar-page] #cosmic-music-player #download-track:hover {
+  border-color: var(--atlas-dawn) !important;
+  background: #ff84501a !important;
+}
+body[data-stellar-page] #theme-selector-menu .theme-option .checkmark,
+body[data-stellar-page] #cosmic-music-player .ita-player-signal,
+body[data-stellar-page] #cosmic-music-player #playback-status:not(.is-error) {
+  color: var(--atlas-soft) !important;
+  border-color: var(--atlas-hairline);
+  filter: none;
+}
+body[data-stellar-page] #cosmic-music-player :is(#current-track,#download-track,.ita-player-loop) {
+  font-family: var(--atlas-sans) !important;
+  font-size: .94rem;
+}
+body[data-stellar-page] #cosmic-music-player #current-track {
+  font-size: 1.13rem;
+  letter-spacing: -.01em;
+  color: var(--atlas-ink) !important;
+}
+body[data-stellar-page] #cosmic-music-player :is(#current-time,#duration,#volume-display,#track-info,.playlist-item__meta) {
+  font: 430 .77rem/1.45 var(--atlas-mono) !important;
+  color: var(--atlas-mist) !important;
+}
+body[data-stellar-page] #cosmic-music-player #playlist-container .playlist-item__title {
+  color: var(--atlas-ink) !important;
+  font: 510 .93rem/1.35 var(--atlas-sans);
+}
+body[data-stellar-page] #cosmic-music-player :is(#track-progress,#volume-control,#loop-toggle) {
+  accent-color: var(--atlas-dawn) !important;
+}
+body[data-stellar-page] #cosmic-music-player :is(#track-progress,#volume-control) { min-height: 28px; }
+body[data-stellar-page] #cosmic-music-player :is(#prev-track,#next-track,#minimize-player:not(.is-minimized)) {
+  width: 44px;
+  height: 44px;
+  background: transparent !important;
+  color: var(--atlas-ink) !important;
+  border-color: var(--atlas-hairline) !important;
+}
+body[data-stellar-page] #cosmic-music-player #play-pause {
+  background: var(--atlas-dawn) !important;
+  color: #110a08 !important;
+  border: 1px solid var(--atlas-dawn) !important;
+  box-shadow: none;
+}
+body[data-stellar-page] #cosmic-music-player #play-pause:hover { background: var(--atlas-ink) !important; }
+body[data-stellar-page] #cosmic-music-player :is(#prev-track,#next-track,#minimize-player:not(.is-minimized)):hover {
+  background: var(--atlas-panel) !important;
+  border-color: var(--atlas-soft) !important;
+}
+body[data-stellar-page] #cosmic-music-player #playlist-container {
+  overscroll-behavior: auto;
+  scrollbar-color: #929eb0 var(--atlas-deep);
+}
+body[data-stellar-page] #cosmic-music-player #playlist-container .playlist-item:focus-visible {
+  outline-offset: -2px;
+}

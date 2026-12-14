@@ -113,6 +113,7 @@
       await load('education-sky.js');
       await load('education-viewer.js');
       if (window.EducationSky && window.viewer) window.educationSky = new window.EducationSky(window.viewer);
+      window.viewer?.softwareRenderer?.observeLayout?.();
       window.ExoplanetAtmosphereCatalog?.refreshEducation?.();
     } catch (error) {
       const viewer = document.getElementById('viewer-container');

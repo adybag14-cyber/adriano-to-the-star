@@ -3,6 +3,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { FLIGHT_EXEMPT_PAGES, INDEXABLE_LABS, SITE_ORIGIN, SITE_PAGES, canonicalUrl } from './site-pages.mjs';
 import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './shared-site-header.mjs';
+import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
+import { engrave } from './stellar-plates.mjs';
 
 const publicRoot = path.resolve(process.argv[2] || 'public');
 // Theme after the instrument-specific sheets; leave hand-offs and generated
@@ -22,16 +24,24 @@ function stellarTheme(html, route, lab = false) {
     Object.entries(themePages).find(([, pages]) => pages.includes(id))?.[0] || 'community';
   const layers = ['stellar-atlas', family === 'home' ? 'stellar-home' : lab ? 'stellar-labs' : 'stellar-pages'];
   if (family === 'instrument') layers.push('stellar-instruments');
+  if (!lab && STELLAR_WORKSPACES.has(id)) layers.push('stellar-workspace');
   const includes = layers.map(layer => `<link rel="stylesheet" href="${prefix}${layer}.css">`);
+  if (family === 'instrument') html = engrave(html, id);
+  if (lab && ['procedural-planets','fluid-nebula','galaxy-sim','nebula-sim'].includes(id)) {
+    html = html.replace(/\s*<script\b[^>]*src=["'](?:\.\.\/)*stellar-labs\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi, '');
+    includes.push(`<script src="${prefix}stellar-labs.js" defer></script>`);
+  }
   if (family !== 'home' && html.includes('data-site-header="home"')) {
     includes.push(`<script src="${prefix}stellar-pages.js" defer></script>`);
-    html = html.replace(/\s*<script\b[^>]*src=["'](?:\.\.\/)*stellar-pages\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi, '')
+    // One motion-aware sky. The old overlay would also run its own animation
+    // loop, follow the mouse and put sections back at opacity zero.
+    html = html.replace(/\s*<script\b[^>]*src=["'](?:\.\.\/)*(?:stellar-pages|universal-graphics)\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi, '')
       .replace(/\s*<div class="stellar-vista" aria-hidden="true"><\/div>/gi, '')
       .replace(/<main\b/i, '<div class="stellar-vista" aria-hidden="true"></div>\n<main');
   }
   return html.replace(/<body\b([^>]*)>/i, (_, attrs) =>
     `<body${attrs.replace(/\s+data-stellar-(?:page|family)="[^"]*"/g, '')} data-stellar-page="${id}" data-stellar-family="${family}">`)
-    .replace(/\s*<link\b[^>]*href=["'](?:\.\.\/)*stellar-(?:atlas|home|labs|pages|instruments)\.css(?:\?[^"']*)?["'][^>]*>/gi, '')
+    .replace(/\s*<link\b[^>]*href=["'](?:\.\.\/)*stellar-(?:atlas|home|labs|pages|instruments|workspace)\.css(?:\?[^"']*)?["'][^>]*>/gi, '')
     .replace(/<\/head>/i, `${includes.join('\n')}\n</head>`);
 }
 
@@ -259,14 +269,25 @@ async function transformPage(page) {
 
 await Promise.all(SITE_PAGES.map(transformPage));
 
+// The immersive extension is opt-in, but must still work in the local preview
+// without a CDN, controller-profile requests or a floating dependency version.
+// Keep this legacy XR build separate from the 0.186 scientific renderer.
+const xrSource = new URL('../node_modules/three/', import.meta.url);
+const xrPackage = JSON.parse(await fs.readFile(new URL('package.json', xrSource), 'utf8'));
+if (xrPackage.version !== '0.160.1' || xrPackage.license !== 'MIT') throw new Error('Review the XR runtime before vendoring a new release.');
+const xrRoot = path.join(publicRoot, 'vendor/xr/0.160.1');
+await fs.mkdir(xrRoot, { recursive: true });
+await fs.copyFile(new URL('build/three.module.min.js', xrSource), path.join(xrRoot, 'three.module.min.js'));
+await fs.copyFile(new URL('LICENSE', xrSource), path.join(xrRoot, 'LICENSE.txt'));
+
 const experimentalPages = [
   ['experimental/webgpu-galaxy/galaxy-sim.html', 'Browser-local WebGPU or full-detail CPU worker rendering; no application backend.'],
   ['experimental/webgpu-galaxy/nebula-sim.html', 'Browser-local WebGPU nebula renderer; no application backend.'],
   ['experimental/procedural-planets/index.html', 'Browser-local v5 adaptive terrain and volumetric rendering. Generated geography is fictional; WebGL2 enables the advanced renderer, with a labelled CPU preview when unavailable.'],
   ['experimental/fluid-nebula/index.html', 'Browser-local pressure-projected fluid simulation with a volumetric reconstruction. This is not an observed nebula or a full astrophysical MHD calculation.'],
   ['experimental/sentient-browser/hal-interface.html', 'WebGPU or network-assisted AI experiment; remote inference is operated separately from this website release.'],
-  ['experimental/holographic-xr/surface-explorer.html', 'Device-specific WebXR experiment with external Three.js modules.'],
-  ['experimental/holographic-xr/ar-star-chart.html', 'Device-specific immersive-AR experiment with external Three.js modules.'],
+  ['experimental/holographic-xr/surface-explorer.html', 'Illustrated terrain, not a measured map. The optional VR experience needs a compatible headset and WebXR.'],
+  ['experimental/holographic-xr/ar-star-chart.html', 'The 2D sky is synthetic. Placing a star in your surroundings needs immersive AR, surface detection and permission.'],
   ['experimental/connected-cosmos/cosmic-radio.html', 'Same-origin tab communication simulation; no public radio backend.'],
   ['experimental/connected-cosmos/p2p-network.html', 'Same-origin tab data-mesh simulation; no internet-wide peer backend.'],
   ['experimental/native-integration/captains-log.html', 'Permission-based local File System Access experiment.'],
@@ -294,7 +315,7 @@ await Promise.all(experimentalPages.map(async ([relativePath, disclosure]) => {
   html = html.replace(/<\/head>/i, `  ${labMetadata}\n</head>`);
   if (!html.includes('experimental-lab.css')) html = html.replace(/<\/head>/i, '  <link rel="stylesheet" href="../../experimental-lab.css">\n</head>');
   html = html.replace(/\s*<details\b[^>]*class=["'][^"']*\bita-lab-disclosure\b[^"']*["'][^>]*>[\s\S]*?<\/details>/gi, '');
-  html = stellarTheme(html, relativePath, true);
+  html = stellarTheme(html.replace(googleFontPattern, ''), relativePath, true);
   const notice = `<details class="ita-lab-disclosure"><summary>Lab status</summary><div><strong>Experimental browser system</strong><p>${escapeHtml(disclosure)}</p><a href="../../projects.html">Return to the project catalog</a></div></details>`;
   html = html.replace(/<body\b[^>]*>/i, match => `${match}\n${notice}`);
   await fs.writeFile(file, html, 'utf8');

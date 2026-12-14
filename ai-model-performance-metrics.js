@@ -286,18 +286,19 @@ class AIModelPerformanceMetrics {
         const html = `
             <div class="ai-metrics-dashboard">
                 <div class="metrics-header">
-                    <h2>🤖 AI Model Performance Metrics</h2>
+                    <h2>Model activity</h2>
+                    ${summary.totalRequests ? '' : '<p class="metrics-quiet">No requests recorded. A success rate and average response time need at least one measurement.</p>'}
                     <div class="metrics-summary">
                         <div class="summary-card">
                             <div class="summary-value">${summary.totalRequests}</div>
                             <div class="summary-label">Total Requests</div>
                         </div>
                         <div class="summary-card">
-                            <div class="summary-value" style="color: #44ff44;">${summary.successRate.toFixed(1)}%</div>
+                            <div class="summary-value">${summary.totalRequests ? summary.successRate.toFixed(1) + '%' : 'N/A'}</div>
                             <div class="summary-label">Success Rate</div>
                         </div>
                         <div class="summary-card">
-                            <div class="summary-value">${summary.averageResponseTime}ms</div>
+                            <div class="summary-value">${this.metrics.responseTimes.length ? summary.averageResponseTime + ' ms' : 'N/A'}</div>
                             <div class="summary-label">Avg Response Time</div>
                         </div>
                         <div class="summary-card">
@@ -321,6 +322,7 @@ class AIModelPerformanceMetrics {
                 <div class="recent-requests-section">
                     <h3>Recent Requests</h3>
                     <div class="requests-list">
+                        ${recentRequests.length ? '' : '<p>No recent requests.</p>'}
                         ${recentRequests.map(req => `
                             <div class="request-item ${req.success ? 'success' : 'error'}">
                                 <div class="request-header">
@@ -429,7 +431,7 @@ class AIModelPerformanceMetrics {
         const chartBars = recentTimes.map((rt, index) => {
             const height = maxTime > 0 ? (rt.time / maxTime) * 100 : 0;
             return `
-                <div class="chart-bar" style="height: ${height}%;" title="${rt.time}ms - ${rt.model}">
+                <div class="chart-bar" role="img" style="height: ${height}%;" aria-label="${this.escapeHtml(rt.model)}: ${rt.time} milliseconds" title="${rt.time}ms - ${this.escapeHtml(rt.model)}">
                     <div class="bar-value">${rt.time}ms</div>
                 </div>
             `;
@@ -532,7 +534,7 @@ class AIModelPerformanceMetrics {
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
-        return div.innerHTML;
+        return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     }
 
     /**

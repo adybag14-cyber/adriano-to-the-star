@@ -41,6 +41,19 @@ of the generated Pages site without changing the science snapshots.
   and catalogue source remain separate filters. The tracker ruler reads the
   rounded light-year figures already published in the accessible table; it
   does not infer values from the 3D view.
+- The analytics page reads a separate, historical Kepler snapshot. In this
+  snapshot there are 9,564 rows: 2,746 labelled confirmed, 1,979 candidates and
+  4,839 false positives. 1,510 scores are absent and 3,482 are exactly zero.
+  An absent score is not a low score. The five bins are lower-inclusive and
+  upper-exclusive except for the last, which includes 1. Only the 8,054 valid
+  numerical scores enter those bins. The table reports the exclusions.
+- The XR sky and ridges are **illustrative studies**, not a star chart of
+  measured positions or a reconstruction of a known planet. The ordinary
+  previews work in 2D without WebGL. Testing support is separate from entering
+  a headset session. The latter requires an explicit action; the preview and
+  controls remain available after a refusal or a failure. The local Pages
+  build copies its renderer from the locked version of Three.js along with
+  the licence. There is no third-party module CDN at runtime.
 
 ## Architecture
 
@@ -81,9 +94,24 @@ count of indexable URLs or of catalogue objects.
   emphasis wraps existing text only when a known phrase boundary matches.
   Translations still own the actual strings. The offline page also has a
   self-contained fallback for a missing stylesheet.
+- `stellar-workspace.css`: responsive calendars, private workspaces, local
+  storage, directories and controls. See `scripts/stellar-workspaces.mjs`
+  for the opt-in list. The generated pages with an editorial masthead use
+  one motion-aware sky instead of layering an independent particle engine.
 - `stellar-instruments.css`, `tracker-distance-scale.js`, `stellar-labs.css`:
   specialised tools and renderers. Avoid adding global effects to WebGL,
-  chart or data layers.
+  chart or data layers. On mobile, the education texture worker fits the
+  surface between the measured caption and evidence panel. If Pioneer
+  cannot initialise 3D, use its alternate links or retry. The fallback
+  artwork is not a running simulation.
+- `stellar-labs.js` lets a visitor temporarily clear the panels on the
+  full-screen renderer labs, then restore them via the button or Escape.
+  `experimental/holographic-xr/` keeps the 2D study, optional renderer and
+  session controls separate. A shader test on a flat canvas cannot verify
+  binocular rendering, headset input or physical tracking.
+- `scripts/stellar-plates.mjs` produces five decorative line engravings
+  for the tool headers. They have no runtime, inputs or coordinates from
+  the catalogue. The astrometry engraving is a wireframe icon, not a plot.
 
 ## Local review, not a deployment
 
@@ -97,7 +125,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 $env:REFRESH_PUBLIC_DATA = 'false'
 .\build-pages.ps1
 node scripts/audit-stellar-atlas.mjs
-node --test tests/observatory/stellar-transit.test.mjs
+node --test tests/observatory/stellar-transit.test.mjs tests/observatory/stellar-catalogue.test.mjs
 node scripts/serve-stellar-atlas.mjs
 ```
 
@@ -111,8 +139,9 @@ preview.
 
 The static audit checks route coverage and exceptions, header and control
 counts, stylesheet paths, science-page isolation and the compressed art
-budget. Browser contracts live in the four `tests/e2e/stellar-*.spec.js`
-files for the atlas, instruments, shared controls and transits. They require a loopback
+budget. Browser contracts live in the six `tests/e2e/stellar-*.spec.js`
+files for the atlas, instruments, shared controls, transits, workspaces and
+renderer labs. They require a loopback
 `BASE_URL`; also set the Playwright base URL to that origin. Run the existing
 site, tracker and observatory regressions against the same local origin.
 Inspect successful renders visually too: automatic checks alone cannot

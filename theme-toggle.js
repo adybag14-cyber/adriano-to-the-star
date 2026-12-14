@@ -21,7 +21,7 @@ class ThemeToggle {
             cosmic: {
                 name: 'Cosmic',
                 class: 'theme-cosmic',
-                description: 'Deep space theme with cyan, blue, and violet'
+                description: 'Deep space theme with warm starlight and cool blue details'
             },
             dark: {
                 name: 'Deep contrast',
@@ -260,9 +260,7 @@ class ThemeToggle {
         const btn = button || document.getElementById('theme-toggle-btn');
         if (!btn) return;
 
-        const nextTheme = this.currentTheme === 'cosmic' ? 'dark' : 'cosmic';
         const theme = this.themes[this.currentTheme];
-        const nextThemeInfo = this.themes[nextTheme];
 
         btn.replaceChildren();
         const glyph = document.createElement('span');
@@ -270,8 +268,8 @@ class ThemeToggle {
         glyph.setAttribute('aria-hidden', 'true');
         btn.appendChild(glyph);
         btn.dataset.theme = this.currentTheme;
-        btn.setAttribute('title', `Switch to ${nextThemeInfo.name.toLowerCase()} theme`);
-        btn.setAttribute('aria-label', `Current theme: ${theme.name}. Click to switch to ${nextThemeInfo.name}`);
+        btn.setAttribute('title', 'Choose theme');
+        btn.setAttribute('aria-label', `Current theme: ${theme.name}. Choose theme`);
     }
 
     /**

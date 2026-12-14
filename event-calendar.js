@@ -8,6 +8,7 @@ class EventCalendar {
     constructor() {
         this.spaceAPI = null;
         this.events = [];
+        this.loading = true;
         this.currentDate = new Date();
         this.selectedDate = new Date();
         this.viewMode = 'month'; // month, week, day, list
@@ -50,8 +51,8 @@ class EventCalendar {
         container.innerHTML = `
             <div class="event-calendar">
                 <div class="calendar-header">
-                    <h2>📅 Space Events Calendar</h2>
-                    <div class="calendar-controls">
+                    <h2>Space Events Calendar</h2>
+                    <div class="calendar-controls" role="group" aria-label="Calendar view and period">
                         <button type="button" class="view-btn active" id="view-month" data-view="month" aria-pressed="true">Month</button>
                         <button type="button" class="view-btn" id="view-week" data-view="week" aria-pressed="false">Week</button>
                         <button type="button" class="view-btn" id="view-day" data-view="day" aria-pressed="false">Day</button>
@@ -62,13 +63,14 @@ class EventCalendar {
                     </div>
                 </div>
 
+                <div id="calendar-source"><span role="status"></span></div>
                 <div class="calendar-view" id="calendar-view">
                     <!-- Calendar will be rendered here -->
                 </div>
 
-                <div class="event-details" id="event-details" style="display: none;">
+                <dialog class="event-details" id="event-details" aria-labelledby="event-details-title" style="display: none;">
                     <!-- Event details will be shown here -->
-                </div>
+                </dialog>
             </div>
         `;
 
@@ -81,44 +83,37 @@ class EventCalendar {
      */
     setupEventListeners() {
         // View mode buttons
-        document.querySelectorAll('.view-btn').forEach(btn => {
+        const views = document.querySelectorAll('#event-calendar-container .view-btn');
+        views.forEach(btn => {
             btn.addEventListener('click', () => {
                 this.viewMode = btn.dataset.view;
-                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.view-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+                views.forEach(b => b.classList.remove('active'));
+                views.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
                 btn.classList.add('active');
                 this.renderCalendar();
             });
         });
 
         // Navigation buttons
-        document.getElementById('prev-month').addEventListener('click', () => {
-            if (this.viewMode === 'month') {
-                this.currentDate.setMonth(this.currentDate.getMonth() - 1);
-            } else if (this.viewMode === 'week') {
-                this.currentDate.setDate(this.currentDate.getDate() - 7);
-            } else {
-                this.currentDate.setDate(this.currentDate.getDate() - 1);
-            }
-            this.renderCalendar();
-        });
+        document.getElementById('prev-month').addEventListener('click', () => this.stepPeriod(-1));
+        document.getElementById('next-month').addEventListener('click', () => this.stepPeriod(1));
+        document.getElementById('today-btn').addEventListener('click', () => this.selectDate(new Date()));
+    }
 
-        document.getElementById('next-month').addEventListener('click', () => {
-            if (this.viewMode === 'month') {
-                this.currentDate.setMonth(this.currentDate.getMonth() + 1);
-            } else if (this.viewMode === 'week') {
-                this.currentDate.setDate(this.currentDate.getDate() + 7);
-            } else {
-                this.currentDate.setDate(this.currentDate.getDate() + 1);
-            }
-            this.renderCalendar();
-        });
-
-        document.getElementById('today-btn').addEventListener('click', () => {
-            this.currentDate = new Date();
-            this.selectedDate = new Date();
-            this.renderCalendar();
-        });
+    stepPeriod(direction) {
+        if (this.viewMode === 'list') return;
+        const date = new Date(this.currentDate);
+        if (this.viewMode === 'month') {
+            // Setting the month on January 31 otherwise skips February.
+            const day = date.getDate();
+            date.setMonth(date.getMonth() + direction, 1);
+            const end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            date.setDate(Math.min(day, end.getDate()));
+        } else {
+            // Move by local calendar days, never by multiples of 86400s.
+            date.setDate(date.getDate() + direction * (this.viewMode === 'week' ? 7 : 1));
+        }
+        this.selectDate(date);
     }
 
     /**
@@ -127,6 +122,7 @@ class EventCalendar {
     async loadEvents() {
         if (!this.spaceAPI || typeof this.spaceAPI.getBuildCachedUpdates !== 'function') {
             this.events = [];
+            this.loading = false;
             this.renderCalendar();
             return;
         }
@@ -178,9 +174,12 @@ class EventCalendar {
 
             // Sort by date
             this.events.sort((a, b) => a.date - b.date);
-            this.renderCalendar();
         } catch (error) {
+            this.events = [];
             console.error('Error loading events:', error);
+        } finally {
+            this.loading = false;
+            this.renderCalendar();
         }
     }
 
@@ -190,6 +189,34 @@ class EventCalendar {
     renderCalendar() {
         const view = document.getElementById('calendar-view');
         if (!view) return;
+        const hadDateFocus = view.contains(document.activeElement) &&
+            document.activeElement.hasAttribute('data-calendar-date');
+        const source = document.getElementById('calendar-source');
+        const noData = this.loading || !this.events.length;
+        const latest = this.events.at(-1)?.date;
+        const message = noData
+            ? this.loading ? 'Loading calendar snapshot…' : 'No dated entries available. The snapshot may be empty or offline.'
+            : 'Times are local. Scheduled launches are not flight confirmations.';
+        // The latest dated record can be months away from the current month.
+        // Make the archive reachable without implying it is a live feed.
+        const status = source.querySelector('[role="status"]');
+        if (status.textContent !== message) status.textContent = message;
+        source.querySelector('button')?.remove();
+        if (latest && this.viewMode !== 'list') {
+            const jump = document.createElement('button');
+            jump.type = 'button';
+            jump.textContent = 'Jump to ' + latest.toLocaleDateString('en-US', { dateStyle: 'medium' });
+            jump.addEventListener('click', () => {
+                this.selectDate(latest);
+                const target = view.querySelector('[data-calendar-date][aria-pressed=true]') ||
+                    document.getElementById('view-' + this.viewMode);
+                target.focus();
+            });
+            source.appendChild(jump);
+        }
+        document.querySelectorAll('#event-calendar-container .nav-btn').forEach(control => {
+            control.hidden = this.viewMode === 'list';
+        });
 
         switch (this.viewMode) {
             case 'month':
@@ -206,15 +233,30 @@ class EventCalendar {
                 break;
         }
         this.setupRenderedInteractions(view);
-        if (this.viewMode !== 'month') this.renderEventList();
+        this.renderEventList();
+        if (hadDateFocus) view.querySelector('[data-calendar-date][aria-pressed=true]')?.focus();
     }
 
     setupRenderedInteractions(root) {
         root.querySelectorAll('[data-calendar-date]').forEach(control => {
             control.addEventListener('click', () => this.selectDate(new Date(control.dataset.calendarDate)));
+            control.addEventListener('keydown', event => {
+                if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+                const date = new Date(control.dataset.calendarDate);
+                const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+                    Home: -date.getDay(), End: 6 - date.getDay() };
+                if (event.key === 'PageUp' || event.key === 'PageDown') {
+                    event.preventDefault();
+                    this.stepPeriod(event.key === 'PageUp' ? -1 : 1);
+                } else if (Object.hasOwn(offsets, event.key)) {
+                    event.preventDefault();
+                    date.setDate(date.getDate() + offsets[event.key]);
+                    this.selectDate(date);
+                }
+            });
         });
         root.querySelectorAll('[data-event-id]').forEach(control => {
-            control.addEventListener('click', () => this.showEventDetails(control.dataset.eventId));
+            control.addEventListener('click', () => this.showEventDetails(control.dataset.eventId, control));
         });
     }
 
@@ -225,7 +267,6 @@ class EventCalendar {
         const year = this.currentDate.getFullYear();
         const month = this.currentDate.getMonth();
         const firstDay = new Date(year, month, 1);
-        const lastDay = new Date(year, month + 1, 0);
         const startDate = new Date(firstDay);
         startDate.setDate(startDate.getDate() - startDate.getDay());
 
@@ -236,9 +277,9 @@ class EventCalendar {
         let html = `
             <div class="month-view">
                 <div class="month-header">
-                    <h3>${monthNames[month]} ${year}</h3>
+                    <h3 id="month-heading">${monthNames[month]} ${year}</h3>
                 </div>
-                <div class="calendar-grid">
+                <div class="calendar-grid" role="group" aria-labelledby="month-heading" aria-describedby="calendar-keys">
                     <div class="calendar-weekdays">
                         ${dayNames.map(day => `<div class="weekday">${day}</div>`).join('')}
                     </div>
@@ -248,15 +289,17 @@ class EventCalendar {
         const currentDate = new Date(startDate);
         for (let week = 0; week < 6; week++) {
             for (let day = 0; day < 7; day++) {
-                const dateStr = currentDate.toISOString().split('T')[0];
                 const dayEvents = this.getEventsForDate(currentDate);
                 const isCurrentMonth = currentDate.getMonth() === month;
                 const isToday = this.isToday(currentDate);
                 const isSelected = this.isSameDate(currentDate, this.selectedDate);
+                const dateText = currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                const summary = this.events.length ? ', ' + dayEvents.length + (dayEvents.length === 1 ? ' event' : ' events') + ' in snapshot' : '';
 
                 html += `
                     <button type="button" class="calendar-day ${!isCurrentMonth ? 'other-month' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}"
-                         data-calendar-date="${currentDate.toISOString()}" aria-label="${currentDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}, ${dayEvents.length} events">
+                         tabindex="${isSelected ? 0 : -1}" aria-pressed="${isSelected}" ${isToday ? 'aria-current="date"' : ''}
+                         data-calendar-date="${currentDate.toISOString()}" aria-label="${dateText + summary}">
                         <div class="day-number">${currentDate.getDate()}</div>
                         <div class="day-events">
                             ${dayEvents.slice(0, 3).map(event => `
@@ -277,8 +320,19 @@ class EventCalendar {
             </div>
         `;
 
-        container.innerHTML = html;
-        this.renderEventList();
+        const count = this.getEventsForDate(this.selectedDate).length;
+        const day = this.selectedDate.toLocaleDateString('en-US', { dateStyle: 'full' });
+        container.innerHTML = html + `
+            <div class="calendar-readout">
+                <span role="status">${day}${this.events.length ? ' · ' + count + (count === 1 ? ' event' : ' events') + ' in this snapshot' : ''}</span>
+                <button type="button" class="show-date">Open day view</button>
+            </div>
+            <p id="calendar-keys">Use the arrow keys to change dates and Page Up or Page Down to change months.</p>`;
+        container.querySelector('.show-date').addEventListener('click', () => {
+            const dayButton = document.getElementById('view-day');
+            dayButton.click();
+            dayButton.focus();
+        });
     }
 
     /**
@@ -287,9 +341,13 @@ class EventCalendar {
     renderWeekView(container) {
         const startOfWeek = new Date(this.currentDate);
         startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 6);
+        const formatDate = date => date.toLocaleDateString('en-US', { dateStyle: 'medium' });
 
         const html = `
             <div class="week-view">
+                <h3>${formatDate(startOfWeek)} – ${formatDate(endOfWeek)}</h3>
                 <div class="week-header">
                     ${Array.from({ length: 7 }, (_, i) => {
             const date = new Date(startOfWeek);
@@ -344,7 +402,7 @@ class EventCalendar {
                                 ${event.link ? '<span class="event-source-note">Source link available in details</span>' : ''}
                             </div>
                         </button>
-                    `).join('') : '<p class="no-events">No events scheduled for this day</p>'}
+                    `).join('') : '<p class="no-events">No records for this day in the available snapshot.</p>'}
                 </div>
             </div>
         `;
@@ -386,7 +444,7 @@ class EventCalendar {
                                 </div>
                             </div>
                         </button>
-                    `).join('') : '<p class="no-events">No events are present in this release snapshot</p>'}
+                    `).join('') : ''}
                 </div>
             </div>
         `;
@@ -405,6 +463,7 @@ class EventCalendar {
             : [...this.events].sort((a, b) => b.date - a.date).slice(0, 5);
 
         document.querySelector('.event-list-sidebar')?.remove();
+        if (!this.events.length) return;
         {
             const calendar = document.querySelector('.event-calendar');
             if (calendar) {
@@ -418,7 +477,7 @@ class EventCalendar {
                                 <div class="event-time-small">${this.formatTime(event.date)}</div>
                                 <div class="event-title-small">${this.escapeHtml(event.title)}</div>
                             </button>
-                        `).join('') : '<p class="no-events-small">No events today</p>'}
+                        `).join('') : '<p class="no-events-small">No records for today in this snapshot.</p>'}
                     </div>
                     <h4>${futureEvents.length ? 'Upcoming' : 'Latest snapshot'}</h4>
                     <div class="upcoming-events">
@@ -476,19 +535,15 @@ class EventCalendar {
      * Select a date
      */
     selectDate(date) {
-        this.selectedDate = date;
+        this.selectedDate = new Date(date);
         this.currentDate = new Date(date);
-        if (this.viewMode === 'day') {
-            this.renderCalendar();
-        } else {
-            this.renderCalendar();
-        }
+        this.renderCalendar();
     }
 
     /**
      * Show event details
      */
-    showEventDetails(eventId) {
+    showEventDetails(eventId, opener) {
         const event = this.events.find(e => e.id === eventId);
         if (!event) return;
 
@@ -500,7 +555,7 @@ class EventCalendar {
         details.innerHTML = `
             <div class="event-details-content">
                 <button type="button" class="close-details" aria-label="Close event details">&times;</button>
-                <h3>${this.escapeHtml(event.title)}</h3>
+                <h3 id="event-details-title">${this.escapeHtml(event.title)}</h3>
                 <div class="event-details-meta">
                     <span class="event-type-badge ${event.type}">${event.type}</span>
                     <span class="event-date-full">${event.date.toLocaleDateString('en-US', {
@@ -517,13 +572,23 @@ class EventCalendar {
                 </div>
                 ${safeLink ? `
                     <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="event-link">
-                        Read Full Article →
+                        Open source →
                     </a>
                 ` : ''}
             </div>
         `;
-        details.querySelector('.close-details')?.addEventListener('click', () => {
+        const finish = () => {
             details.style.display = 'none';
+            if (opener?.isConnected) opener.focus();
+        };
+        const modal = typeof details.showModal === 'function';
+        if (modal) {
+            details.addEventListener('close', finish, { once: true });
+            details.showModal();
+        }
+        details.querySelector('.close-details')?.addEventListener('click', () => {
+            if (modal) details.close();
+            else finish();
         });
         details.querySelector('.close-details')?.focus();
     }
@@ -531,7 +596,7 @@ class EventCalendar {
     escapeHtml(value) {
         const element = document.createElement('span');
         element.textContent = String(value ?? '');
-        return element.innerHTML;
+        return element.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     }
 
     safeExternalUrl(value) {
