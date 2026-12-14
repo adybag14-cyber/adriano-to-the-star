@@ -125,6 +125,11 @@
                 <summary>How to read this catalogue</summary>
                 <p>Explore the <strong>NASA Exoplanet Archive and Paris Observatory</strong> in one research interface. Search across discovery facilities, compare the cited source solutions, and distinguish confirmed entries, candidates and false positives. Unknown measurements remain unknown.</p>
             </details>
+            <nav class="ita-research-rail" aria-label="On this catalogue page">
+                <a href="#nasa-data-container">Search worlds</a>
+                <a href="#observatory-catalogue-controls">Source filters</a>
+                <a href="#atmosphere-catalog-panel">Atmosphere evidence</a>
+            </nav>
         </section>
 
         <!-- NASA Data Container -->
@@ -132,7 +137,7 @@
             <div class="content-container database-console">
                 <div id="database-debug-status" style="font-size:0.75rem;color:rgba(255,255,255,0.7);margin-bottom:0.5rem;"></div>
 
-                <section id="observatory-catalogue-controls" class="observatory-catalogue-controls" aria-label="Catalogue scope and institution filters">
+                <section id="observatory-catalogue-controls" tabindex="-1" class="observatory-catalogue-controls" aria-label="Catalogue scope and institution filters">
                     <p role="status">Verifying the multi-institution catalogue snapshot…</p>
                 </section>
 
@@ -176,7 +181,7 @@
 
                 <div id="data-visualization" style="margin-top: 2rem;"></div>
 
-                <div id="nasa-data-container">
+                <div id="nasa-data-container" tabindex="-1">
                     <!-- Data will be populated by database-optimized.js -->
                 </div>
 

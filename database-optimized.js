@@ -967,9 +967,9 @@ class OptimizedDatabase {
         const searchHTML = `
             <div class="search-filter-container" style="margin-bottom: 2rem;">
                 <div class="db-intro" style="margin-bottom: 1.5rem; text-align: center;">
-                    <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: #ba944f;">Explore the Kepler Exoplanet Catalog</h2>
+                    <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: #ba944f;">Search the exoplanet catalogue</h2>
                     <p style="margin: 0; font-size: 0.95rem; color: rgba(255, 255, 255, 0.8);">
-                        Search thousands of worlds, filter by type and status, or let AI help you find interesting planets.
+                        Find worlds by name or catalogue ID, then narrow results by type, status or measured properties.
                     </p>
                     <div class="quick-filter-buttons" style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;">
                         <button type="button" class="quick-filter-btn" data-quick-filter="habitable" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.6); background: rgba(186, 148, 79, 0.12); color: #fbbf24; cursor: pointer;">
@@ -992,6 +992,10 @@ class OptimizedDatabase {
                         </button>
                     </div>
                 </div>
+                <div class="ita-catalogue-input-heading">
+                    <label for="planet-search">Search by planet name or catalogue ID</label>
+                    <span id="search-count"></span>
+                </div>
                 <div class="search-box-wrapper" style="position: relative; margin-bottom: 1.5rem;">
                     <input 
                         type="text" 
@@ -1003,7 +1007,6 @@ class OptimizedDatabase {
                     <div class="search-icon" style="position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: #ba944f; font-size: 1.2rem;">
                         🔎
                     </div>
-                    <div id="search-count" style="position: absolute; top: -1.5rem; right: 0; font-size: 0.9rem; color: rgba(255, 255, 255, 0.7);"></div>
                 </div>
                 <div id="search-performance-status" style="min-height: 1.1rem; font-size: 0.8rem; color: rgba(252, 211, 77, 0.9); opacity: 0; visibility: hidden; margin-bottom: 0.5rem;"></div>
                 <div id="nl-query-context" style="min-height: 1.1rem; font-size: 0.85rem; color: rgba(186, 148, 79, 0.9); opacity: 0; visibility: hidden; margin-bottom: 0.5rem;"></div>
