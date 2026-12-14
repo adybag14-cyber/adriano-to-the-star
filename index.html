@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#070812">
   <link rel="canonical" href="https://adrianotothestar.com/">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192x192.png">
-  <link rel="preload" href="images/bg-large.jpg" as="image" fetchpriority="high">
+  <link rel="preload" href="images/stellar/rings.webp" as="image" type="image/webp" fetchpriority="high">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Adriano To The Star">
   <meta property="og:title" content="Interstellar Travel Agency | Explore Worlds Beyond Earth">
@@ -31,7 +31,8 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="landing.css">
+  <link rel="preload" href="fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="theme-styles.css">
   <link rel="stylesheet" href="i18n-styles.css">
   <link rel="stylesheet" href="ita-music-player.css">
@@ -43,40 +44,97 @@
   <script src="landing-experience.js" defer></script>
     <link rel="stylesheet" href="observatory-experience.css">
     <script src="observatory-experience.js" defer></script>
+  <link rel="stylesheet" href="site-header.css" data-source-navigation>
+  <link rel="stylesheet" href="stellar-atlas.css">
+  <link rel="stylesheet" href="stellar-home.css">
+  <script src="stellar-lens.js" defer></script>
+  <script src="stellar-transit.js" type="module"></script>
 </head>
-<body data-release="2026-07-ita-experience">
+<body data-stellar-page="index" data-stellar-family="home" data-site-header="home" data-release="2026-07-ita-experience">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="site-progress" aria-hidden="true"><span></span></div>
   <header class="site-header" data-glass>
     <div class="nav-shell">
-      <a class="brand" href="/"><span class="brand-orbit"><span class="brand-core">A</span></span><span class="brand-copy"><strong>ADRIANO</strong><span>TO THE STAR · I.T.A</span></span></a>
+      <a class="brand" href="/"><svg class="stellar-mark" viewBox="0 0 94 48" aria-hidden="true" fill="none" focusable="false">
+          <ellipse cx="46" cy="28" rx="45" ry="5.6" transform="rotate(-20 46 28)" stroke="currentColor" stroke-width=".95"/>
+          <path d="M35 43 50 6l16 37h-5L49 15 37 43z" fill="currentColor"/>
+          <circle fill="#ff8459" cx="17" cy="42" r="2"/><circle fill="#ff8459" cx="82" cy="12" r="2"/>
+        </svg><span class="brand-copy"><strong>ADRIANO</strong><span>TO THE STAR • I.T.A</span></span></a>
       <nav class="desktop-nav" aria-label="Primary navigation"><a href="#routes" data-i18n="nav.routes">Routes</a><a href="database.html" data-i18n="nav.database">World database</a><a href="star-maps.html" data-i18n="nav.maps">Star maps</a><a href="projects.html" data-i18n="nav.projects">Projects</a><button type="button" class="ita-atlas-trigger ita-atlas-trigger--compact home-menu-trigger" data-atlas-trigger aria-label="Menu: open systems atlas" aria-haspopup="dialog" aria-expanded="false">Menu</button></nav>
-      <div class="nav-actions"><div class="ita-language-slot"></div><a class="nav-cta" href="database.html"><span data-i18n="nav.begin">Begin exploration</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a><details class="mobile-menu"><summary aria-label="Open navigation"><span></span><span></span></summary><nav aria-label="Mobile navigation"><a href="#routes" data-i18n="nav.routes">Routes</a><a href="database.html" data-i18n="nav.database">World database</a><a href="star-maps.html" data-i18n="nav.maps">Star maps</a><a href="projects.html" data-i18n="nav.projects">Projects</a><button type="button" class="ita-atlas-trigger ita-atlas-trigger--compact home-menu-trigger" data-atlas-trigger aria-label="Menu: open systems atlas" aria-haspopup="dialog" aria-expanded="false">Menu</button></nav></details></div>
+      <div class="nav-actions">
+        <div class="stellar-instruments" role="group" aria-label="Motion, appearance and sound">
+          <div data-berth="motion"></div><div data-berth="theme"></div><div data-berth="audio"></div>
+        </div>
+        <div class="ita-language-slot"></div><a class="nav-cta" href="database.html"><span data-i18n="nav.begin">Begin exploration</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a><details class="mobile-menu"><summary aria-label="Open navigation"><span></span><span></span></summary><nav aria-label="Mobile navigation"><a href="#routes" data-i18n="nav.routes">Routes</a><a href="database.html" data-i18n="nav.database">World database</a><a href="star-maps.html" data-i18n="nav.maps">Star maps</a><a href="projects.html" data-i18n="nav.projects">Projects</a><button type="button" class="ita-atlas-trigger ita-atlas-trigger--compact home-menu-trigger" data-atlas-trigger aria-label="Menu: open systems atlas" aria-haspopup="dialog" aria-expanded="false">Menu</button></nav></details></div>
     </div>
   </header>
   <main id="main-content">
-    <section class="hero section-shell" aria-labelledby="hero-title">
-      <div class="hero-grid">
-        <div class="hero-copy" data-reveal>
-          <div class="eyebrow"><span class="signal-dot" aria-hidden="true"></span><span data-i18n="hero.eyebrow">Interstellar Travel Agency · Flight systems online</span></div>
-          <h1 id="hero-title"><span data-i18n="hero.line1">THE UNIVERSE IS</span><em data-i18n="hero.line2">NOW A DESTINATION.</em></h1>
-          <p class="hero-lead" data-i18n="hero.lead">Step inside a living atlas of distant worlds. Compare exoplanets, trace future routes, and experience the research systems that could guide humanity beyond Earth.</p>
-          <div class="hero-actions"><a class="button button-primary magnetic" href="database.html"><span data-i18n="hero.primary">Enter the world database</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a><button class="button button-ghost magnetic" type="button" data-music-action="play"><span class="equalizer" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="hero.soundtrack">Launch soundtrack</span></button></div>
-          <dl class="hero-stats" aria-label="Platform highlights"><div><dt>9,564+</dt><dd data-i18n="stats.worlds">catalogued objects</dd></div><div><dt>19</dt><dd data-i18n="stats.soundtracks">mission soundscapes</dd></div><div><dt>∞</dt><dd data-i18n="stats.horizon">possible horizons</dd></div></dl>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-stage" data-lens="poster">
+        <div class="planet-system" aria-hidden="true">
+          <img class="planet-texture" src="images/stellar/rings.webp" width="1536" height="1024" alt="" fetchpriority="high">
+          <canvas class="orbital-lens" hidden></canvas>
         </div>
-        <div class="hero-stage" data-reveal data-parallax-root>
-          <div class="stage-frame"><div class="stage-grid" aria-hidden="true"></div><div class="route-arc route-arc-a" aria-hidden="true"></div><div class="route-arc route-arc-b" aria-hidden="true"></div><div class="planet-system" data-parallax="18" aria-hidden="true"><div class="planet-halo"></div><div class="planet"><span class="planet-texture"></span><span class="planet-glow"></span></div><span class="moon moon-a"></span><span class="moon moon-b"></span></div><div class="route-node node-origin"><span></span><small>SOL / 00</small></div><div class="route-node node-destination"><span></span><small>KEPLER / 452B</small></div><div class="telemetry telemetry-top" data-parallax="8"><span>ITA // ROUTE 01</span><strong data-i18n="stage.window">Departure window open</strong></div><div class="telemetry telemetry-bottom" data-parallax="12"><div><small data-i18n="stage.distance">Distance</small><strong>1,402 LY</strong></div><div><small data-i18n="stage.status">Status</small><strong class="status-live" data-i18n="stage.simulated">SIMULATED</strong></div></div><div class="stage-caption"><span data-i18n="stage.caption">Concept route visualisation</span><span>51.5074° N / 0.1278° W</span></div></div>
+        <div class="hero-copy">
+          <h1 id="hero-title"><span data-i18n="hero.line1">The universe is now a</span> <em><span data-i18n="hero.line2">destination</span><b aria-hidden="true">.</b></em></h1>
+          <p class="hero-lead" data-i18n="hero.lead">Compare exoplanets, trace future routes and explore the research behind distant worlds.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="database.html"><span data-i18n="hero.primary">Enter the world database</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+            <button class="button soundtrack" type="button" data-music-action="toggle" aria-pressed="false">
+              <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span data-i18n="hero.soundtrack">Launch soundtrack</span>
+            </button>
+          </div>
         </div>
-      </div><a class="scroll-cue" href="#routes" aria-label="Scroll to traverse route systems"><span></span><small data-i18n="hero.scroll">Scroll to traverse</small></a>
-    </section>
-    <section class="signal-strip" aria-label="Agency status"><div class="signal-track"><span>DEEP SPACE NAVIGATION</span><i></i><span>EXOPLANET INTELLIGENCE</span><i></i><span>HABITABILITY SYSTEMS</span><i></i><span>STELLAR CARTOGRAPHY</span><i></i><span>INTERSTELLAR CULTURE</span><i></i><span aria-hidden="true">DEEP SPACE NAVIGATION</span><i aria-hidden="true"></i><span aria-hidden="true">EXOPLANET INTELLIGENCE</span><i aria-hidden="true"></i></div></section>
-    <section id="routes" class="routes-section section-shell" aria-labelledby="routes-title">
-      <div class="section-heading" data-reveal><p class="section-index">01 / NAVIGATION ARCHITECTURE</p><h2 id="routes-title" data-i18n="routes.title">Every journey begins with a system.</h2><p data-i18n="routes.lead">I.T.A connects scientific data, route intelligence, and human imagination into one navigable interstellar experience.</p></div>
-      <div class="route-cards">
-        <a class="route-card route-card-primary" href="database.html" data-reveal><div class="card-number">01</div><div class="card-orbit" aria-hidden="true"><span></span></div><div class="card-copy"><p class="card-kicker" data-i18n="routes.databaseKicker">WORLD INTELLIGENCE</p><h3 data-i18n="routes.databaseTitle">Exoplanet Database</h3><p data-i18n="routes.databaseText">Filter thousands of celestial records, compare planetary conditions, and identify worlds worth a closer look.</p></div><span class="card-link"><span data-i18n="routes.openDatabase">Open database</span><b>↗</b></span></a>
-        <a class="route-card" href="star-maps.html" data-reveal><div class="card-number">02</div><div class="card-visual star-map-visual" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div class="card-copy"><p class="card-kicker" data-i18n="routes.mapsKicker">SPATIAL CARTOGRAPHY</p><h3 data-i18n="routes.mapsTitle">Interactive Star Maps</h3><p data-i18n="routes.mapsText">Move through connected systems and see how distance, neighbourhood, and stellar context shape a route.</p></div><span class="card-link"><span data-i18n="routes.openMaps">Plot a route</span><b>↗</b></span></a>
-        <a class="route-card" href="stellar-ai.html" data-reveal><div class="card-number">03</div><div class="card-visual neural-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div class="card-copy"><p class="card-kicker" data-i18n="routes.aiKicker">MISSION INTELLIGENCE</p><h3 data-i18n="routes.aiTitle">Stellar AI</h3><p data-i18n="routes.aiText">Ask questions, interpret astronomical data, and turn a vast catalogue into a focused mission briefing.</p></div><span class="card-link"><span data-i18n="routes.openAi">Open mission AI</span><b>↗</b></span></a>
+        <div class="hero-bar">
+          <a class="scroll-cue" href="#routes" aria-label="Scroll to traverse route systems">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19m-6-6 6 6 6-6"/></svg>
+            <span data-i18n="hero.scroll">Scroll to traverse</span>
+          </a>
+          <div class="scene-controls" role="group" aria-label="Illustrated views">
+            <div class="stage-caption" aria-live="polite" aria-atomic="true">
+              <strong>Kepler-452 b</strong>
+              <span>Artist’s concept</span>
+            </div>
+            <div class="scene-buttons" hidden>
+              <button type="button" aria-label="Previous illustration" data-scene-step="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <button type="button" aria-label="Next illustration" data-scene-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
+    <section id="routes" class="routes-section section-shell" aria-labelledby="routes-title">
+      <div class="section-heading" data-reveal>
+        <h2 id="routes-title" data-i18n="routes.title">Every journey begins with a system.</h2>
+        <p data-i18n="routes.lead">Start with a catalogue entry, explore its neighbourhood or ask a question about the evidence.</p>
+      </div>
+      <div class="route-cards">
+        <a class="route-card" href="database.html" data-reveal>
+          <div class="route-image route-orbit" aria-hidden="true"></div>
+          <span class="card-number">01</span>
+          <div class="card-copy"><h3 data-i18n="routes.databaseTitle">Exoplanet Database</h3><p data-i18n="routes.databaseText">Compare planets, candidates and disputed signals across catalogues.</p></div>
+          <span class="card-link"><span data-i18n="routes.openDatabase">Open database</span><b aria-hidden="true">→</b></span>
+        </a>
+        <a class="route-card" href="star-maps.html" data-reveal>
+          <div class="route-image route-chart" aria-hidden="true">
+            <svg viewBox="0 0 400 130" fill="none">
+              <path d="m-8 95 85-57 44 51 55-24 17-34 25 53 60 18 49-52 89-32M77 38l99 27 42 19 109-34M193 31l85 71"/>
+              <g><circle cx="77" cy="38" r="3"/><circle cx="121" cy="89" r="2"/><circle cx="176" cy="65" r="2.5"/><circle cx="193" cy="31" r="2"/><circle cx="218" cy="84" r="3"/><circle cx="278" cy="102" r="2"/><circle cx="327" cy="50" r="3"/></g>
+            </svg>
+          </div>
+          <span class="card-number">02</span>
+          <div class="card-copy"><h3 data-i18n="routes.mapsTitle">Interactive Star Maps</h3><p data-i18n="routes.mapsText">Find a star and see how its neighbours fit together in space.</p></div>
+          <span class="card-link"><span data-i18n="routes.openMaps">Plot a route</span><b aria-hidden="true">→</b></span>
+        </a>
+        <a class="route-card" href="stellar-ai.html" data-reveal>
+          <div class="route-image route-signal" aria-hidden="true"></div>
+          <span class="card-number">03</span>
+          <div class="card-copy"><h3 data-i18n="routes.aiTitle">Stellar AI</h3><p data-i18n="routes.aiText">Ask about a distant world, then check the answer against the source.</p></div>
+          <span class="card-link"><span data-i18n="routes.openAi">Open mission AI</span><b aria-hidden="true">→</b></span>
+        </a>
+      </div>
+      <dl class="hero-stats" aria-label="Platform highlights"><div><dt>16,180</dt><dd data-i18n="stats.worlds">indexed objects</dd></div><div><dt>19</dt><dd data-i18n="stats.soundtracks">mission soundscapes</dd></div><div><dt>∞</dt><dd data-i18n="stats.horizon">possible horizons</dd></div></dl>
     </section>
     <section class="passage-section" aria-labelledby="passage-title">
       <div class="passage-cosmos" aria-hidden="true">
@@ -90,16 +148,79 @@
         <div class="passage-grid">
           <h2 id="passage-title" data-reveal><span data-i18n="passage.line1">Not a list of planets.</span><em data-i18n="passage.line2">A sense of arrival.</em></h2>
           <div class="passage-copy" data-reveal>
-            <p data-i18n="passage.text">The future of space travel will be measured in more than velocity. It will be orientation, confidence, wonder, and the feeling that an impossible distance has become understandable.</p>
-            <div class="experience-meter" aria-label="Experience system"><div><span data-i18n="passage.discovery">Discovery</span><b style="--value:92%"></b></div><div><span data-i18n="passage.clarity">Clarity</span><b style="--value:86%"></b></div><div><span data-i18n="passage.immersion">Immersion</span><b style="--value:95%"></b></div></div>
+            <p data-i18n="passage.text">A point of light becomes a place when you can step into its sky. Move the observer and watch the stars shift.</p>
+            <a class="card-link" href="education.html"><span>Explore the observer sky</span><b aria-hidden="true">→</b></a>
           </div>
         </div>
       </div>
     </section>
-    <section class="mission-section section-shell" aria-labelledby="mission-title"><div class="mission-layout"><div class="mission-copy"><p class="section-index" data-reveal>03 / ACTIVE MISSION FLOW</p><h2 id="mission-title" data-reveal data-i18n="mission.title">From signal to destination.</h2><div class="mission-steps"><article data-reveal><span>01</span><div><h3 data-i18n="mission.step1Title">Discover</h3><p data-i18n="mission.step1Text">Search a scientific catalogue built around the questions travellers actually ask.</p></div></article><article data-reveal><span>02</span><div><h3 data-i18n="mission.step2Title">Understand</h3><p data-i18n="mission.step2Text">Translate raw measurements into climate, scale, risk, and possibility.</p></div></article><article data-reveal><span>03</span><div><h3 data-i18n="mission.step3Title">Traverse</h3><p data-i18n="mission.step3Text">Follow a coherent route through maps, simulations, and future-facing projects.</p></div></article></div></div><div class="mission-console" data-reveal aria-label="Mission route simulation"><div class="console-header"><span>ITA FLIGHT DECK</span><span class="console-live">LIVE SIMULATION</span></div><div class="console-orbits" aria-hidden="true"><span class="orbit o1"></span><span class="orbit o2"></span><span class="orbit o3"></span><i class="console-sun"></i><i class="console-craft"></i></div><div class="console-route"><div><small>ORIGIN</small><strong>SOL</strong></div><span><i></i></span><div><small>DESTINATION</small><strong>TRAPPIST-1e</strong></div></div><div class="console-data"><span><small>CONFIDENCE</small><b>94.8%</b></span><span><small>HABITABILITY</small><b>0.72</b></span><span><small>ROUTE CLASS</small><b>ALPHA</b></span></div></div></div></section>
+    <section class="mission-section section-shell" aria-labelledby="mission-title">
+      <div class="mission-layout">
+      <div class="mission-copy">
+        <p class="section-index" data-reveal>03 / LIGHT &amp; DISTANCE</p>
+        <h2 id="mission-title" data-reveal data-i18n="mission.title">From signal to destination.</h2>
+        <div class="mission-steps">
+          <article data-reveal><span>01</span><div><h3 data-i18n="mission.step1Title">Discover</h3><p data-i18n="mission.step1Text">Search a scientific catalogue built around the questions travellers actually ask.</p></div></article>
+          <article data-reveal><span>02</span><div><h3 data-i18n="mission.step2Title">Understand</h3><p data-i18n="mission.step2Text">Translate raw measurements into climate, scale, risk, and possibility.</p></div></article>
+          <article data-reveal><span>03</span><div><h3 data-i18n="mission.step3Title">Traverse</h3><p data-i18n="mission.step3Text">Follow a coherent route through maps, simulations, and future-facing projects.</p></div></article>
+        </div>
+      </div>
+      <div class="mission-scope" data-reveal>
+        <div class="scope-tabs" role="group" aria-label="Mission illustration" hidden>
+          <button type="button" aria-controls="transit-bench" aria-pressed="true">Transit model</button>
+          <button type="button" aria-controls="route-sketch" aria-pressed="false">Route sketch</button>
+        </div>
+        <section id="transit-bench" aria-label="Model a planetary transit" hidden>
+          <div class="crossing" aria-hidden="true">
+            <div class="crossing-star"></div>
+            <canvas class="photosphere" width="320" height="320"></canvas>
+            <span class="crossing-planet"></span>
+            <span class="crossing-rail"></span>
+          </div>
+          <div class="crossing-readout">
+            <label for="transit-position">Light received</label>
+            <output id="transit-light" for="transit-position" aria-live="off"></output>
+          </div>
+          <div class="crossing-plot" aria-hidden="true">
+            <svg viewBox="0 0 200 62" preserveAspectRatio="none">
+              <path class="plot-axis" d="M0 6H200 M0 31H200 M0 56H200"/>
+              <path class="plot-curve"></path>
+            </svg>
+            <i class="crossing-marker"></i>
+          </div>
+          <input type="range" id="transit-position" min="0" max="200" value="67" step="1" aria-label="Planet position" aria-describedby="transit-help">
+          <div class="crossing-times" aria-hidden="true"><span>Before</span><span>Mid-transit</span><span>After</span></div>
+          <fieldset class="crossing-size">
+            <legend>Planet radius as a fraction of the star</legend>
+            <label><input type="radio" name="transit-radius" value="0.05">5%</label>
+            <label><input type="radio" name="transit-radius" value="0.10">10%</label>
+            <label><input type="radio" name="transit-radius" value="0.20" checked>20%</label>
+          </fieldset>
+          <p id="transit-help">Slide the planet across the star. A larger silhouette blocks more light.</p>
+          <details class="crossing-source">
+            <summary>Illustration only · How the model works</summary>
+            <p>This is a simulated light curve, not an observation. An opaque disc crosses the centre of a star at constant projected speed. The horizontal axis represents time; the three guides show 100%, 97.5% and 95% of unobscured light.</p>
+            <p>The calculation sums the blocked area in 144 rings. Each ring is dimmer towards the edge of the star (linear limb darkening, coefficient 0.6). The surface texture and flares are artwork and don’t contribute to the curve.</p>
+            <p class="crossing-depth"></p>
+          </details>
+        </section>
+        <figure id="route-sketch" class="mission-console">
+        <div class="stage-frame" aria-hidden="true"></div>
+        <figcaption>
+          <span class="console-route">Sol <b aria-hidden="true">→</b> TRAPPIST-1 e</span>
+          <small>Illustrative route · Not to scale</small>
+        </figcaption>
+        </figure>
+      </div>
+      </div>
+    </section>
     <section class="manifesto-section"><div class="section-shell manifesto-inner"><p class="section-index" data-reveal>04 / AGENCY PRINCIPLE</p><blockquote data-reveal><span>“</span><p data-i18n="manifesto.quote">The first interstellar journey begins long before launch. It begins when the universe becomes legible.</p></blockquote><div class="manifesto-signature" data-reveal><span></span><p>I.T.A / ADRIANO TO THE STAR</p></div></div></section>
     <section class="final-cta section-shell" aria-labelledby="final-title"><div class="final-panel" data-reveal><div class="final-orbit" aria-hidden="true"></div><p class="section-index">05 / DEPARTURE GATE</p><h2 id="final-title" data-i18n="final.title">Choose your first world.</h2><p data-i18n="final.text">The catalogue is open. Your route begins with one question, one signal, and one destination.</p><a class="button button-primary magnetic" href="database.html"><span data-i18n="final.cta">Start the expedition</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg></a></div></section>
   </main>
-  <footer class="site-footer"><div class="section-shell footer-grid"><div><a class="brand footer-brand" href="/"><span class="brand-orbit"><span class="brand-core">A</span></span><span class="brand-copy"><strong>ADRIANO</strong><span>TO THE STAR · I.T.A</span></span></a><p data-i18n="footer.tagline">An independent interstellar travel concept, research platform, and invitation to look further.</p></div><nav aria-label="Footer navigation"><a href="database.html" data-i18n="nav.database">World database</a><a href="star-maps.html" data-i18n="nav.maps">Star maps</a><a href="projects.html" data-i18n="nav.projects">Projects</a><a href="privacy.html" data-i18n="footer.privacy">Privacy</a></nav><div class="footer-status"><span><i></i><span data-i18n="footer.online">Agency systems online</span></span><small>© <span data-current-year>2026</span> ADRIANO TO THE STAR</small></div></div></footer>
+  <footer class="site-footer"><div class="section-shell footer-grid"><div><a class="brand footer-brand" href="/"><svg class="stellar-mark" viewBox="0 0 94 48" aria-hidden="true" fill="none" focusable="false">
+          <ellipse cx="46" cy="28" rx="45" ry="5.6" transform="rotate(-20 46 28)" stroke="currentColor" stroke-width=".95"/>
+          <path d="M35 43 50 6l16 37h-5L49 15 37 43z" fill="currentColor"/>
+          <circle fill="#ff8459" cx="17" cy="42" r="2"/><circle fill="#ff8459" cx="82" cy="12" r="2"/>
+        </svg><span class="brand-copy"><strong>ADRIANO</strong><span>TO THE STAR • I.T.A</span></span></a><p data-i18n="footer.tagline">An independent interstellar travel concept, research platform, and invitation to look further.</p></div><nav aria-label="Footer navigation"><a href="database.html" data-i18n="nav.database">World database</a><a href="star-maps.html" data-i18n="nav.maps">Star maps</a><a href="projects.html" data-i18n="nav.projects">Projects</a><a href="privacy.html" data-i18n="footer.privacy">Privacy</a></nav><div class="footer-status"><span><i></i><span data-i18n="footer.online">Agency systems online</span></span><small>© <span data-current-year>2026</span> ADRIANO TO THE STAR</small></div></div></footer>
 </body>
 </html>

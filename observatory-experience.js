@@ -12,7 +12,7 @@
     document.documentElement.dataset.motionPaused=String(savedPause || media.matches);
     document.documentElement.dataset.motionSystemReduced=String(media.matches);
     const button=document.getElementById('observatory-motion');
-    if(button){button.textContent=media.matches ? 'Reduced motion' : savedPause ? 'Resume motion' : 'Pause motion';button.setAttribute('aria-pressed',String(savedPause || media.matches));button.disabled=media.matches;button.title=media.matches ? 'Reduced motion is enabled in your system settings.' : 'Pause decorative motion and automatic planet rotation';}
+    if(button){button.textContent=media.matches ? 'Reduced motion' : savedPause ? 'Resume motion' : 'Pause motion';button.setAttribute('aria-pressed',String(savedPause || media.matches));button.disabled=media.matches;button.title=media.matches ? 'Reduced motion is enabled in your system settings.' : savedPause ? 'Resume decorative motion and automatic planet rotation' : 'Pause decorative motion and automatic planet rotation';}
     window.__itaMotionPaused=savedPause;
     window.dispatchEvent(new CustomEvent('ita:motion-preference',{detail:{paused:savedPause || media.matches,userPaused:savedPause}}));
   };
@@ -33,9 +33,9 @@
       section.setAttribute('aria-label','Site visual motion');
       const note=document.createElement('p');note.textContent='Site decorative motion preference. This does not pause the colony simulation.';
       section.append(note,button);pioneerPanel.append(section);
-    }else document.body.append(button);
+    }else (document.querySelector('[data-berth="motion"]') || document.body).append(button);
     apply();
-    const stage=document.querySelector('.hero-stage .stage-frame');
+    const stage=document.querySelector('.mission-console .stage-frame, .hero-stage .stage-frame');
     if(stage){
       const image=svg('observatory-orbital-frame',`<g class="observatory-orbit-guides"><ellipse cx="500" cy="510" rx="370" ry="190" transform="rotate(-26 500 510)"/><ellipse cx="500" cy="510" rx="414" ry="278" transform="rotate(31 500 510)"/><path d="M65 310V190H185M815 190H935V310M65 720V835H185M815 835H935V720"/><path d="M480 94H520M500 74V114M480 925H520M500 905V945"/></g><g class="observatory-radial-ticks" transform="translate(500 510)">${Array.from({length:48},(_,i)=>`<path d="M0 -415V-${i%4===0?430:421}" transform="rotate(${i*7.5})"/>`).join('')}</g><g class="observatory-craft observatory-craft-a"><g transform="translate(740 230) rotate(38)">${craft}</g></g><g class="observatory-craft observatory-craft-b"><g transform="translate(230 735) rotate(-122) scale(.65)">${craft}</g></g><g class="observatory-orbit-signal"><circle cx="500" cy="510" r="362" stroke-dasharray="18 2255"/></g>`);
       stage.append(image);stage.dataset.observatoryScene='svg-orbital';

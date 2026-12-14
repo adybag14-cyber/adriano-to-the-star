@@ -24,8 +24,45 @@ export function extractHomeHeader(html) {
     return header;
 }
 
+// These tools need their work surface, not a second row of site navigation.
+// Reuse the mark and control mounting points, keeping the original breadcrumb.
+export const INSTRUMENT_RAILS = new Set([
+    'broadband-checker.html', 'brotli2-memory-profiler.html', 'star-maps.html',
+    'mechgen.html', 'service-page/galaxy-object-trading.html',
+    'starsector-login.html', 'offline.html',
+]);
+
+export function applyInstrumentRail(html, page, homeHeader) {
+    const education = page.path === 'education.html';
+    if (!education && !INSTRUMENT_RAILS.has(page.path)) return html;
+    const mark = homeHeader.match(/<svg class="stellar-mark"[^>]*>[\s\S]*?<\/svg>/)?.[0];
+    const controls = homeHeader.match(/<div class="stellar-instruments"[\s\S]*?<div class="ita-language-slot"[^>]*><\/div>/)?.[0];
+    if (!mark || !controls) throw new Error('The instrument rail is missing its header source.');
+    const prefix = '../'.repeat(page.path.split('/').length - 1);
+    if (!/src=["'][^"']*\bsite-header\.js(?:\?|["'])/i.test(html)) {
+        html = html.replace(/<\/head>/i, '<script src="' + prefix + 'site-header.js" defer></script>\n</head>');
+    }
+    if (education) {
+        // A 3D target stays centred in the viewport. Preserve both existing
+        // navigation buttons and put the overlay controls on one lower edge.
+        return html.replace(/<\/body>/i,
+            () => '<div class="nav-actions sky-utilities">' + controls + '</div>\n</body>');
+    }
+    const rail = [
+        '<header class="stellar-rail" data-instrument-rail>',
+        '<a class="rail-home" href="/" aria-label="Adriano to the Star home">' + mark + '</a>',
+        '<button class="rail-atlas" type="button" data-atlas-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="Systems: open systems atlas">Systems</button>',
+        '<div class="nav-actions">' + controls + '</div>',
+        '</header>',
+    ].join('\n');
+    return html.replace(/<nav class="ita-breadcrumb(?: ita-breadcrumb--floating)?"/,
+        () => rail + '\n<nav class="ita-breadcrumb"');
+}
+
 export function applySharedHeader(html, page, homeHeader) {
     if (HEADER_EXEMPTIONS.has(page.path) || page.path.startsWith('experimental/')) return html;
+    // The source homepage can also be opened directly during design review.
+    html = html.replace(/\s*<link\b[^>]*\bdata-source-navigation[^>]*>/gi, '');
     const prefix = page.path.includes('/') ? '../' : '';
     let header = homeHeader.replace('<header ', '<header data-shared-site-header="home-v1" ');
     if (page.path !== 'index.html') {
@@ -40,7 +77,7 @@ export function applySharedHeader(html, page, homeHeader) {
     );
     html = html.replace(
         /<body\b([^>]*)>/i,
-        (_, attributes) => `<body${attributes} data-site-header="home">`
+        (_, attributes) => `<body${attributes.replace(/\s+data-site-header="home"/g, '')} data-site-header="home">`
     );
     const skipLink = /<a\b[^>]*class=["'][^"']*\bita-skip-link\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i;
     html = skipLink.test(html)

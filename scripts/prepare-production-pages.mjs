@@ -2,9 +2,39 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { FLIGHT_EXEMPT_PAGES, INDEXABLE_LABS, SITE_ORIGIN, SITE_PAGES, canonicalUrl } from './site-pages.mjs';
-import { extractHomeHeader, applySharedHeader } from './shared-site-header.mjs';
+import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './shared-site-header.mjs';
 
 const publicRoot = path.resolve(process.argv[2] || 'public');
+// Theme after the instrument-specific sheets; leave hand-offs and generated
+// plots completely untouched. Full-screen tools own their viewport and renderer.
+const themePages = {
+  'atlas': ['database', 'database-analytics', 'ai-predictions', 'api', 'blog', 'space-dashboard', 'monitor', 'ai-metrics-dashboard', 'analytics-dashboard', 'ai-fairness', 'hiv-market-analysis'],
+  'field': ['projects', 'stellar-ai', 'games', 'gta-6-videos', 'total-war-2', 'starsector-login', 'events', 'event-calendar'],
+  'landing': ['about', 'book-online', 'business-promise', 'marketplace', 'shop', 'loyalty', 'privacy', 'newsletter', 'offline'],
+  'instrument': ['education', 'tracker', 'star-maps', 'mechgen', 'brotli2-memory-profiler', 'exoplanet-pioneer', 'broadband-checker', 'galaxy-object-trading'],
+};
+
+function stellarTheme(html, route, lab = false) {
+  if (route === 'starsector.html') return html;
+  const prefix = '../'.repeat(route.split('/').length - 1);
+  const id = route.replace(/\/index\.html$/, '').split('/').at(-1).replace(/\.html$/, '');
+  const family = lab ? 'lab' : id === 'index' ? 'home' :
+    Object.entries(themePages).find(([, pages]) => pages.includes(id))?.[0] || 'community';
+  const layers = ['stellar-atlas', family === 'home' ? 'stellar-home' : lab ? 'stellar-labs' : 'stellar-pages'];
+  if (family === 'instrument') layers.push('stellar-instruments');
+  const includes = layers.map(layer => `<link rel="stylesheet" href="${prefix}${layer}.css">`);
+  if (family !== 'home' && html.includes('data-site-header="home"')) {
+    includes.push(`<script src="${prefix}stellar-pages.js" defer></script>`);
+    html = html.replace(/\s*<script\b[^>]*src=["'](?:\.\.\/)*stellar-pages\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi, '')
+      .replace(/\s*<div class="stellar-vista" aria-hidden="true"><\/div>/gi, '')
+      .replace(/<main\b/i, '<div class="stellar-vista" aria-hidden="true"></div>\n<main');
+  }
+  return html.replace(/<body\b([^>]*)>/i, (_, attrs) =>
+    `<body${attrs.replace(/\s+data-stellar-(?:page|family)="[^"]*"/g, '')} data-stellar-page="${id}" data-stellar-family="${family}">`)
+    .replace(/\s*<link\b[^>]*href=["'](?:\.\.\/)*stellar-(?:atlas|home|labs|pages|instruments)\.css(?:\?[^"']*)?["'][^>]*>/gi, '')
+    .replace(/<\/head>/i, `${includes.join('\n')}\n</head>`);
+}
+
 const homeHeader = extractHomeHeader(await fs.readFile(path.join(publicRoot, 'index.html'), 'utf8'));
 const atmosphereSnapshot = JSON.parse(await fs.readFile(path.join(publicRoot, 'data/exoplanet-atmospheres.json'), 'utf8'));
 const observatoryPointer = JSON.parse(await fs.readFile(path.join(publicRoot, 'data/observatory/current.json'), 'utf8'));
@@ -210,6 +240,8 @@ async function transformPage(page) {
   const skip = hasMain ? `<a class="ita-skip-link" href="#${mainId}">Skip to main content</a>\n` : '';
   html = html.replace(/<body\b[^>]*>/i, match => `${match}\n${skip}${breadcrumb.visible}`);
   html = applySharedHeader(html, page, homeHeader);
+  html = applyInstrumentRail(html, page, homeHeader);
+  html = stellarTheme(html, page.path);
   const selfContainedRuntime = new Set(['exoplanet-pioneer.html', 'starsector.html']);
   if (!selfContainedRuntime.has(page.path) && !/(?:src=["'](?:\.\.\/)?i18n\.js(?:\?|["']))/i.test(html)) {
     const prefix = page.path.includes('/') ? '../' : '';
@@ -262,6 +294,7 @@ await Promise.all(experimentalPages.map(async ([relativePath, disclosure]) => {
   html = html.replace(/<\/head>/i, `  ${labMetadata}\n</head>`);
   if (!html.includes('experimental-lab.css')) html = html.replace(/<\/head>/i, '  <link rel="stylesheet" href="../../experimental-lab.css">\n</head>');
   html = html.replace(/\s*<details\b[^>]*class=["'][^"']*\bita-lab-disclosure\b[^"']*["'][^>]*>[\s\S]*?<\/details>/gi, '');
+  html = stellarTheme(html, relativePath, true);
   const notice = `<details class="ita-lab-disclosure"><summary>Lab status</summary><div><strong>Experimental browser system</strong><p>${escapeHtml(disclosure)}</p><a href="../../projects.html">Return to the project catalog</a></div></details>`;
   html = html.replace(/<body\b[^>]*>/i, match => `${match}\n${notice}`);
   await fs.writeFile(file, html, 'utf8');

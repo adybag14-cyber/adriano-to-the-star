@@ -1,0 +1,119 @@
+# Stellar Atlas · visual branch
+
+The homepage is an illustrated invitation to the catalogue. The catalogue is
+a research tool. Those are different jobs. This branch changes the presentation
+of the generated Pages site without changing the science snapshots.
+
+## Where the art ends
+
+- The three manually selected views on the homepage are **artist's concepts**.
+  In particular, the rings, cloud patterns, moons and night lights on the
+  Kepler-452 b illustration are invented. They do not describe observations of
+  that planet. The diagram of a journey from Sol to TRAPPIST-1 e is not to
+  scale, nor is it a trajectory calculation.
+- The interactive crossing is a **teaching model** unrelated to any actual
+  object. It computes a projected central transit, not an observation or a
+  fitted light curve. Each stellar annulus has the area-averaged intensity of
+  a linear limb-darkening law with coefficient 0.6. The obscured area is the
+  difference of the planet's circle intersections with the two annulus
+  boundaries. The total unobscured flux is π(1−u/3) in normalized units.
+  The illustration's spots and prominences are not inputs to the model.
+- The art plates are original, AI-generated illustrations, exported as local
+  WebP files in `images/stellar/`. They are not telescope photographs. Outfit
+  and Cormorant Garamond are local Latin font subsets, with their SIL Open Font
+  License texts in `fonts/`. There is no font service or new remote art API.
+- `stellar-lens.js` only instantiates a canvas on the home hero. A WebGL2
+  full-screen triangle samples the same image as the HTML poster. Coordinates
+  follow the poster's cover crop. A moving noise field runs tangent to the
+  atmosphere and is masked away from the ring plane; that plane has a separate
+  pass in the same fragment program for ice glints. The galaxy uses sheared
+  dust lanes. The valley uses a horizon-weighted refraction field. The
+  renderer is optical illustration, **not** a physical simulation.
+- A per-frame area ceiling of 1.7 million pixels, a 1.5 DPR cap and a 24 Hz
+  update ceiling constrain the effect. It yields to reduced motion, the site's
+  pause control, an open Systems Atlas, a hidden tab or a hero outside the
+  viewport. Browsers with data saving on, little reported device memory or no
+  WebGL2 use the still. The image is present before JS runs. If an optional
+  view will not decode, the current one remains usable.
+- Education still owns its sky. It must never receive an ornamental sky,
+  substitute observer, generated sky points or a lens. In the database, an
+  indexed record is **not** necessarily a confirmed planet. Discovery facility
+  and catalogue source remain separate filters. The tracker ruler reads the
+  rounded light-year figures already published in the accessible table; it
+  does not infer values from the 3D view.
+
+## Architecture
+
+The unit of review is the generated site, not a source file opened directly.
+`scripts/prepare-production-pages.mjs` gives each eligible document one route
+identity and one visual family. The source homepage remains directly readable.
+The output inventory at this revision is:
+
+| Surface | Count | Treatment |
+|---|---:|---|
+| Home | 1 | Shared navigation + custom landing scene |
+| Editorial, social, catalogue, project and dashboard pages | 35 | Shared navigation + route-aware folios |
+| Standalone tools and special portals | 10 | Local controls, tool-specific hierarchy |
+| Experimental renderer labs | 11 | Shared lab chrome; individual renderers retained |
+| Redirects | 6 | No theme, destination unchanged |
+| Generated data plot | 1 | No art or layout transformation |
+
+Total: **64 HTML files**, of which **57** have the new theme. This is not a
+count of indexable URLs or of catalogue objects.
+
+- `stellar-atlas.css`: type, focus, contrast, Systems Atlas and instrument
+  berths. The same audio, pause, language and theme controls are reused.
+- `site-header.css`, `site-header.js` and `scripts/shared-site-header.mjs`:
+  masthead on the 36 eligible documents. At narrow widths, navigation uses a
+  native disclosure. Keyboard focus returns to its summary after the Systems
+  Atlas closes. The search box supports subject aliases and accent-insensitive
+  filtering. Use the arrow keys, Enter on a result, Tab or Escape. Seven
+  standalone pages share a compact utility rail instead of floating panels;
+  the planet viewer keeps a bottom-edge dock outside its evidence panel.
+- `stellar-home.css`, `stellar-lens.js` and `landing-experience.js`: opening,
+  route index, landscape, manifesto and closing scene.
+- `stellar-transit.js`, `stellar-transit-model.js`, `stellar-photosphere.js`:
+  a keyboard-operable transit ruler, geometric light curve and an optional,
+  one-shot procedural portrait. It paints to an ordinary bitmap and releases
+  the WebGL context. No rendering loop is needed during interaction. The
+  underlying model, chart and range control also work without WebGL.
+- `stellar-pages.css`, `stellar-pages.js`: deep routes. English editorial
+  emphasis wraps existing text only when a known phrase boundary matches.
+  Translations still own the actual strings. The offline page also has a
+  self-contained fallback for a missing stylesheet.
+- `stellar-instruments.css`, `tracker-distance-scale.js`, `stellar-labs.css`:
+  specialised tools and renderers. Avoid adding global effects to WebGL,
+  chart or data layers.
+
+## Local review, not a deployment
+
+Work from an isolated feature checkout. Use the repository's locked packages
+and normal Pages build with `REFRESH_PUBLIC_DATA=false`; no deployment key
+or production service should be required. The build replaces **generated**
+`public/` output, so don't keep unrelated work there.
+
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+$env:REFRESH_PUBLIC_DATA = 'false'
+.\build-pages.ps1
+node scripts/audit-stellar-atlas.mjs
+node --test tests/observatory/stellar-transit.test.mjs
+node scripts/serve-stellar-atlas.mjs
+```
+
+The last command prints a loopback URL with a free port. It serves **only**
+the generated site. It accepts GET/HEAD, does not proxy APIs, blocks outbound
+resource loads with a local preview policy and does not install a service
+worker. Use Ctrl+C in that terminal to stop it. Normal external links still
+lead to their stated destinations. Live account state, third-party sign-in,
+PWA installation and remote publishing are intentionally not part of this
+preview.
+
+The static audit checks route coverage and exceptions, header and control
+counts, stylesheet paths, science-page isolation and the compressed art
+budget. Browser contracts live in the four `tests/e2e/stellar-*.spec.js`
+files for the atlas, instruments, shared controls and transits. They require a loopback
+`BASE_URL`; also set the Playwright base URL to that origin. Run the existing
+site, tracker and observatory regressions against the same local origin.
+Inspect successful renders visually too: automatic checks alone cannot
+establish legibility over an illustration.

@@ -14,17 +14,29 @@
     const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { rootMargin: '0px 0px -9% 0px', threshold: .08 });
     nodes.forEach(node => observer.observe(node));
   }
-  function initParallax() {
-    if (reduceMotion.matches || !matchMedia('(pointer:fine)').matches) return;
-    document.querySelectorAll('[data-parallax-root]').forEach(root => { let frame = 0; root.addEventListener('pointermove', event => { if (frame) cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { const rect = root.getBoundingClientRect(); const x = (event.clientX - rect.left) / rect.width - .5; const y = (event.clientY - rect.top) / rect.height - .5; root.querySelectorAll('[data-parallax]').forEach(node => { const strength = Number(node.dataset.parallax || 10); node.style.transform = `translate3d(${x * strength}px,${y * strength}px,0)`; }); }); }); root.addEventListener('pointerleave', () => root.querySelectorAll('[data-parallax]').forEach(node => { node.style.transform = ''; })); });
-  }
-  function initMagneticButtons() {
-    if (reduceMotion.matches || !matchMedia('(pointer:fine)').matches) return;
-    document.querySelectorAll('.magnetic').forEach(button => { button.addEventListener('pointermove', event => { const rect = button.getBoundingClientRect(); button.style.transform = `translate(${(event.clientX - rect.left - rect.width / 2) * .08}px,${(event.clientY - rect.top - rect.height / 2) * .12}px)`; }); button.addEventListener('pointerleave', () => { button.style.transform = ''; }); });
-  }
-  function initCardLight() { document.querySelectorAll('.route-card').forEach(card => card.addEventListener('pointermove', event => { const rect = card.getBoundingClientRect(); card.style.setProperty('--mx', `${(event.clientX - rect.left) / rect.width * 100}%`); card.style.setProperty('--my', `${(event.clientY - rect.top) / rect.height * 100}%`); })); }
-  function initPageTransitions() {
-    document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; const url = new URL(link.href, location.href); if (url.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download') || (url.hash && url.pathname === location.pathname)) return; event.preventDefault(); body.classList.add('is-transitioning'); setTimeout(() => { location.href = url.href; }, reduceMotion.matches ? 0 : 310); });
+  // Accent meaningful phrase boundaries, never arbitrary word counts. This
+  // preserves the exact translated text, including punctuation, for i18n.
+  function initEditorialType() {
+    const accents = {
+      'routes-title': 'with a system.',
+      'mission-title': 'to destination.',
+      'final-title': 'first world.',
+    };
+    const typeset = () => {
+      if (!document.documentElement.lang.startsWith('en')) return;
+      for (const [id, suffix] of Object.entries(accents)) {
+        const title = document.getElementById(id);
+        if (!title || !title.textContent.endsWith(suffix) || title.querySelector('em')) continue;
+        const tail = document.createElement('em');
+        const dot = document.createElement('b');
+        dot.textContent = '.';
+        tail.append(suffix.slice(0, -1), dot);
+        title.replaceChildren(title.textContent.slice(0, -suffix.length), tail);
+      }
+    };
+    typeset();
+    document.addEventListener('i18n:ready', typeset);
+    document.addEventListener('i18n:language-changed', typeset);
   }
   function initMusicLaunchers() {
     const buttons = [...document.querySelectorAll('[data-music-action]')];
@@ -81,6 +93,10 @@
     }, { rootMargin: '100px' });
     document.querySelectorAll('.hero-stage,.signal-strip,.passage-section,.mission-console,.route-card').forEach(node => observer.observe(node));
   }
-  [initHeaderAndProgress,initReveal,initParallax,initMagneticButtons,initCardLight,initPageTransitions,initMusicLaunchers,initYear,initVisibleMotion].forEach(fn=>safe(fn));
-  reduceMotion.addEventListener?.('change',()=>location.reload());
+  [initHeaderAndProgress,initReveal,initEditorialType,initMusicLaunchers,initYear,initVisibleMotion].forEach(fn=>safe(fn));
+  // Honour a system setting change without resetting the listener's soundtrack,
+  // selected illustration, scroll position, focus or language.
+  reduceMotion.addEventListener?.('change', () => {
+    if (reduceMotion.matches) document.querySelectorAll('[data-reveal]').forEach(node => node.classList.add('is-visible'));
+  });
 })();

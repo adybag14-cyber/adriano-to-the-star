@@ -46,13 +46,25 @@
   <script src="vendor/tracker/react-dom-18.3.1.production.min.js" defer></script>
   <script src="tracker-visualization.js" defer></script>
   <script src="tracker-app.js" defer></script>
+  <script src="site-header.js" defer></script>
+  <script src="tracker-distance-scale.js" defer></script>
 </head>
 <body class="ita-site-refresh ita-site-standard tracker-page">
   <a class="tracker-skip-link" href="#main-content">Skip to stellar tracker</a>
-  <header class="tracker-header">
+  <header class="tracker-header" data-instrument-header>
     <div class="tracker-nav-shell">
-      <a class="tracker-brand" href="/" title="Home"><span class="tracker-brand-mark" aria-hidden="true">A</span><span><strong>ADRIANO</strong><small>TO THE STAR · I.T.A</small></span></a>
+      <a class="tracker-brand" href="/" title="Home" aria-label="Adriano to the Star home">
+        <svg class="stellar-mark" viewBox="0 0 94 48" aria-hidden="true" fill="none" focusable="false">
+          <ellipse cx="46" cy="28" rx="45" ry="5.6" transform="rotate(-20 46 28)" stroke="currentColor" stroke-width=".95"/>
+          <path d="M35 43 50 6l16 37h-5L49 15 37 43z" fill="currentColor"/>
+          <circle fill="#ff8459" cx="17" cy="42" r="2"/><circle fill="#ff8459" cx="82" cy="12" r="2"/>
+        </svg>
+        <span><strong>ADRIANO</strong><small>TO THE STAR · I.T.A</small></span>
+      </a>
       <nav aria-label="Primary navigation"><a href="database.html">World database</a><a href="education.html">Education</a><a href="star-maps.html">Star maps</a><button type="button" class="ita-atlas-trigger" data-atlas-trigger aria-label="Systems: open systems atlas" aria-haspopup="dialog" aria-expanded="false">Systems</button></nav>
+      <div class="stellar-instruments" role="group" aria-label="Motion, appearance and sound">
+        <div data-berth="motion"></div><div data-berth="theme"></div><div data-berth="audio"></div>
+      </div>
       <div class="ita-language-slot" aria-label="Language controls"></div>
     </div>
   </header>
@@ -62,10 +74,15 @@
     <section class="tracker-hero" aria-labelledby="tracker-title">
       <div>
         <p class="tracker-overline"><span class="tracker-live-dot" aria-hidden="true"></span> LOCAL NEIGHBOURHOOD / NASA MISSION INTELLIGENCE</p>
-        <h1 id="tracker-title">Measure the stars nearest home.</h1>
+        <h1 id="tracker-title">Measure the stars <em>nearest home.</em></h1>
         <p class="tracker-hero-lead">Navigate a heliocentric 3D teaching map, inspect nearby confirmed planet hosts, and follow recently updated Kepler, K2, and TESS discoveries without exposing each visit to a cross-origin science API.</p>
         <div class="tracker-hero-links"><a href="#tracker-react-root">Open the map</a><a href="#tracker-methods">Read methods &amp; provenance</a></div>
       </div>
+      <details class="tracker-ruler" hidden>
+        <summary>Distances from the Sun</summary>
+        <p>Selected systems in light-years, rounded for teaching.</p>
+        <ol></ol>
+      </details>
       <dl>
         <div><dt>Spatial scope</dt><dd>0–25 parsecs</dd></div>
         <div><dt>Planet authority</dt><dd>NASA Exoplanet Archive</dd></div>

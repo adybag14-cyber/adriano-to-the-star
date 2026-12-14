@@ -166,7 +166,7 @@ class ThemeToggle {
         });
 
         container.appendChild(button);
-        document.body.appendChild(container);
+        (document.querySelector('[data-berth="theme"]') || document.body).appendChild(container);
     }
 
     /**

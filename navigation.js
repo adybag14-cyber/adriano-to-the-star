@@ -15,7 +15,8 @@
       links: [
         ['index.html', 'Home'], ['database.html', 'World Database'], ['star-maps.html', 'Star Maps'],
         ['stellar-ai.html', 'Stellar AI'], ['projects.html', 'Projects'], ['education.html', 'Education'],
-        ['about.html', 'About'], ['business-promise.html', 'Business Promise'], ['mechgen.html', 'MechGen']
+        ['about.html', 'About'], ['business-promise.html', 'Business Promise'], ['mechgen.html', 'MechGen'],
+        ['privacy.html', 'Privacy Centre']
       ]
     },
     {
@@ -23,7 +24,8 @@
       links: [
         ['analytics-dashboard.html', 'Analytics'], ['space-dashboard.html', 'Space Dashboard'],
         ['ai-metrics-dashboard.html', 'AI Metrics'], ['ai-fairness.html', 'AI & Fairness'],
-        ['database-analytics.html', 'Database Analytics'], ['dashboard.html', 'Mission Dashboard'], ['api.html', 'Developer API']
+        ['database-analytics.html', 'Database Analytics'], ['dashboard.html', 'Mission Dashboard'], ['api.html', 'Developer API'],
+        ['ai-predictions.html', 'AI Predictions'], ['monitor.html', 'System Monitor']
       ]
     },
     {
@@ -48,12 +50,38 @@
       links: [
         ['games.html', 'Games'], ['starsector.html', 'Starsector'], ['total-war-2.html', 'Total War II'],
         ['gta-6-videos.html', 'GTA 6 Videos'], ['broadband-checker.html', 'Broadband Checker'],
-        ['blog.html', 'Blog'], ['hiv-market-analysis.html', 'HIV Market Analysis']
+        ['blog.html', 'Blog'], ['hiv-market-analysis.html', 'HIV Market Analysis'],
+        ['exoplanet-pioneer.html', 'Exoplanet Pioneer'], ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler'],
+        ['starsector-login.html', 'Starsector Access']
       ]
     }
   ];
 
   const allLinks = SECTORS.flatMap(sector => sector.links);
+  // Search the language on the screen, the stable page name and its common
+  // subjects. A visitor shouldn't have to know that “planet” means “World”.
+  const subjects = {
+    'index.html': 'home inicio portada',
+    'database.html': 'planets exoplanets world catalogue catalog evidence candidates discoveries spectra radius mass nasa mundos planetas exoplanetas catalogo datos candidatos',
+    'star-maps.html': 'stars astrometry sky celestial coordinates constellations maps mapas estrellas coordenadas cielo',
+    'education.html': '3d planet planets exoplanets viewer sky solar system observer earth mars jupiter education planetas sistema solar educacion cielo',
+    'tracker.html': 'nearby nearest stars neighbourhood neighborhood stellar distances light years gaia estrellas cercanas distancia',
+    'database-analytics.html': 'exoplanet statistics catalogue catalog datos estadisticas',
+    'ai-predictions.html': 'planets exoplanets forecasts predictions planetas predicciones',
+    'stellar-ai.html': 'assistant chat questions research asistente preguntas',
+    'projects.html': 'simulations experiments demos lab laboratory proyectos experimentos simulaciones',
+    'privacy.html': 'cookies browser data storage permissions privacidad datos permisos',
+    'monitor.html': 'health status uptime availability estado',
+    'mechgen.html': 'chemistry mechanisms reaction organic quimica reacciones',
+    'exoplanet-pioneer.html': 'simulator colony game kepler juego colonia',
+    'brotli2-memory-profiler.html': 'compression diagnostics memory memoria compresion',
+    'games.html': 'play simulator games juegos jugar',
+    'file-storage.html': 'files documents vault archivos documentos',
+    'event-calendar.html': 'schedule agenda calendario eventos',
+    'broadband-checker.html': 'internet speed providers uk fibre fibra proveedores',
+  };
+  const searchable = text => String(text ?? '').normalize('NFD').toLowerCase()
+    .replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const currentPath = decodeURIComponent(location.pathname).replace(/^\/+/, '').toLowerCase() || 'index.html';
 
   function ensureSharedAssets() {
@@ -188,11 +216,11 @@
               <input id="ita-atlas-search" class="ita-atlas-search" type="search" autocomplete="off"
                      placeholder="Search destinations, systems and services…" data-i18n-placeholder="atlas.search"
                      aria-label="Search website systems" data-i18n-aria-label="atlas.searchAria">
-              <span class="ita-atlas-search-icon" aria-hidden="true">⌕</span>
+              <svg class="ita-atlas-search-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
             </div>
             <button class="ita-atlas-close" type="button" aria-label="Close systems atlas" data-i18n-aria-label="atlas.close">×</button>
           </div>
-          <div class="ita-atlas-status">
+          <div class="ita-atlas-status" aria-live="polite" aria-atomic="true">
             <span><i class="ita-atlas-status-dot"></i><b>${allLinks.length}</b> <span data-i18n="atlas.systemsOnline">public systems indexed</span></span>
             <span data-i18n="atlas.hint">Type to filter · Esc to close</span>
           </div>
@@ -219,12 +247,12 @@
       this.triggers.forEach(trigger => {
         trigger.addEventListener('click', event => {
           event.preventDefault();
-          this.toggleMenu();
+          this.toggleMenu(trigger);
         });
         trigger.addEventListener('keydown', event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
-          this.toggleMenu();
+          if (!event.repeat) this.toggleMenu(trigger);
         });
       });
       this.overlay.querySelector('.ita-atlas-close')?.addEventListener('click', () => this.closeMenu());
@@ -238,6 +266,16 @@
     onKeyDown(event) {
       if (!this.isOpen) return;
       if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(); return; }
+      if (!event.isComposing && ['ArrowDown', 'ArrowUp'].includes(event.key) &&
+          (event.target === this.search || event.target.closest?.('.ita-atlas-link'))) {
+        const matches = [...this.overlay.querySelectorAll('.ita-atlas-link:not([hidden])')];
+        if (!matches.length) return;
+        const index = matches.indexOf(event.target);
+        const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? matches.length - 1 : index - 1;
+        event.preventDefault();
+        (matches[next] || this.search)?.focus();
+        return;
+      }
       if (event.key !== 'Tab') return;
       const focusable = [...this.overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href]')]
         .filter(node => !node.closest('[hidden]') && node.offsetParent !== null);
@@ -249,32 +287,49 @@
     }
 
     filter(rawQuery) {
-      const query = String(rawQuery || '').trim().toLocaleLowerCase();
+      const query = searchable(rawQuery);
+      const words = query.split(' ');
       let visible = 0;
       this.overlay.querySelectorAll('.ita-atlas-sector').forEach(section => {
         let sectionVisible = 0;
         section.querySelectorAll('.ita-atlas-link').forEach(link => {
-          const matches = !query || link.dataset.search.includes(query) || link.textContent.toLocaleLowerCase().includes(query);
+          const route = link.dataset.route;
+          const index = searchable([link.dataset.search,link.textContent,subjects[route],route.replace(/\.html$/, '')].join(' '));
+          const matches = !query || words.every(word => index.includes(word));
           link.hidden = !matches;
           if (matches) { sectionVisible++; visible++; }
         });
         section.hidden = sectionVisible === 0;
       });
+      const count = this.overlay.querySelector('.ita-atlas-status b');
+      if (count) count.textContent = query ? `${visible} / ${allLinks.length}` : String(allLinks.length);
       this.overlay.querySelector('.ita-atlas-empty')?.classList.toggle('is-visible', visible === 0);
+      if (this.overlay.scrollTop && document.activeElement === this.search) this.overlay.scrollTop = 0;
     }
 
-    openMenu() {
+    openMenu(trigger = document.activeElement) {
       if (!this.overlay || this.isOpen) return;
-      this.lastFocus = document.activeElement;
+      // A trigger in a narrow menu is hidden when the atlas replaces it.
+      // Escape must return to the still-visible summary, not an inert link.
+      const narrow = trigger?.closest?.('details.mobile-menu');
+      this.lastFocus = narrow?.querySelector('summary') || trigger;
+      if (narrow) narrow.open = false;
       this.isOpen = true;
       this.overlay.hidden = false;
       this.overlay.classList.add('is-open');
       this.overlay.setAttribute('aria-hidden', 'false');
+      this.overlay.scrollTop = 0;
       document.body.classList.add('ita-atlas-open');
+      window.dispatchEvent(new Event('ita:atlas-visibility'));
       this.triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'true'));
-      this.inertSiblings = [...document.body.children].filter(node => node !== this.overlay && !['SCRIPT', 'STYLE'].includes(node.tagName));
+      this.inertSiblings = [...document.body.children].filter(node => node !== this.overlay && !node.inert && !['SCRIPT', 'STYLE'].includes(node.tagName));
       this.inertSiblings.forEach(node => { node.inert = true; });
-      requestAnimationFrame(() => this.search?.focus({ preventScroll: true }));
+      // Open the native search within the same gesture (also for touch
+      // keyboards). Never steal focus from an already-selected result.
+      this.search?.focus({ preventScroll: true });
+      if (document.activeElement !== this.search) requestAnimationFrame(() => {
+        if (this.isOpen && !this.overlay.contains(document.activeElement)) this.search?.focus({ preventScroll: true });
+      });
     }
 
     closeMenu() {
@@ -284,6 +339,7 @@
       this.overlay.setAttribute('aria-hidden', 'true');
       this.overlay.hidden = true;
       document.body.classList.remove('ita-atlas-open');
+      window.dispatchEvent(new Event('ita:atlas-visibility'));
       this.triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
       this.inertSiblings.forEach(node => { node.inert = false; });
       this.inertSiblings = [];
@@ -291,7 +347,7 @@
       this.lastFocus?.focus?.({ preventScroll: true });
     }
 
-    toggleMenu() { this.isOpen ? this.closeMenu() : this.openMenu(); }
+    toggleMenu(trigger) { this.isOpen ? this.closeMenu() : this.openMenu(trigger); }
 
     markCurrentRoute() {
       this.overlay.querySelectorAll('.ita-atlas-link').forEach(link => {

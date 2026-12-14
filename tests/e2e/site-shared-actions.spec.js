@@ -43,6 +43,9 @@ for (const entry of SITE_PAGES.filter(page => page.path !== 'starsector.html')) 
     }
 
     if (await page.locator('script[src*="navigation.js"]').count()) {
+    const compact = page.locator('.site-header .mobile-menu summary:visible');
+    const narrow = await compact.isVisible();
+    if (narrow) await compact.click();
     const trigger = page.locator('[data-atlas-trigger]:visible, #menu-toggle:visible').first();
     await trigger.click();
     await expect(page.locator('#ita-atlas-overlay')).toBeVisible();
@@ -51,6 +54,7 @@ for (const entry of SITE_PAGES.filter(page => page.path !== 'starsector.html')) 
     await expect(page.locator('.ita-atlas-link[data-route="database.html"]')).toHaveAttribute('href', /database\.html$/);
     await page.keyboard.press('Escape');
     await expect(page.locator('#ita-atlas-overlay')).not.toBeVisible();
+    if (narrow) await expect(compact).toBeFocused();
     }
 
     // API reference pages intentionally omit audio; there is no player action

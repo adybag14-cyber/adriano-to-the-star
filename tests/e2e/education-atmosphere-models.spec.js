@@ -133,7 +133,7 @@ test.describe('NASA-backed Planetary OS appearance models', () => {
         return !(overlay.right <= rect.left || overlay.left >= rect.right || overlay.bottom <= rect.top || overlay.top >= rect.bottom);
       };
       return {
-        language: intersects('body > .ita-language-switcher'),
+        language: intersects('.ita-language-switcher'),
         theme: intersects('#theme-toggle-container'),
         player: intersects('#cosmic-music-player')
       };

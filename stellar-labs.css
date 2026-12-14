@@ -1,0 +1,115 @@
+/* Lab instruments share materials and typography, not a renderer. All canvases,
+   simulated subjects, capability checks and pointer event layers stay native. */
+body[data-stellar-family="lab"] {
+  --lab-glass: rgb(7 11 19 / 94%);
+  --lab-stroke: #9baac870;
+  --lab-value: #dbe8f8;
+  color-scheme: dark;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure {
+  width: min(360px,calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  font: 390 .93rem/1.5 var(--atlas-sans);
+  letter-spacing: .01em;
+  pointer-events: none;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure > :is(summary,div) {
+  pointer-events: auto;
+  background: var(--lab-glass);
+  border: 1px solid var(--lab-stroke);
+  color: var(--atlas-ink);
+  box-shadow: none;
+  border-radius: 5px;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure summary {
+  margin-right: 0;
+  min-height: 44px;
+  padding: 10px 15px;
+  box-sizing: border-box;
+  font: 440 .9rem/1.5 var(--atlas-sans);
+  text-transform: none;
+  white-space: normal;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure summary::before {
+  content: "";
+  display: inline-block;
+  vertical-align: .13em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--atlas-dawn);
+  margin-right: 10px;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure[open] { pointer-events: auto; }
+body[data-stellar-family="lab"] .ita-lab-disclosure[open] summary::before { background: var(--atlas-ink); }
+body[data-stellar-family="lab"] .ita-lab-disclosure strong {
+  color: var(--atlas-soft);
+  font: 530 .89rem/1.35 var(--atlas-sans);
+  letter-spacing: .04em;
+  text-transform: none;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure p {
+  color: var(--atlas-mist);
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+body[data-stellar-family="lab"] .ita-lab-disclosure a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--atlas-ink);
+  font: 480 .95rem var(--atlas-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--atlas-dawn);
+  text-underline-offset: .35em;
+}
+body[data-stellar-family="lab"] :is(.forge-controls,#forge-controls,.nebula-controls,#nebula-controls,.stats-panel,.spectral-panel,.controls-panel,#info,.radio-container,.panel,.hal-header,.status-bar,.toolbar) {
+  font-family: var(--atlas-sans);
+  border-color: var(--lab-stroke);
+  background-color: var(--lab-glass);
+  color: var(--lab-value);
+  border-radius: 7px;
+  box-shadow: 0 5px 32px #01030a42;
+}
+body[data-stellar-family="lab"] :is(h1,h2,h3) {
+  font-family: var(--atlas-sans);
+  color: var(--atlas-ink);
+  text-shadow: none;
+  font-weight: 480;
+  letter-spacing: -.01em;
+}
+body[data-stellar-family="lab"] :is(button,select,input:not([type="range"]),textarea,label,summary) {
+  font-family: var(--atlas-sans);
+}
+body[data-stellar-family="lab"] :is(button,select,input:not([type="range"]),textarea) { border-radius: 4px; }
+body[data-stellar-family="lab"] :is(button,select):enabled:not(.active) {
+  color: var(--atlas-ink);
+  background-color: #0f1827;
+  border-color: var(--lab-stroke);
+}
+body[data-stellar-family="lab"] button:enabled:is(:hover,:focus-visible,.active,[aria-pressed="true"]) {
+  color: var(--atlas-ink);
+  background-color: #312124;
+  border-color: var(--atlas-dawn);
+}
+body[data-stellar-family="lab"] :is(output,code,.stat-row,.stats,#forge-telemetry,#nebula-telemetry) {
+  font-family: var(--atlas-mono);
+  font-variant-numeric: tabular-nums;
+}
+body[data-stellar-family="lab"] :is(#forge-controls,#nebula-controls) a { color: var(--atlas-soft); }
+body[data-stellar-page="telemetry"] :is(.terminal,#terminal,.input-area,.line) { font-family: var(--atlas-mono); }
+body[data-stellar-page="captains-log"] textarea { font: 400 1.07rem/1.58 var(--atlas-sans); }
+body[data-stellar-page="hal-interface"] .input-area { border-color: var(--lab-stroke); }
+body[data-stellar-page="p2p-network"] #data-log { font: .85rem/1.45 var(--atlas-mono); }
+@media (max-width:600px) {
+  body[data-stellar-family="lab"] .ita-lab-disclosure {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 24px - env(safe-area-inset-bottom));
+  }
+  body[data-stellar-family="lab"] .ita-lab-disclosure summary { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-stellar-family="lab"] :where(.ita-lab-disclosure,button,.toolbar,.panel) { transition: none !important; }
+}

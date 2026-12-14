@@ -65,9 +65,9 @@
     "title": "Explore the Cosmos",
     "subtitle": "Journey through the stars and discover new worlds.",
     "eyebrow": "Interstellar Travel Agency · Flight systems online",
-    "line1": "THE UNIVERSE IS",
-    "line2": "NOW A DESTINATION.",
-    "lead": "Step inside a living atlas of distant worlds. Compare exoplanets, trace future routes, and experience the research systems that could guide humanity beyond Earth.",
+    "line1": "The universe is now a",
+    "line2": "destination",
+    "lead": "Compare exoplanets, trace future routes and explore the research behind distant worlds.",
     "primary": "Enter the world database",
     "soundtrack": "Launch soundtrack",
     "scroll": "Scroll to traverse"
@@ -79,7 +79,7 @@
   },
   "retreat": "RETREAT",
   "stats": {
-    "worlds": "catalogued objects",
+    "worlds": "indexed objects",
     "soundtracks": "mission soundscapes",
     "horizon": "possible horizons"
   },
@@ -92,24 +92,24 @@
   },
   "routes": {
     "title": "Every journey begins with a system.",
-    "lead": "I.T.A connects scientific data, route intelligence, and human imagination into one navigable interstellar experience.",
+    "lead": "Start with a catalogue entry, explore its neighbourhood or ask a question about the evidence.",
     "databaseKicker": "WORLD INTELLIGENCE",
     "databaseTitle": "Exoplanet Database",
-    "databaseText": "Filter thousands of celestial records, compare planetary conditions, and identify worlds worth a closer look.",
+    "databaseText": "Compare planets, candidates and disputed signals across catalogues.",
     "openDatabase": "Open database",
     "mapsKicker": "SPATIAL CARTOGRAPHY",
     "mapsTitle": "Interactive Star Maps",
-    "mapsText": "Move through connected systems and see how distance, neighbourhood, and stellar context shape a route.",
+    "mapsText": "Find a star and see how its neighbours fit together in space.",
     "openMaps": "Plot a route",
     "aiKicker": "MISSION INTELLIGENCE",
     "aiTitle": "Stellar AI",
-    "aiText": "Ask questions, interpret astronomical data, and turn a vast catalogue into a focused mission briefing.",
+    "aiText": "Ask about a distant world, then check the answer against the source.",
     "openAi": "Open mission AI"
   },
   "passage": {
     "line1": "Not a list of planets.",
     "line2": "A sense of arrival.",
-    "text": "The future of space travel will be measured in more than velocity. It will be orientation, confidence, wonder, and the feeling that an impossible distance has become understandable.",
+    "text": "A point of light becomes a place when you can step into its sky. Move the observer and watch the stars shift.",
     "discovery": "Discovery",
     "clarity": "Clarity",
     "immersion": "Immersion"

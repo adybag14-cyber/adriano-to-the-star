@@ -138,33 +138,38 @@ test.describe('production site overhaul', () => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.i18n?.().ready);
     await page.evaluate(() => window.i18n().setLanguage('es'));
-    await expect(page.locator('[data-i18n="hero.line1"]')).not.toHaveText('THE UNIVERSE IS');
+    await expect(page.locator('[data-i18n="hero.line1"]')).not.toHaveText('The universe is now a');
+    await expect(page.locator('#hero-title b')).toBeHidden();
     await page.evaluate(() => window.i18n().setLanguage('en'));
-    await expect(page.locator('[data-i18n="hero.line1"]')).toHaveText('THE UNIVERSE IS');
-    await expect(page.locator('[data-i18n="hero.line2"]')).toHaveText('NOW A DESTINATION.');
+    await expect(page.locator('[data-i18n="hero.line1"]')).toHaveText('The universe is now a');
+    await expect(page.locator('[data-i18n="hero.line2"]')).toHaveText('destination');
+    await expect(page.locator('#hero-title')).toHaveText('The universe is now a destination.');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('.ita-language-toggle')).toHaveAttribute('aria-label', /English \(EN\)/);
     await page.evaluate(() => window.i18n().setLanguage('es'));
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.locator('[data-i18n="hero.line1"]')).not.toHaveText('THE UNIVERSE IS');
+    await expect(page.locator('[data-i18n="hero.line1"]')).not.toHaveText('The universe is now a');
     await expect(page.locator('.ita-language-toggle')).toHaveAttribute('aria-label', /Español \(ES\)/);
     expect(requests.some(url => /\/translations\/en\.json\?v=/.test(url)), 'versioned English translation request').toBeTruthy();
     expect(requests.some(url => /\/translations\/es\.json\?v=/.test(url)), 'versioned Spanish translation request').toBeTruthy();
   });
 
-  test('landing telemetry stays legible and decorative hero art stays out of the accessibility tree', async ({ page }) => {
+  test('illustrations are labelled, legible and kept out of the accessibility tree', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.planet-system')).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('.planet img')).toHaveCount(0);
-    await expect(page.locator('.planet-texture')).toHaveCSS('background-image', /bg-large\.jpg/);
-    await expect(page.locator('.telemetry small').first()).toHaveCSS('color', 'rgb(197, 200, 216)');
-    await expect(page.locator('.telemetry').first()).toHaveCSS('background-color', 'rgba(5, 7, 13, 0.94)');
-    await expect(page.locator('.stage-caption span').last()).toHaveCSS('color', 'rgb(197, 200, 216)');
+    await expect(page.locator('.planet-system img')).toHaveAttribute('alt', '');
+    await expect(page.locator('.planet-texture')).toHaveAttribute('src', /stellar\/rings\.webp/);
+    await expect.poll(() => page.locator('.planet-texture').evaluate(node => node.naturalWidth)).toBeGreaterThan(1024);
+    await expect(page.locator('.stage-caption')).toHaveAttribute('aria-live', 'polite');
+    await expect(page.locator('.stage-caption span')).toHaveText('Artist’s concept');
+    await expect(page.locator('.stage-caption span')).toHaveCSS('color', 'rgb(239, 236, 230)');
+    await expect(page.locator('.stage-caption')).toBeVisible();
+    await expect(page.getByText(/94\.8%|1,402 LY|HABITABILITY.*0\.72/)).toHaveCount(0);
     await expect(page.locator('.desktop-nav [data-atlas-trigger]')).toHaveAttribute('aria-label', /^Menu: open systems atlas$/i);
     await expect(page.locator('.scroll-cue')).toHaveAttribute('aria-label', /Scroll to traverse/i);
   });
 
-  test('landing CTAs retain contrast and the passenger scene is code-native deep space', async ({ page }) => {
+  test('landing CTAs retain contrast and the passenger scene uses local deep-space artwork', async ({ page }) => {
     const sandyImageRequests = [];
     page.on('request', request => {
       if (/\/images\/image_2\.jpg(?:\?|$)/i.test(request.url())) sandyImageRequests.push(request.url());
@@ -175,13 +180,14 @@ test.describe('production site overhaul', () => {
     const primaryButtons = page.locator('a.button.button-primary');
     await expect(primaryButtons).toHaveCount(2);
     for (const button of await primaryButtons.all()) {
-      await expect(button).toHaveCSS('color', 'rgb(234, 252, 255)');
+      await expect(button).toHaveCSS('color', 'rgb(17, 10, 8)');
       const background = await button.evaluate(node => getComputedStyle(node).backgroundImage);
-      expect(background).toContain('rgb(18, 49, 60)');
-      expect(background).toContain('rgb(37, 38, 77)');
+      expect(background).toContain('rgb(255, 128, 82)');
+      expect(background).toContain('rgb(255, 117, 73)');
       expect(background).not.toContain('rgb(255, 255, 255)');
       await button.hover();
-      await expect(button).toHaveCSS('color', 'rgb(234, 252, 255)');
+      await expect(button).toHaveCSS('color', 'rgb(17, 10, 8)');
+      await expect(button).toHaveCSS('background-color', 'rgb(255, 158, 118)');
     }
 
     const palette = await page.evaluate(() => {

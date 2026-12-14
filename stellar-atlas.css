@@ -1,0 +1,501 @@
+/* Stellar Atlas · shared type, contrast, focus and colour. Each instrument
+   owns its data graphics: these tokens do not recolour SVG series or canvases. */
+@font-face {
+  font-family: "Atlas Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/outfit-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atlas Editorial";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2");
+}
+:root {
+  --atlas-sans: "Atlas Sans", "Segoe UI", sans-serif;
+  --atlas-italic: "Atlas Editorial", Georgia, serif;
+  --atlas-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --atlas-ink: #f8f4ec;
+  --atlas-mist: #c7ced9;
+  --atlas-dawn: #ff7d50;
+  --atlas-soft: #ffac8f;
+  --atlas-ice: #adcef7;
+  --atlas-deep: #060913;
+  --atlas-panel: #101622;
+  --atlas-hairline: rgb(220 230 255 / 26%);
+  --atlas-gutter: clamp(20px, 4.45vw, 104px);
+  --atlas-width: min(1550px, 100% - var(--atlas-gutter) * 2);
+}
+:root[data-theme="dark"] {
+  --atlas-ink: #fff;
+  --atlas-mist: #d4d6da;
+  --atlas-soft: #ffb59c;
+  --atlas-ice: #c7dcff;
+  --atlas-panel: #101010;
+  --atlas-deep: #000;
+  --atlas-hairline: rgb(255 255 255 / 34%);
+}
+body[data-stellar-page] {
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body[data-stellar-page] ::selection {
+  color: #070910;
+  background: #ffb699;
+}
+body[data-stellar-page] :focus-visible {
+  outline: 2px solid #fff0d8 !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 5px #000b;
+}
+body[data-stellar-page] :where(h1,h2,h3,summary,section,[id],:focus) {
+  scroll-margin-block-start: calc(var(--site-header-height, 0px) + 24px);
+}
+body[data-stellar-page] :where(a,button,summary,label,select,input) {
+  -webkit-tap-highlight-color: rgb(255 150 101 / 22%);
+}
+body[data-stellar-page] .ita-skip-link {
+  background: var(--atlas-deep);
+  border-radius: 4px;
+  border-color: var(--atlas-dawn);
+  font: 550 1rem var(--atlas-sans);
+}
+body[data-stellar-page] :where(input[type="checkbox"],input[type="radio"],input[type="range"]) {
+  accent-color: var(--atlas-dawn);
+}
+body[data-site-header="home"] .ita-breadcrumb:not(.ita-breadcrumb--floating) {
+  position: relative;
+  inset: auto;
+  width: var(--atlas-width) !important;
+  max-width: none;
+  margin: 0 auto !important;
+  padding: 21px 0 0;
+  font: 450 .88rem/1.45 var(--atlas-sans);
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--atlas-mist);
+}
+body[data-stellar-page] .ita-breadcrumb ol { flex-wrap: wrap; align-items: center; }
+body[data-stellar-page] .ita-breadcrumb ol li { white-space: normal; min-width: 0; }
+body[data-stellar-page] .ita-breadcrumb ol li a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  color: var(--atlas-soft) !important;
+  text-decoration: underline;
+  text-underline-offset: .32em;
+  text-decoration-color: transparent;
+}
+body[data-stellar-page] .ita-breadcrumb ol li a:hover { text-decoration-color: currentColor; }
+body[data-site-header="home"] .ita-breadcrumb [aria-current="page"] {
+  color: var(--atlas-mist);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+body[data-stellar-page] .ita-policy-links a { color: var(--atlas-mist); }
+body[data-stellar-page] .ita-policy-links a:hover { color: var(--atlas-ink); }
+
+/* Systems Atlas: one keyboard-searchable directory across the experience. */
+body[data-stellar-page] #ita-atlas-overlay {
+  background: #050812;
+  /* A visibility transition can leave the field inert for its first frame. */
+  transition-property: opacity;
+  color: var(--atlas-ink);
+  backdrop-filter: none;
+  font-family: var(--atlas-sans);
+  scroll-padding-top: 148px;
+}
+#ita-atlas-overlay::before {
+  background: radial-gradient(ellipse 90% 72% at 90% 0%, #2f477038, transparent);
+  opacity: 1;
+}
+#ita-atlas-overlay .ita-atlas-shell { width: var(--atlas-width); }
+#ita-atlas-overlay .ita-atlas-topbar { background: linear-gradient(#060912 0 82%,transparent); }
+#ita-atlas-overlay .ita-atlas-brand strong {
+  color: var(--atlas-ink);
+  font: 470 clamp(1.9rem,3vw,3.9rem)/1.06 var(--atlas-sans);
+  letter-spacing: -.04em;
+  text-transform: none;
+}
+#ita-atlas-overlay .ita-atlas-kicker,
+#ita-atlas-overlay .ita-atlas-sector-index { font: .84rem/1.35 var(--atlas-mono); color: var(--atlas-soft); }
+#ita-atlas-overlay .ita-atlas-search {
+  border: 1px solid #f1ece57a;
+  border-radius: 5px;
+  background: #111725;
+  color: var(--atlas-ink);
+  font: 380 1.03rem/1.3 var(--atlas-sans);
+  padding-inline: 18px 48px;
+}
+#ita-atlas-overlay .ita-atlas-search::placeholder { color: var(--atlas-mist); }
+#ita-atlas-overlay .ita-atlas-search-icon {
+  inset: 50% 15px auto auto;
+  transform: translateY(-50%);
+  width: 19px;
+  height: 19px;
+  color: var(--atlas-ink);
+  pointer-events: none;
+}
+#ita-atlas-overlay .ita-atlas-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 50%;
+  background: #090e17;
+  font: 320 1.85rem/1 var(--atlas-sans);
+  color: var(--atlas-ink);
+}
+#ita-atlas-overlay .ita-atlas-status {
+  font: .85rem/1.46 var(--atlas-mono);
+  color: var(--atlas-mist);
+  text-transform: none;
+  letter-spacing: .025em;
+}
+#ita-atlas-overlay .ita-atlas-status-dot { background: var(--atlas-dawn); box-shadow: none; }
+#ita-atlas-overlay .ita-atlas-grid { gap: 34px clamp(22px,3vw,56px); }
+#ita-atlas-overlay .ita-atlas-sector {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--atlas-hairline);
+  box-shadow: none;
+  background: none;
+  padding: 15px 0 0;
+  backdrop-filter: none;
+}
+#ita-atlas-overlay .ita-atlas-sector-head { gap: 16px; padding: 0 0 12px; }
+#ita-atlas-overlay .ita-atlas-sector h2 {
+  font: 490 clamp(1.31rem,1.65vw,2.15rem)/1.08 var(--atlas-sans);
+  letter-spacing: -.026em;
+  color: var(--atlas-ink);
+  text-shadow: none !important;
+  text-transform: none;
+}
+#ita-atlas-overlay .ita-atlas-links { gap: 2px; }
+#ita-atlas-overlay .ita-atlas-link {
+  scroll-margin-block: 134px 28px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: .65em .5em;
+  color: var(--atlas-mist) !important;
+  border-radius: 3px;
+  font: 360 clamp(1.025rem,1.1vw,1.22rem)/1.2 var(--atlas-sans);
+  letter-spacing: 0;
+}
+#ita-atlas-overlay .ita-atlas-link::after { content: "↗"; color: var(--atlas-soft); font-size: 1.2em; }
+#ita-atlas-overlay .ita-atlas-link:is(:hover,:focus-visible,[aria-current="page"]) {
+  color: var(--atlas-ink) !important;
+  background: #ff8f611a;
+  border-color: #ff8f6177;
+}
+#ita-atlas-overlay .ita-atlas-link[aria-current="page"]::before { background: var(--atlas-dawn); }
+#ita-atlas-overlay .ita-atlas-empty {
+  color: var(--atlas-mist);
+  font: italic 500 clamp(1.8rem,3.8vw,4rem)/1.2 var(--atlas-italic);
+}
+@media (max-width: 680px) {
+  #ita-atlas-overlay .ita-atlas-link { scroll-margin-block-start: 186px; }
+  #ita-atlas-overlay .ita-atlas-empty { font-size: 1.45rem; }
+  #ita-atlas-overlay .ita-atlas-shell { padding-top: 0; }
+  #ita-atlas-overlay .ita-atlas-grid { grid-template-columns: 1fr; }
+  #ita-atlas-overlay .ita-atlas-topbar { gap: 15px; }
+  #ita-atlas-overlay .ita-atlas-status { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  #ita-atlas-overlay .ita-atlas-search { width: 100%; min-width: 0; box-sizing: border-box; }
+}
+html[data-motion-paused="true"] body[data-stellar-page] :where(.site-header,.hero,.route-card,.mission-console) *,
+html[data-motion-paused="true"] body[data-stellar-page] .ita-player-signal i {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-stellar-page] :where(.site-header,.hero,.route-card,.mission-console) *,
+  body[data-stellar-page] .ita-player-signal i { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  body[data-stellar-page] :focus-visible { outline-color: Highlight !important; }
+  body[data-stellar-page] :where(a, button, summary, input, select) { forced-color-adjust: auto; }
+}
+@media (max-width: 600px) {
+  body[data-site-header="home"] .ita-breadcrumb:not(.ita-breadcrumb--floating) { font-size: .8rem; padding-top: 13px; }
+}
+
+/* The *same* controls and input paths the full-screen instruments use.
+   Their dialog/dropdown panels are anchored below the navigation, not on it. */
+.stellar-instruments [data-berth] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+body[data-stellar-page] .stellar-instruments [data-berth="theme"] #theme-toggle-container {
+  position: static !important;
+  inset: auto !important;
+  display: grid !important;
+  place-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+body[data-stellar-page] .stellar-instruments #theme-toggle-container #theme-toggle-btn,
+body[data-stellar-page] .stellar-instruments [data-berth="motion"] #observatory-motion,
+body[data-stellar-page] .stellar-instruments #cosmic-music-player:has(.is-minimized) #minimize-player {
+  position: relative !important;
+  inset: auto !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--atlas-ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-content: center;
+  transform: none !important;
+}
+body[data-stellar-page] .stellar-instruments #theme-toggle-container #theme-toggle-btn:hover,
+body[data-stellar-page] .stellar-instruments [data-berth="motion"] #observatory-motion:hover,
+body[data-stellar-page] .stellar-instruments #cosmic-music-player:has(.is-minimized) #minimize-player:hover,
+body[data-site-header="home"] .site-header .ita-language-toggle:hover {
+  background: #ffffff19 !important;
+}
+body[data-stellar-page] .stellar-instruments #observatory-motion {
+  overflow: hidden;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  letter-spacing: 0 !important;
+}
+.stellar-instruments #observatory-motion::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: linear-gradient(to right,currentColor 0 23%,transparent 23% 77%,currentColor 77%);
+}
+.stellar-instruments #observatory-motion[aria-pressed="true"]::before {
+  width: 13px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(8% 0,100% 50%,8% 100%);
+}
+.stellar-instruments #observatory-motion:disabled::before {
+  width: 17px;
+  height: 2px;
+  clip-path: none;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.stellar-instruments #observatory-motion:disabled::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.stellar-instruments #theme-toggle-btn .theme-toggle-glyph { color: var(--atlas-ink); }
+body[data-stellar-page] :is(.nav-actions,.tracker-nav-shell) .ita-language-slot .ita-language-toggle {
+  width: 52px !important;
+  min-width: 52px !important;
+  max-width: 52px !important;
+  padding: 0 4px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px !important;
+}
+body[data-stellar-page] :is(.nav-actions,.tracker-nav-shell) .ita-language-slot .ita-language-toggle > svg { display: none; }
+@media (max-width: 520px) {
+  body[data-stellar-page] :is(.nav-actions,.tracker-nav-shell) .ita-language-slot .ita-language-toggle {
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    padding: 0 2px !important;
+  }
+}
+.stellar-instruments #theme-selector-menu {
+  position: fixed !important;
+  inset: calc(var(--site-header-height) - 1px) var(--nav-edge) auto auto !important;
+  margin: 0 !important;
+  background: var(--atlas-deep);
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 6px;
+  max-height: calc(100dvh - var(--site-header-height) - 14px);
+  max-width: calc(100vw - 28px);
+  overflow-y: auto;
+}
+.stellar-instruments #cosmic-music-player {
+  inset: var(--site-header-height) var(--nav-edge) auto auto !important;
+  max-height: calc(100dvh - var(--site-header-height) - 12px);
+  overflow: auto;
+  max-width: calc(100vw - 2 * var(--nav-edge));
+  z-index: 9980;
+  background: var(--atlas-deep) !important;
+  border: 1px solid var(--atlas-hairline) !important;
+  border-radius: 6px !important;
+  padding: 18px;
+}
+.stellar-instruments #cosmic-music-player::before { background: var(--atlas-dawn); }
+.stellar-instruments #cosmic-music-player:has(.is-minimized) {
+  position: static !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  border: none !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+}
+.stellar-instruments #cosmic-music-player:has(.is-minimized)::before,
+.stellar-instruments #cosmic-music-player:has(.is-minimized) .ita-player-brand,
+.stellar-instruments #cosmic-music-player:has(.is-minimized) #minimize-player::after { display: none !important; }
+.stellar-instruments #cosmic-music-player:has(.is-minimized) #minimize-player::before {
+  content: "";
+  position: static;
+  transform: none;
+  display: block;
+  opacity: 1;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  border-radius: 0;
+  clip-path: polygon(0 35%,10% 35%,10% 65%,0 65%,0 35%,23% 35%,23% 15%,33% 15%,33% 85%,23% 85%,23% 35%,45% 35%,45% 0,55% 0,55% 100%,45% 100%,45% 35%,67% 35%,67% 22%,77% 22%,77% 78%,67% 78%,67% 35%,90% 35%,90% 36%,100% 36%,100% 64%,90% 64%,90% 35%,0 35%);
+}
+body.music-playing .stellar-instruments #cosmic-music-player #minimize-player::before {
+  background: var(--atlas-dawn) !important;
+}
+
+/* Compact instruments keep one slim, in-flow rail instead of floating
+   several launchers over a map, a chart or a form. The education viewer
+   and Pioneer own their overlays and never receive this rail. */
+body[data-stellar-page]:has([data-instrument-rail]) {
+  --nav-edge: max(15px,3.2vw);
+  --site-header-height: 68px;
+}
+body[data-stellar-page] .stellar-rail[data-instrument-rail] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  inset: auto;
+  z-index: 9900;
+  margin: 0;
+  padding: 0 var(--nav-edge);
+  gap: clamp(16px, 2.5vw, 42px);
+  width: 100%;
+  height: var(--site-header-height);
+  background: #040710e6;
+  color: var(--atlas-ink);
+  border: none;
+  border-bottom: 1px solid var(--atlas-hairline);
+  font-family: var(--atlas-sans);
+}
+body[data-stellar-page] .stellar-rail .nav-actions,
+body[data-stellar-page] .stellar-rail .stellar-instruments,
+body[data-stellar-page] .stellar-rail .ita-language-slot {
+  position: static;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+}
+body[data-stellar-page] .stellar-rail .nav-actions { margin-left: auto; }
+body[data-stellar-page] .stellar-rail .ita-language-switcher {
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+}
+body[data-stellar-page] .stellar-rail .ita-language-menu {
+  position: fixed !important;
+  inset: var(--site-header-height) var(--nav-edge) auto auto !important;
+  max-height: calc(100dvh - var(--site-header-height) - 18px);
+  overflow-y: auto;
+  text-align: left;
+  max-width: calc(100vw - 24px);
+}
+body[data-stellar-page] .stellar-rail .rail-home {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 5vw, 80px);
+  height: 48px;
+  color: var(--atlas-ink) !important;
+}
+body[data-stellar-page] .stellar-rail .rail-home:hover { color: var(--atlas-soft) !important; }
+body[data-stellar-page] .stellar-rail .stellar-mark { display: block; width: 100%; height: auto; }
+body[data-stellar-page] .stellar-rail :is(.rail-atlas, .ita-language-toggle) {
+  min-height: 44px;
+  width: auto;
+  appearance: none;
+  padding: 0;
+  color: var(--atlas-ink) !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 4px;
+  box-shadow: none !important;
+  font: 450 1rem/1.15 var(--atlas-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+body[data-stellar-page] .stellar-rail :is(.rail-atlas, .ita-language-toggle):hover {
+  color: var(--atlas-soft) !important;
+}
+body[data-stellar-page] .stellar-rail .ita-language-code { font: 440 .94rem/1.15 var(--atlas-sans); }
+body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb {
+  display: block;
+  position: relative !important;
+  inset: auto !important;
+  width: var(--atlas-width);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 9px 0 0;
+  margin: 0 auto;
+  color: var(--atlas-mist);
+  font: 400 .86rem/1.35 var(--atlas-sans);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb ol li { align-items: center; }
+body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb [aria-current="page"] {
+  color: var(--atlas-mist);
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media(max-width: 570px) {
+  body[data-stellar-page]:has([data-instrument-rail]) { --nav-edge: 10px; --site-header-height: 62px; }
+  body[data-stellar-page] .stellar-rail[data-instrument-rail] { gap: 8px; }
+  body[data-stellar-page] .stellar-rail .rail-atlas { font-size: .94rem; }
+}
+@media(max-width: 350px) {
+  body[data-stellar-page] .stellar-rail .rail-home { width: 40px; min-width: 40px; }
+  body[data-stellar-page] .stellar-rail[data-instrument-rail] { gap: 4px; }
+}
+@media (scripting: none), print {
+  body[data-stellar-page] .stellar-rail :is(.rail-atlas,.nav-actions) { display: none; }
+}

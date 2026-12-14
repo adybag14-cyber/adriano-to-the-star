@@ -188,7 +188,7 @@
         initialToggle.setAttribute('aria-expanded', String(!this.isMinimized));
         initialToggle.setAttribute('aria-label', this.isMinimized ? 'Expand Cosmic Playlist' : 'Collapse Cosmic Playlist');
       }
-      document.body.appendChild(player);
+      (document.querySelector('[data-berth="audio"]') || document.body).appendChild(player);
     }
 
     bindControls() {
