@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 580" fill="none">
+<title>Illustrative orbital aperture</title>
+<defs>
+ <radialGradient id="halo" cx=".61" cy=".51" r=".53"><stop stop-color="#ff9c7d" stop-opacity=".32"/><stop offset=".32" stop-color="#6a82bd" stop-opacity=".12"/><stop offset="1" stop-color="#15192e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ring" x1="48" y1="212" x2="664" y2="344" gradientUnits="userSpaceOnUse"><stop stop-color="#809bdf" stop-opacity="0"/><stop offset=".34" stop-color="#82acd3" stop-opacity=".64"/><stop offset=".66" stop-color="#ffe2b0"/><stop offset=".83" stop-color="#ff8d75"/><stop offset="1" stop-color="#8b8fd8" stop-opacity="0"/></linearGradient>
+ <linearGradient id="edge" x1="309" y1="183" x2="561" y2="387" gradientUnits="userSpaceOnUse"><stop stop-color="#83a2ce" stop-opacity=".82"/><stop offset=".50" stop-color="#e6dae0" stop-opacity=".20"/><stop offset=".83" stop-color="#ff977b" stop-opacity=".86"/><stop offset="1" stop-color="#684d87" stop-opacity=".06"/></linearGradient>
+</defs>
+<path d="M65 65h650v445H65z" fill="url(#halo)"/>
+<g stroke="#92abd4" stroke-opacity=".25" transform="rotate(-23 437 309)">
+ <ellipse cx="437" cy="309" rx="292" ry="140" stroke-dasharray="1 8"/>
+ <ellipse cx="437" cy="309" rx="276" ry="123"/>
+ <ellipse cx="437" cy="309" rx="264" ry="114" stroke-dasharray="20 9 2 9"/>
+ <path d="M144 309h40m508 0h38M437 162v25m0 245v24M192 242l22 7m439 126 22 9M193 378l20-8m439-128 22-11"/>
+</g>
+<path d="M142 390c90 17 207-13 329-67 122-53 202-114 219-165M124 378c88 9 221-29 339-80 118-52 198-113 223-170" stroke="url(#ring)" stroke-opacity=".58"/>
+<circle cx="437" cy="309" r="129" fill="#090b17" stroke="url(#edge)" stroke-width="2"/>
+<path d="M343 221a129 129 0 0 1 182-6m29 150a129 129 0 0 1-166 64" stroke="#fcaa8a" stroke-linecap="round" stroke-opacity=".71"/>
+<path d="M150 420c103 9 218-22 327-68 121-51 197-104 224-151m-511 214c95 1 213-34 298-73 85-38 161-87 201-132" stroke="url(#ring)" stroke-width="1.7" stroke-opacity=".80"/>
+<path d="M183 433c152-11 410-139 509-223" stroke="url(#ring)" stroke-dasharray="1 7" stroke-opacity=".66"/>
+<g stroke="#c2d0e5" stroke-opacity=".66"><path d="M295 97v14m-7-7h14m339 246v12m-6-6h12m-439-125v10m-5-5h10m380 220v14m-7-7h14m13-354v10m-5-5h10"/><circle cx="571" cy="178" r="3"/><circle cx="326" cy="435" r="3"/></g>
+</svg>

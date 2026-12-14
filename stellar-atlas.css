@@ -115,6 +115,30 @@ body[data-stellar-page] #ita-atlas-overlay {
   background: radial-gradient(ellipse 90% 72% at 90% 0%, #2f477038, transparent);
   opacity: 1;
 }
+
+/* A shared illustrative aperture, not a catalogue image. Only requested while
+   the Atlas is open; the plain gradient remains the old-browser/data-saver fallback. */
+@media (forced-colors: none) {
+  body[data-stellar-page] #ita-atlas-overlay.is-open::before {
+    background:
+      linear-gradient(90deg,#050812 0%,#050812f2 30%,#0508128c 62%,#0508124d 100%),
+      url("images/stellar/spectral-aperture-v1.svg") calc(100% + 9vw) -9vh / min(970px,86vw) auto no-repeat,
+      radial-gradient(ellipse 90% 72% at 90% 0%,#2f477038,transparent);
+    mask-image: none;
+  }
+}
+@media (forced-colors: none) and (max-width: 680px) {
+  body[data-stellar-page] #ita-atlas-overlay.is-open::before {
+    background-position: center,calc(100% + 27vw) -7vh,center;
+    background-size: cover,124vw auto,cover;
+  }
+}
+@media (forced-colors: active), (prefers-reduced-data: reduce), print {
+  body[data-stellar-page] #ita-atlas-overlay.is-open::before {
+    background: radial-gradient(ellipse 90% 72% at 90% 0%,#2f477038,transparent);
+    mask-image: radial-gradient(circle at 50% 35%,black,transparent 82%);
+  }
+}
 #ita-atlas-overlay .ita-atlas-shell { width: var(--atlas-width); }
 #ita-atlas-overlay .ita-atlas-topbar { background: linear-gradient(#060912 0 82%,transparent); }
 #ita-atlas-overlay .ita-atlas-brand strong {

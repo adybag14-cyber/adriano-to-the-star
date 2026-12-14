@@ -118,6 +118,24 @@ for (const asset of assets) {
   assert.ok(size > 1024 && size < 500_000, 'Unexpected plate/font size: ' + asset + ' (' + size + ')');
   bytes += size;
 }
-assert.equal(assets.size, 7, 'Five illustrations and two locally licensed typefaces');
+const aperture = 'images/stellar/spectral-aperture-v1.svg';
+const eligibleAssets = [
+  'fonts/cormorant-garamond-latin-500-italic.woff2',
+  'fonts/outfit-latin-wght-normal.woff2',
+  'images/stellar/andromeda.webp',
+  'images/stellar/corona.webp',
+  'images/stellar/landfall.webp',
+  'images/stellar/pulsar.webp',
+  'images/stellar/rings.webp',
+  aperture,
+].sort();
+assert.deepEqual([...assets].sort(), eligibleAssets, 'Keep the original seven local assets and exactly one Atlas engraving');
+assert.ok((await stat(path.join(root, aperture))).size <= 2_500, 'The Atlas engraving must remain below 2.5 kB');
+const engraving = await readFile(path.join(root, aperture), 'utf8');
+assert.match(engraving, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, 'Expected static local SVG');
+assert.doesNotMatch(engraving, /<(?:script|animate\w*|filter|foreignObject)\b|\b(?:src|href)\s*=|url\((?!#[a-z][\w-]*\))/i, 'Atlas engraving has no runtime or external resources');
+const atlasArtSheet = await readFile(path.join(root, 'stellar-atlas.css'), 'utf8');
+assert.equal((atlasArtSheet.match(/spectral-aperture-v1\.svg/g) || []).length, 1, 'One local art reference');
+assert.match(atlasArtSheet, /#ita-atlas-overlay\.is-open::before\s*\{[^}]*url\("images\/stellar\/spectral-aperture-v1\.svg"\)/, 'Request Atlas art only from the open Atlas plate');
 assert.ok(bytes < 1_500_000,'Keep the complete art and type library under 1.5 MB');
 console.log(JSON.stringify({ html:files.length, ...counts, assets:assets.size, bytes },null,2));
