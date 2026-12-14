@@ -1108,3 +1108,134 @@ body[data-stellar-page] :is(.commons-disclosure,.forum-post a,#logged-out-view a
     gap:1rem !important;
   }
 }
+
+/* Field relays: an end-of-page wayfinding plate on ordinary shared pages.
+   Keep every original footer and legal link below it. No JS or background art
+   request is needed, and charts/full-screen tools are not touched. */
+.stellar-field-relay,
+.stellar-field-relay * { box-sizing: border-box; }
+.stellar-field-relay {
+  --relay-accent: #ffb49d;
+  --relay-ink: #f2ede8;
+  --relay-muted: #adb9c8;
+  --relay-edge: #333e50;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: min(100% - clamp(1.75rem, 9vw, 8rem), 86rem);
+  margin: clamp(2.5rem, 6vw, 6rem) auto clamp(1.75rem, 4vw, 3.5rem);
+  padding: clamp(1rem, 3vw, 2.4rem);
+  color: var(--relay-ink);
+  border: 1px solid var(--relay-edge);
+  border-radius: .3rem;
+  background: radial-gradient(ellipse at 82% 0%, #1b2941 0, transparent 62%), #0b1019;
+  text-align: left;
+}
+.stellar-field-relay[data-relay-family="atlas"] { --relay-accent: #9ee6e9; }
+.stellar-field-relay[data-relay-family="field"] { --relay-accent: #d7ccff; }
+.stellar-field-relay .relay-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, .47fr);
+  align-items: center;
+  gap: clamp(.5rem, 3vw, 2em);
+  padding-block: .25rem clamp(.8rem, 2vw, 1.3rem);
+}
+.stellar-field-relay .relay-kicker,
+.stellar-field-relay .relay-order {
+  margin: 0;
+  color: var(--relay-accent);
+  font: 600 .7rem/1.3 ui-monospace, monospace;
+  letter-spacing: .12em;
+}
+.stellar-field-relay .relay-header h2 {
+  width: auto;
+  margin: .35em 0 0;
+  color: var(--relay-ink);
+  font-size: clamp(1.5rem, 3.5vw, 3.15rem);
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.stellar-field-relay h2 i { color: var(--relay-accent); font-style: normal; }
+.stellar-field-relay .relay-engraving {
+  display: block;
+  width: 100%;
+  max-width: 23rem;
+  height: auto;
+  justify-self: end;
+  color: var(--relay-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.stellar-field-relay .relay-grid { opacity: .15; }
+.stellar-field-relay .relay-orbits { opacity: .36; }
+.stellar-field-relay .relay-signal { opacity: .72; stroke-dasharray: 3 5; }
+.stellar-field-relay .relay-node { opacity: .92; }
+.stellar-field-relay .relay-node-ring { fill: #152035; }
+.stellar-field-relay ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--relay-edge);
+}
+.stellar-field-relay li {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  list-style: none;
+}
+.stellar-field-relay li + li { border-inline-start: 1px solid var(--relay-edge); }
+.stellar-field-relay a {
+  display: grid;
+  width: 100%;
+  min-height: 4.25rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(.45rem, 1vw, .8rem);
+  align-items: start;
+  padding: .92rem clamp(.5rem, 1.8vw, 1.25rem);
+  color: var(--relay-ink);
+  background: transparent;
+  text-decoration: none;
+  border-radius: 0;
+}
+.stellar-field-relay a:focus-visible {
+  outline: 2px solid var(--relay-accent);
+  outline-offset: -3px;
+}
+.stellar-field-relay a:hover,
+.stellar-field-relay a:focus-visible { background: #171f30; }
+.stellar-field-relay a:hover b,
+.stellar-field-relay a:focus-visible b { color: var(--relay-accent); }
+.stellar-field-relay .relay-order { padding-top: .4em; }
+.stellar-field-relay .relay-target b,
+.stellar-field-relay .relay-target small { display: block; }
+.stellar-field-relay .relay-target b { font-size: .95rem; line-height: 1.35; }
+.stellar-field-relay .relay-target small {
+  margin-top: .32em;
+  color: var(--relay-muted);
+  font-size: .8rem;
+  line-height: 1.48;
+}
+.stellar-field-relay .relay-arrow {
+  font-size: .98rem;
+  line-height: 1.2;
+  color: var(--relay-accent);
+}
+@media (max-width: 730px) {
+  .stellar-field-relay ul { grid-template-columns: minmax(0, 1fr); }
+  .stellar-field-relay li + li { border-inline-start: 0; border-block-start: 1px solid var(--relay-edge); }
+  .stellar-field-relay a { padding-block: .7rem; min-height: 3.6rem; }
+  .stellar-field-relay .relay-header { grid-template-columns: minmax(0, 1fr) minmax(5rem, .4fr); }
+}
+@media (max-width: 350px) {
+  .stellar-field-relay .relay-header { grid-template-columns: minmax(0, 1fr); }
+  .stellar-field-relay .relay-engraving { display: none; }
+}
+@media (forced-colors: active) {
+  .stellar-field-relay, .stellar-field-relay li + li, .stellar-field-relay ul { border-color: CanvasText; }
+  .stellar-field-relay a { color: LinkText; }
+  .stellar-field-relay a:focus-visible { outline-color: Highlight; }
+}

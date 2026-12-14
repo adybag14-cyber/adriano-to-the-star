@@ -6,6 +6,7 @@ import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './sha
 import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
 import { engrave } from './stellar-plates.mjs';
 import { appendCommonsDeck } from './stellar-commons.mjs';
+import { insertFieldRelay } from './stellar-field-relay.mjs';
 
 const publicRoot = path.resolve(process.argv[2] || 'public');
 // Theme after the instrument-specific sheets; leave hand-offs and generated
@@ -28,6 +29,7 @@ function stellarTheme(html, route, lab = false) {
   if (!lab && STELLAR_WORKSPACES.has(id)) layers.push('stellar-workspace');
   const includes = layers.map(layer => `<link rel="stylesheet" href="${prefix}${layer}.css">`);
   if (family === 'instrument') html = engrave(html, id);
+  html = insertFieldRelay(html, route, family);
   if (lab && ['procedural-planets','fluid-nebula','galaxy-sim','nebula-sim'].includes(id)) {
     html = html.replace(/\s*<script\b[^>]*src=["'](?:\.\.\/)*stellar-labs\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi, '');
     includes.push(`<script src="${prefix}stellar-labs.js" defer></script>`);

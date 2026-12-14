@@ -20,7 +20,7 @@ for (const {path: file, reason} of FLIGHT_EXEMPT_PAGES) {
   expected.set(file,kind);
 }
 assert.deepEqual(files, [...expected.keys()].sort(), 'Unexpected or missing HTML route');
-const counts = { page: 0, lab: 0, plot: 0, redirect: 0, header: 0 };
+const counts = { page: 0, lab: 0, plot: 0, redirect: 0, header: 0, relay: 0 };
 for (const file of files) {
   const kind = expected.get(file);
   counts[kind]++;
@@ -50,6 +50,24 @@ for (const file of files) {
   assert.equal((html.match(/data-instrument-rail/g) || []).length, Number(rail), file + ': tool rail');
   if (header) counts.header++;
   assert.equal((html.match(/data-shared-site-header=/g) || []).length, Number(header), file + ': header count');
+  const relays = [...html.matchAll(/<aside\b[^>]*\bdata-stellar-field-relay\b[^>]*>[\s\S]*?<\/aside>/g)];
+  assert.equal(relays.length, Number(header && !isHome), file + ': field relays belong on ordinary shared pages');
+  if (relays.length) {
+    const relay = relays[0][0];
+    counts.relay++;
+    assert.ok(relays[0].index > html.lastIndexOf('</main>') &&
+      html.slice(relays[0].index + relay.length).includes('<footer '), file + ': scope and original footer');
+    assert.ok(Buffer.byteLength(relay) < 3500, file + ': keep this shelf lightweight');
+    assert.doesNotMatch(relay, /<(?:script|form|input|button)\b|\b(?:src|action|on\w+)="/i, file + ': static only');
+    const neighbours = [...relay.matchAll(/href="([^"]+)"/g)].map(match => {
+      assert.match(match[1], /^(?:\.\.\/)*[a-z-]+\.html$/, file + ': local route only');
+      return path.posix.normalize(path.posix.join(path.posix.dirname(file), match[1]));
+    });
+    assert.equal(new Set(neighbours).size, 3, file + ': three distinct next routes');
+    for (const neighbour of neighbours) {
+      assert.ok(neighbour !== file && expected.get(neighbour) === 'page', file + ': non-self destination ' + neighbour);
+    }
+  }
   for (const control of ['audio','theme','motion']) {
     const hasToolControls = header || rail || file === 'tracker.html' || file === 'education.html';
     assert.equal((html.split('data-berth="' + control + '"').length - 1), Number(hasToolControls), file + ': ' + control);

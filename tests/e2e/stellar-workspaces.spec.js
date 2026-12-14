@@ -250,3 +250,51 @@ test('Followers links to the real local profile instead of an absent modal',asyn
   await expect(page.locator('#login-modal')).toBeVisible();
   await expect(page.locator('#login-form #login-password')).toHaveValue('');
 });
+
+// End-of-page navigation is readable and works without any client script.
+// The ordinary footer (including policy links) remains independently present.
+test('the field relay leads to adjacent tools and does not enter immersive pages', async({browser},proof)=>{
+  const context=await browser.newContext({javaScriptEnabled:false,reducedMotion:'reduce',viewport:{width:1440,height:900}});
+  try {
+    const page=await context.newPage();
+    await context.route('**/*',route=>{
+      const request=route.request(), endpoint=new URL(request.url());
+      return endpoint.origin===base.origin && ['GET','HEAD'].includes(request.method()) ?
+        route.continue():route.abort();
+    });
+    for (const [name,label,links] of [
+      ['database','Evidence to sky',['tracker.html','star-maps.html','education.html']],
+      ['projects','Back to the instruments',['database.html','education.html','star-maps.html']],
+      ['about','Choose your next stop',['database.html','projects.html','star-maps.html']],
+      ['forum','Leave the commons',['database.html','star-maps.html','projects.html']],
+      ['privacy','Choose your next stop',['database.html','projects.html','star-maps.html']],
+    ]){
+      await page.goto('/'+name+'.html',{waitUntil:'domcontentloaded'});
+      const relay=page.getByRole('complementary',{name:label});
+      const nav=relay.getByRole('navigation',{name:'Related exploration routes'});
+      const targets=nav.getByRole('link');
+      await expect(relay).toHaveCount(1);
+      await expect(targets).toHaveCount(3);
+      expect(await targets.evaluateAll(items=>items.map(item=>item.getAttribute('href')))).toEqual(links);
+      await expect(page.locator('footer.site-footer, footer.privacy-footer').last()).toBeAttached();
+      for (const width of [320,390,1440]){
+        await page.setViewportSize({width,height:844});
+        await inBounds(page,'.stellar-field-relay, .stellar-field-relay a, .stellar-field-relay .relay-target');
+        if(width!==320 || name==='privacy') await proof.attach('relay-'+name+'-'+width,{
+          body:await relay.screenshot({type:'jpeg',quality:88,animations:'disabled'}),contentType:'image/jpeg'
+        });
+      }
+      const link=targets.first();
+      await link.focus();
+      await expect(link).toBeFocused();
+      await link.press('Enter');
+      await expect(page).toHaveURL(new URL(links[0],base).href);
+    }
+    for (const route of ['/','/tracker.html','/education.html','/star-maps.html','/experimental/procedural-planets/index.html']){
+      await page.goto(route,{waitUntil:'domcontentloaded'});
+      await expect(page.locator('[data-stellar-field-relay]')).toHaveCount(0);
+    }
+  } finally {
+    await context.close();
+  }
+});
