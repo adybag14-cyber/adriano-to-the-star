@@ -228,3 +228,53 @@ test('catalogue pointer follows the deployed release despite a cached bare-URL 4
   expect(await page.evaluate(()=>window.databaseInstance.allData.length)).toBe(16180);
   await expect(page.locator('#observatory-catalogue-controls')).toContainText('16,180');
 });
+
+test('narrow catalogue sky keeps the full date and bright names within the view', async ({page},proof)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:844});
+  await page.addInitScript(()=>{
+    const clear=CanvasRenderingContext2D.prototype.clearRect, fill=CanvasRenderingContext2D.prototype.fillText;
+    window.skyInk=[];
+    CanvasRenderingContext2D.prototype.clearRect=function(...args){
+      if(this.canvas.id==='education-sky')window.skyInk=[];
+      return clear.apply(this,args);
+    };
+    CanvasRenderingContext2D.prototype.fillText=function(name,x,y,...args){
+      if(this.canvas.id==='education-sky'){
+        const m=this.measureText(name);
+        window.skyInk.push({name,x,y,l:Math.max(0,m.actualBoundingBoxLeft||0),r:Math.max(m.width,m.actualBoundingBoxRight||0),a:Math.max(8,m.actualBoundingBoxAscent||0),d:Math.max(3,m.actualBoundingBoxDescent||0)});
+      }
+      return fill.call(this,name,x,y,...args);
+    };
+  });
+  await page.goto('/education.html?skyDate=2026-09-27',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#education-sky')).toHaveAttribute('data-ready','true');
+  const date=page.locator('#education-sky-status time');
+  await expect(date).toHaveAttribute('datetime','2026-09-27');
+  await expect(date).toHaveText('2026-09-27');
+  await expect(date).toHaveCSS('white-space','nowrap');
+  expect(await date.evaluate(node=>{
+    const range=document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length;
+  })).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>window.skyInk.length)).toBeGreaterThan(0);
+  const allInside=await page.evaluate(()=>window.skyInk.every(({x,y,l,r,a,d})=>x-l>=4.99&&x+r<=innerWidth-4.99&&y-a>=4.99&&y+d<=innerHeight-4.99));
+  expect(allInside).toBe(true);
+  await expect(page.locator('#education-sky-status .education-sky-magnitude')).toHaveCSS('white-space','nowrap');
+  await noOverflow(page);
+  const ink = await page.evaluate(()=>({
+    viewport:[innerWidth,innerHeight],
+    date:document.querySelector('#education-sky-status time').dateTime,
+    canvas:document.getElementById('education-sky').dataset.observer,
+    fullSkyCount:Number(document.getElementById('education-sky').dataset.starCount),
+    viewportCount:Number(document.getElementById('education-sky').dataset.drawnStars),
+    labels:window.skyInk,
+  }));
+  await proof.attach('narrow-education-catalogue-ink',{
+    body:Buffer.from(JSON.stringify(ink,null,2)),contentType:'application/json'
+  });
+  await proof.attach('narrow-education-date-and-names',{
+    body:await page.screenshot({type:'jpeg',quality:88,animations:'disabled'}),contentType:'image/jpeg'
+  });
+});

@@ -7,6 +7,22 @@
   const math = globalThis.ObservatoryAstrometry;
   const node = (tag,text,className) => {const el=document.createElement(tag);if(text!=null)el.textContent=text;if(className)el.className=className;return el;};
   const decode = data => data.rows.map(row => Object.fromEntries(data.columns.map((column,i)=>[column,row[i]])));
+  // Label placement is a separate presentation pass. Star centres and
+  // catalogue selection never depend on whether a name can fit.
+  function fitCatalogueLabel(px,py,r,n,width,height,occupied) {
+    const margin=5;
+    if(px<0 || px>width || py<0 || py>height || !(n.right+n.left>0))return null;
+    const y=py-4, top=y-n.ascent,bottom=y+n.descent;
+    if(top<margin || bottom>height-margin)return null;
+    const gap=r+6;
+    for(const x of [px+gap+n.left,px-gap-n.right]) {
+      const left=x-n.left,right=x+n.right;
+      if(left<margin || right>width-margin)continue;
+      const collides=occupied.some(box=>left<box.right+3&&right>box.left-3&&top<box.bottom+2&&bottom>box.top-2);
+      if(!collides)return {x,y,left,right,top,bottom};
+    }
+    return null;
+  }
   async function read(name,hash,maxBytes=4*1024*1024) {
     if(!/^[a-z0-9-]+\.json(?:\?v=[a-zA-Z0-9_-]+)?$/.test(name))throw new Error('Invalid sky asset path');
     const url=new URL(`data/sky/${name}`,scriptURL);url.search=scriptURL.search;
@@ -25,6 +41,7 @@
       this.viewer=viewer;this.stars=[];this.observers=[];this.result=null;this.target=viewer.currentPlanet || 'Earth';this.raf=null;this.grid=false;this.labels=true;this.frameCount=0;this.projectCount=0;
       this.date=new URLSearchParams(location.search).get('skyDate') || new Date().toISOString().slice(0,10);
       this.magnitudeLimit=6.5;
+      this.labelMetrics=new Map();
       this.canvas=node('canvas');this.canvas.id='education-sky';this.canvas.setAttribute('aria-hidden','true');
       viewer.container.prepend(this.canvas);this.context=this.canvas.getContext('2d',{alpha:true});
       this.status=node('aside',null,'education-sky-status');this.status.id='education-sky-status';this.status.setAttribute('aria-label','Sky observer and evidence');
@@ -120,7 +137,10 @@
         const start=performance.now();this.result=math.projectCatalogue(this.stars,observer,math.julianYear(jd),this.magnitudeLimit,this.catalogue.solarReference);this.projectCount++;
         this.observer=observer;this.computeMs=performance.now()-start;
         this.statusHeading.textContent=`${observer.name.toUpperCase()} / ${observer.status} / CATALOGUE SKY`;
-        this.statusText.textContent=`${this.result.visible.length.toLocaleString()} catalogue stars across the full sky · V ≤ ${this.magnitudeLimit} · ${this.date}`;
+        const magnitude=node('bdi',`V ≤ ${this.magnitudeLimit}`,'education-sky-magnitude');
+        const date=node('time',this.date,'education-sky-date');
+        date.dateTime=this.date;
+        this.statusText.replaceChildren(`${this.result.visible.length.toLocaleString()} catalogue stars across the full sky · `,magnitude,' · ',date);
         this.limitNote.textContent=`Coordinate source: ${observer.source}. ${observer.limitation} Largest visible catalogue displacement from a Sun-centred observer: ${this.result.maxShiftArcsec.toPrecision(3)} arcsec. ${this.result.excludedUnknownDistance} direction-only stars excluded here.`;
         this.canvas.dataset.observer=observer.name;this.canvas.dataset.starCount=String(this.result.visible.length);this.canvas.dataset.computeMs=this.computeMs.toFixed(2);this.canvas.dataset.projections=String(this.projectCount);
         this.canvas.dataset.maxShiftArcsec=String(this.result.maxShiftArcsec);this.canvas.dataset.model=observer.kind;
@@ -160,7 +180,8 @@
         for(let dec=-60;dec<=60;dec+=30)line(Array.from({length:181},(_,i)=>math.equatorial(i*2%360,dec)));
         for(let ra=0;ra<360;ra+=30)line(Array.from({length:91},(_,i)=>math.equatorial(ra,i*2-90)));
       }
-      let drawn=0;const labelCells=new Set();
+      let drawn=0;const labelCells=new Set(),occupiedLabels=[];
+      context.font='11px system-ui,sans-serif';context.textAlign='left';context.textBaseline='alphabetic';
       for(const star of this.result.visible){
         const p=this.project(star.direction,matrix,focal);if(!p || p[0]<-8 || p[0]>this.width+8 || p[1]<-8 || p[1]>this.height+8)continue;
         const size=Math.max(.45,Math.min(3.4,2.8-(star.magnitude+1)*.35));
@@ -169,9 +190,21 @@
         context.beginPath();context.arc(p[0],p[1],size,0,Math.PI*2);context.fill();
         if(star.magnitude<1.5){context.globalAlpha=.14;context.beginPath();context.arc(p[0],p[1],size*2.8,0,Math.PI*2);context.fill();}
         drawn++;
-        if(this.labels && star.magnitude<2.4 && !/^(HIP|HYG) /.test(star.name)) {
+        if(this.labels && star.magnitude<2.4 && typeof star.name==='string' && star.name.trim() && !/^(HIP|HYG) /.test(star.name)) {
           const cell=`${Math.floor(p[0]/140)}:${Math.floor(p[1]/42)}`;
-          if(!labelCells.has(cell)){labelCells.add(cell);context.globalAlpha=.75;context.fillStyle='#b2d4e6';context.font='11px system-ui,sans-serif';context.fillText(star.name,p[0]+size+6,p[1]-4);}
+          if(labelCells.has(cell))continue;
+          let metrics=this.labelMetrics.get(star.name);
+          if(!metrics){
+            const m=context.measureText(star.name);
+            metrics={left:Math.max(0,m.actualBoundingBoxLeft ?? 0),right:Math.max(m.width,m.actualBoundingBoxRight ?? 0),
+              ascent:Math.max(8,m.actualBoundingBoxAscent ?? 0),descent:Math.max(3,m.actualBoundingBoxDescent ?? 0)};
+            if(this.labelMetrics.size<256)this.labelMetrics.set(star.name,metrics);
+          }
+          const fit=fitCatalogueLabel(p[0],p[1],size,metrics,this.width,this.height,occupiedLabels);
+          if(fit){
+            labelCells.add(cell);occupiedLabels.push(fit);
+            context.globalAlpha=.75;context.fillStyle='#b2d4e6';context.fillText(star.name,fit.x,fit.y);
+          }
         }
       }
       context.globalAlpha=1;this.frameCount++;this.canvas.dataset.drawnStars=String(drawn);this.canvas.dataset.frames=String(this.frameCount);

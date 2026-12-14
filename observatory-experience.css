@@ -67,6 +67,7 @@ body:has(#education-sky) .ita-universe-fx,body:has(#education-sky) #ita-cosmic-f
 .education-sky-status { position:absolute;top:88px;left:340px;right:100px;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:6px;max-width:650px;padding:12px 16px;border-left:2px solid #79d8e380;background:linear-gradient(90deg,#06101caa,transparent); }
 .education-sky-status strong { font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.14em;color:#a4e4ed; }
 .education-sky-status span { color:#adc3d2;font:11px/1.5 system-ui,sans-serif; }
+.education-sky-status :is(time,.education-sky-magnitude) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .education-sky-controls { margin:16px 0 18px;padding:14px 12px;border:1px solid #2c4c5d;border-radius:10px;background:#0c1b2775;color:#bfdae5;font:12px/1.55 system-ui,sans-serif; }
 .education-sky-controls summary { cursor:pointer;color:#aee6ed;font-weight:600; }
 .education-sky-controls>label { display:flex;flex-direction:column;gap:6px;margin-top:14px; }

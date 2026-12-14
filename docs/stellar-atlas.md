@@ -165,6 +165,11 @@ count of indexable URLs or of catalogue objects.
   surface between the measured caption and evidence panel. If Pioneer
   cannot initialise 3D, use its alternate links or retry. The fallback
   artwork is not a running simulation.
+- The Education sky keeps the UTC date and magnitude cut readable together
+  on narrow screens. Bright-star names may sit to the left of their dot at
+  an edge, or be omitted if they cannot fit without overlap. The catalogue
+  points, camera, time and magnitude filter are unchanged. Tracker names
+  its dated archive snapshot rather than advertising a live discovery feed.
 - `stellar-labs.js` lets a visitor temporarily clear the panels on the
   full-screen renderer labs, then restore them via the button or Escape.
   `experimental/holographic-xr/` keeps the 2D study, optional renderer and
