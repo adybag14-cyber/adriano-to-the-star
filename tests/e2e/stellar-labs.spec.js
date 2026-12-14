@@ -141,3 +141,117 @@ for (const [route, panelSelector, input] of renderers) {
     await expect(disclosure).toBeFocused();
   });
 }
+
+const restrictTo2D = async page => page.addInitScript(() => {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind,...args) {
+    return /^webgl/.test(kind) ? null : getContext.call(this,kind,...args);
+  };
+});
+
+test('the CPU illustration orbits by keyboard and respects the actual controls',async({page})=>{
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await restrictTo2D(page);
+  await open(page,'procedural-planets/index');
+  const root=page.locator('#canvas-container'), globe=root.locator('canvas');
+  await expect(root).toHaveAttribute('data-renderer','cpu-preview-v5');
+  await expect(root).toHaveAttribute('data-illustration','painted');
+  await expect(root).toHaveAttribute('data-surface-ready','true');
+  await expect(root).toHaveAttribute('data-clouds-ready','true');
+  await expect(root).toHaveAttribute('data-surface-width','640');
+  for (const [width,height] of [[320,640],[390,844],[844,390],[1536,1024]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>page.evaluate(()=>{
+      const box=selector=>document.querySelector(selector).getBoundingClientRect();
+      const rect=box('#canvas-container canvas');
+      const clear=target=>rect.right<=target.left || rect.left>=target.right ||
+        rect.bottom<=target.top || rect.top>=target.bottom;
+      return clear(box('.forge-controls')) && clear(box('#forge-telemetry')) &&
+        rect.width>=120 && rect.top>=0 && rect.bottom<=innerHeight;
+    })).toBe(true);
+  }
+  await page.setViewportSize({width:390,height:844});
+  const initial=await page.evaluate(()=>window.planetForgeV5.cpu.yaw);
+  await globe.press('ArrowRight');
+  expect(await page.evaluate(()=>window.planetForgeV5.cpu.yaw)).toBeGreaterThan(initial);
+  await globe.press('=');
+  expect(await page.evaluate(()=>window.planetForgeV5.cpu.zoom)).toBeGreaterThan(1);
+  await globe.press('Home');
+  expect(await page.evaluate(()=>window.planetForgeV5.cpu.zoom)).toBe(1);
+  expect(await page.evaluate(()=>window.planetForgeV5.cpu.yaw)).toBe(initial);
+  const first=(await globe.boundingBox()).width;
+  await page.locator('#stellar-lab-visibility').click();
+  await expect.poll(async()=>(await globe.boundingBox()).width).toBeGreaterThanOrEqual(first);
+  await page.keyboard.press('Escape');
+  await page.locator('#planet-type').selectOption('gas');
+  await expect(page.locator('#water-level')).toBeDisabled();
+  await expect(root).toHaveAttribute('data-clouds-ready','false');
+  await page.locator('#planet-type').selectOption('lava');
+  await page.locator('#planet-type').selectOption('ice');
+  await page.locator('#planet-type').selectOption('archipelago');
+  await expect(page.locator('#water-level')).toBeEnabled();
+  await expect(root).toHaveAttribute('data-clouds-ready','true');
+  await expect(root).toHaveAttribute('data-surface-ready','true');
+  await expect(root).toHaveAttribute('data-illustration','painted');
+  await expect(page.locator('#forge-status')).toContainText('archipelago');
+  expect(errors).toEqual([]);
+});
+
+test('the CPU fluid preview names the grid it actually computes even while paused',async({page})=>{
+  await restrictTo2D(page);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await open(page,'fluid-nebula/index');
+  const status=page.locator('#nebula-telemetry');
+  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await expect(page.locator('#nebula')).toHaveAttribute('data-renderer','cpu-fluid-v5');
+  await expect(page.locator('#pause-nebula')).toHaveText('Resume simulation');
+  for (const [value,width] of [['high',128],['ultra',192],['balanced',96]]) {
+    await page.locator('#quality').selectOption(value);
+    await expect(status).toContainText(width+' ×');
+    await expect(page.locator('#quality option:checked')).toContainText(width+' columns');
+  }
+  const canvas=page.locator('#nebula');
+  const palette=page.locator('#palette');
+  const capture=async value=>{
+    await expect(canvas).toHaveAttribute('data-palette',value);
+    // Wait for the offscreen paint to reach the visible compositor.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const png=await page.screenshot({animations:'disabled',clip:{x:36,y:340,width:296,height:260}});
+    return page.evaluate(async base64=>{
+      const src=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+      const image=await createImageBitmap(new Blob([src],{type:'image/png'}));
+      const down=new OffscreenCanvas(32,32).getContext('2d');
+      down.drawImage(image,0,0,32,32);
+      image.close();
+      return [...down.getImageData(0,0,32,32).data];
+    },png.toString('base64'));
+  };
+  const change=(a,b)=>a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/3072;
+  const before=await capture('1');
+  await palette.selectOption('0');
+  const other=await capture('0');
+  expect(change(before,other)).toBeGreaterThan(5);
+  await palette.selectOption('1');
+  const back=await capture('1');
+  expect(change(before,back)).toBeLessThan(2);
+  await expect(canvas).toHaveAttribute('data-simulation-time','0.000');
+});
+
+test('a browser without WebGL or workers keeps the route back to the other labs',async({page})=>{
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await restrictTo2D(page);
+  await page.addInitScript(()=>Object.defineProperty(window,'Worker',{value:undefined}));
+  for (const route of ['procedural-planets','fluid-nebula']) {
+    await open(page,route+'/index');
+    await expect(page.locator('aside button').first()).toBeDisabled();
+    await expect(page.locator('aside a').first()).toHaveAttribute('href',/projects\.html$/);
+    await expect(page.locator('#stellar-lab-visibility')).toBeEnabled();
+    await page.locator('#stellar-lab-visibility').click();
+    await expect(page.locator('aside')).not.toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('aside')).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

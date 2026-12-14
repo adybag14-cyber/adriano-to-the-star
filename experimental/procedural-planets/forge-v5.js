@@ -1,4 +1,5 @@
 import { AdaptiveTerrain } from './forge-terrain.js';
+import { ForgePortrait } from './forge-portrait.js';
 import { isSoftwareWebGL } from '../../renderer-capabilities.js';
 import {
     terrainVertex,
@@ -229,6 +230,8 @@ class PlanetaryForgeV5 {
         this.terrain?.dispose();
         this.renderer?.dispose();
         this.container.replaceChildren();
+        this.renderer = null;
+        this.controls = null;
         this.mode = 'cpu';
         this.container.dataset.renderer = 'cpu-preview-v5';
         this.container.dataset.engineVersion = '5';
@@ -246,11 +249,29 @@ class PlanetaryForgeV5 {
             appearanceModel: new window.PlanetaryAppearanceModel(),
         };
         this.cpuViewer = viewer;
-        this.cpu = new window.EducationSoftwareRenderer(viewer);
-        this.updateCPU();
+        const unavailable = () => {
+            this.container.dataset.renderer = 'poster';
+            this.status.textContent = 'This browser needs WebGL2 or canvas workers to draw a generated world.';
+            document.getElementById('forge-telemetry').textContent = 'Illustration only · interactive rendering unavailable';
+            for (const control of document.querySelectorAll('.forge-controls :is(input,select,button)'))
+                control.disabled = true;
+        };
+        if (!window.Worker || !HTMLCanvasElement.prototype.transferControlToOffscreen) {
+            unavailable();
+            return;
+        }
+        try {
+            this.cpu = new ForgePortrait(viewer);
+            this.cpu.worker.addEventListener('error',unavailable);
+            this.updateCPU();
+        } catch { unavailable(); }
     }
     updateCPU() {
         if (!this.cpu) return;
+        this.cpu.draw(this.params, this.playing, () => this.basicCPU());
+    }
+    basicCPU() {
+        // Keep the legacy painting path when module workers are unavailable.
         const p = this.params;
         const palette = Array.from({ length: 64 }, (_, i) =>
             i / 63 < p.water
@@ -327,6 +348,11 @@ class PlanetaryForgeV5 {
             });
         document.getElementById('planet-type').addEventListener('change', (event) => {
             Object.assign(this.params, PRESETS[event.target.value], { type: event.target.value });
+            for (const id of ['water-level','enable-clouds','cloud-coverage']) {
+                const control=document.getElementById(id);
+                control.disabled=Boolean(this.params.gas);
+                control.title=this.params.gas ? 'The gas giant has no surface or separate cloud layer.' : '';
+            }
             for (const [id, key, label, digits] of [
                 ['water-level', 'water', 'water-value', 2],
                 ['atmosphere-density', 'density', 'atmosphere-value', 2],
@@ -359,12 +385,7 @@ class PlanetaryForgeV5 {
                 this.controls.target.set(0, 0, 0);
                 this.controls.update();
             }
-            if (this.cpu) {
-                this.cpu.zoom = 1;
-                this.cpu.yaw = -0.72;
-                this.cpu.pitch = 0.05;
-                this.cpu.resize();
-            }
+            if (this.cpu) this.cpu.resetView();
             this.status.textContent = 'Camera reset to orbital overview.';
             this.request();
         });
@@ -394,6 +415,7 @@ class PlanetaryForgeV5 {
         this.apply();
     }
     apply() {
+        if (this.mode === 'cpu' && !this.cpu) return;
         if (this.cpu) {
             clearTimeout(this.cpuUpdateTimer);
             this.cpuUpdateTimer = setTimeout(() => this.updateCPU(), 180);

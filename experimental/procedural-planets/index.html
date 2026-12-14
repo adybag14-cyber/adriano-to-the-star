@@ -13,7 +13,7 @@
             <a class="back-link" href="../../projects.html">← Back to Projects</a>
             <h1 id="forge-title">Planetary Forge <span>V5</span></h1>
             <p class="forge-intro">
-                Synthetic worlds. Physically scaled terrain, oceans and atmosphere.
+                Paint a fictional world, from the ocean floor to the upper atmosphere.
             </p>
             <label for="planet-type">Planet type</label
             ><select id="planet-type">
@@ -43,7 +43,7 @@
             <label for="cloud-coverage">Cloud coverage <output id="cloud-value">0.52</output></label
             ><input id="cloud-coverage" type="range" min="0" max="1" step="0.01" value="0.52" />
             <label class="check"
-                ><input id="enable-clouds" type="checkbox" checked /> Volumetric clouds</label
+                ><input id="enable-clouds" type="checkbox" checked /> Cloud layer</label
             >
             <label class="check"
                 ><input id="enable-atmosphere" type="checkbox" checked /> Optical atmosphere</label
@@ -65,8 +65,9 @@
             <details>
                 <summary>Controls and scientific limits</summary>
                 <p>
-                    Drag to orbit. Scroll or pinch to approach the surface. Geometry refines near
-                    the camera; fine material detail is evaluated per pixel.
+                    Drag to orbit and scroll to zoom. In the CPU preview, focus the globe to use
+                    the arrow keys, plus, minus or Home. Only the WebGL version refines terrain
+                    geometry near the camera and renders clouds in three dimensions.
                 </p>
                 <p>
                     These are fictional procedural geographies, not observed exoplanet maps.

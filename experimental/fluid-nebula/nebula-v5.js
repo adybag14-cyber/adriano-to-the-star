@@ -456,9 +456,13 @@ class FluidNebulaV5 {
         ) {
             this.status.textContent =
                 'This browser cannot run either renderer. Please use a browser with WebGL2 or OffscreenCanvas workers.';
-            for (const control of document.querySelectorAll('button,input,select'))
+            for (const control of document.querySelectorAll('.nebula-controls :is(button,input,select)'))
                 control.disabled = true;
             return;
+        }
+        const widths = { balanced:96, high:128, ultra:192 };
+        for (const option of document.querySelectorAll('#quality option')) {
+            option.textContent = option.textContent.split(' · ')[0]+' · '+widths[option.value]+' columns';
         }
         this.worker = new Worker(new URL('./nebula-cpu-worker.js', import.meta.url));
         const canvas = this.canvas.transferControlToOffscreen();
@@ -474,6 +478,7 @@ class FluidNebulaV5 {
                 this.time = data.time;
                 this.canvas.dataset.frames = String(data.frames);
                 this.canvas.dataset.simulationTime = data.time.toFixed(3);
+                this.canvas.dataset.palette = String(data.palette);
                 document.getElementById('nebula-telemetry').textContent =
                     `CPU worker · ${data.width} × ${data.height} pressure-solved fluid grid`;
             }

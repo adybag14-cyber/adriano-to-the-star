@@ -725,3 +725,34 @@ body[data-stellar-page="games"] #main-content :is(#archive-retry-connection,.gam
   body[data-stellar-page="games"] .games-pager > span { flex-basis: 100%; order: -1; text-align: center; }
   body[data-stellar-page="games"] .games-pager { gap: 12px; }
 }
+
+/* Do not move a focused Send control during a dock change. Keep the
+   transcript scrollable inside its own frame instead of pushing the form
+   down the page with each new reply or an expanded model description. */
+html:has(body[data-stellar-page="stellar-ai"]),
+body[data-stellar-page="stellar-ai"],
+body[data-stellar-page="stellar-ai"] #messages-container {
+  scroll-behavior: auto !important;
+}
+body[data-stellar-page="stellar-ai"] #stellar-chat-shell .chat-main {
+  min-height: 0;
+}
+body[data-stellar-page="stellar-ai"] #messages-container {
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+@media (max-width:900px) {
+  body[data-stellar-page="stellar-ai"] #messages-container {
+    flex: 0 0 clamp(19rem, 52dvh, 36rem);
+    height: clamp(19rem, 52dvh, 36rem);
+    scrollbar-gutter: auto;
+  }
+}
+
+/* The icon already marks a locked achievement. Keep its title, condition
+   and progress readable at their normal text contrast. */
+body[data-stellar-page="badges"] .badge-card.locked {
+  opacity:1;
+  filter:none;
+}

@@ -36,11 +36,32 @@ of the generated Pages site without changing the science snapshots.
   WebGL2 use the still. The image is present before JS runs. If an optional
   view will not decode, the current one remains usable.
 - Education still owns its sky. It must never receive an ornamental sky,
-  substitute observer, generated sky points or a lens. In the database, an
+  substitute observer, generated sky points or a lens. Its controls can open
+  before the renderer is ready; the closed mobile panel cannot steal focus.
+  In the database, an
   indexed record is **not** necessarily a confirmed planet. Discovery facility
   and catalogue source remain separate filters. The tracker ruler reads the
   rounded light-year figures already published in the accessible table; it
   does not infer values from the 3D view.
+- The nearby-star tracker uses its **own** dated teaching snapshot (257
+  systems: Sol, 12 landmarks and 244 host stars with 410 attached planets).
+  The 30 NASA mission cards are a separate feed in the same file. Filters
+  count matching records, not stars currently in a camera's field of view.
+  The plot has no synthetic background stars. Its marks convey categories,
+  not apparent magnitude. Rings lie in the equatorial plane at intervals
+  of 5 pc. Right ascension and declination do not locate Sol at its origin.
+- Perspective WebGL and orthographic canvas views use the same heliocentric
+  axes and snapshot. The fallback projects onto the right and up vectors of
+  the camera, preserving depth for ordering but not using it to change scale.
+  Losing GL keeps the current direction, selector, filters and keyboard
+  focus. Without either canvas the source-linked static table remains.
+- A **display option**, enabled initially to match the teaching scene, uses
+  the generator's existing +Z shifts for Alpha Centauri B (+0.040 pc), Sirius B
+  (+0.045 pc) and Luyten 726-8 B (+0.035 pc). They are not measured binary
+  separations. Disable the option to use the Cartesian vector computed from
+  the recorded distance and sky angles. No catalogue record is mutated.
+  The numeric detail uses the unshifted vector in both modes. Close points
+  can overlap; the table presents the components independently.
 - The analytics page reads a separate, historical Kepler snapshot. In this
   snapshot there are 9,564 rows: 2,746 labelled confirmed, 1,979 candidates and
   4,839 false positives. 1,510 scores are absent and 3,482 are exactly zero.
@@ -109,6 +130,14 @@ count of indexable URLs or of catalogue objects.
   `experimental/holographic-xr/` keeps the 2D study, optional renderer and
   session controls separate. A shader test on a flat canvas cannot verify
   binocular rendering, headset input or physical tracking.
+- The two Forge labs have their own software materials. Planetary Forge
+  builds a seeded spherical surface, relief mask and optional cloud map in
+  an off-main-thread painter. The projection worker receives these maps as
+  bitmaps. It does not have to rebuild a texture when you pause. The compact
+  fallback is retained for browsers without module workers. Fluid Nebula
+  colours the actual advected 2D field; its star field does not supply density,
+  velocities or measurements. CPU and GPU grid sizes are labelled separately.
+  Neither study is an observation or a scientific reconstruction.
 - `scripts/stellar-plates.mjs` produces five decorative line engravings
   for the tool headers. They have no runtime, inputs or coordinates from
   the catalogue. The astrometry engraving is a wireframe icon, not a plot.
@@ -125,7 +154,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 $env:REFRESH_PUBLIC_DATA = 'false'
 .\build-pages.ps1
 node scripts/audit-stellar-atlas.mjs
-node --test tests/observatory/stellar-transit.test.mjs tests/observatory/stellar-catalogue.test.mjs
+node --test tests/observatory/stellar-transit.test.mjs tests/observatory/stellar-catalogue.test.mjs tests/observatory/stellar-illustrations.test.mjs tests/observatory/stellar-projection.test.mjs
 node scripts/serve-stellar-atlas.mjs
 ```
 

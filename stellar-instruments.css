@@ -669,6 +669,10 @@ body[data-stellar-page="education"] #education-menu-toggle { width: 44px; height
     max-height: max(100px, calc(100dvh - var(--sky-floor) - 220px));
   }
   body[data-stellar-page="education"] #ui-sidebar { max-height: calc(100dvh - 94px); }
+  body[data-stellar-page="education"] #ui-sidebar.active {
+    background: #080d17;
+    overscroll-behavior: contain;
+  }
   body[data-stellar-page="education"] .education-details-toggle { min-height: 44px; }
 }
 
@@ -859,4 +863,96 @@ body[data-stellar-family="instrument"] #main-content :is(.profiler-controls,.obj
 body[data-stellar-page="mechgen"] #main-content .mechgen-controls input::placeholder {
   color: var(--atlas-mist);
   opacity: 1;
+}
+
+/* Keep timestamp labels and policy links on the same surface as their
+   controls, including on a full-screen planet. */
+body[data-stellar-page="broadband-checker"] .provider-card .last-checked {
+  color: var(--atlas-mist);
+  opacity: 1;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="broadband-checker"] .provider-card .provider-unlisted {
+  color: var(--atlas-mist);
+}
+body[data-stellar-page="education"] #ui-sidebar .ita-policy-links {
+  position: static;
+  display: flex;
+  margin: -.85rem 0 .55rem;
+  padding: 0;
+  text-align: left;
+}
+body[data-stellar-page="education"] #ui-sidebar .ita-policy-links a {
+  display:inline-flex;
+  min-height:44px;
+  align-items:center;
+  color:var(--atlas-mist);
+  text-underline-offset:3px;
+}
+
+/* Tracker uses catalogue systems only. Match the point palette for
+   the no-WebGL plate; no generated decoration behind the coordinate plane. */
+body[data-stellar-page="tracker"] .tracker-scene-wrap {
+  background: radial-gradient(ellipse at 49% 45%,#122139 0%,#090f1e 50%,#030710 94%);
+}
+body[data-stellar-page="tracker"] .tracker-scene-caption {
+  margin: 0;
+  padding: 1rem 1.25rem 0;
+  color: var(--atlas-mist);
+  font: 400 .92rem/1.58 var(--atlas-sans);
+}
+body[data-stellar-page="tracker"] .tracker-scene-legend {
+  border-radius: 3px;
+  background: rgba(5,10,20,.88);
+}
+body[data-stellar-page="tracker"] .tracker-scene-legend .legend-host { background: #83e9f8; }
+body[data-stellar-page="tracker"] .tracker-scene-legend .legend-landmark { background: #efeffb; }
+body[data-stellar-page="tracker"] .tracker-scene-legend .legend-origin {
+  background: #ff9f6c;
+  box-shadow: 0 0 12px rgb(255 159 108 / .42);
+}
+body[data-stellar-page="tracker"] .tracker-scene-actions button:disabled {
+  color: var(--atlas-mist);
+  cursor: default;
+}
+body[data-stellar-page="tracker"] #tracker-detail-title { scroll-margin-block: 6rem; }
+body[data-stellar-page="tracker"] #tracker-detail-title:focus-visible {
+  outline: 2px solid var(--atlas-ice);
+  outline-offset: 4px;
+}
+body[data-stellar-page="tracker"] .tracker-offset-note {
+  font: 410 .89rem/1.52 var(--atlas-sans);
+  color: var(--atlas-mist);
+}
+body[data-stellar-page="tracker"] .tracker-scene-actions { min-width: 0; }
+body[data-stellar-page="tracker"] .tracker-scene-actions button { white-space:normal; }
+
+body[data-stellar-page="tracker"] .tracker-pair-note {
+  margin: .85rem 1.25rem 1.2rem;
+  border-top: 1px solid var(--atlas-hairline);
+  padding-top: .4rem;
+  font: 400 .92rem/1.58 var(--atlas-sans);
+}
+body[data-stellar-page="tracker"] .tracker-pair-note label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--atlas-ink);
+  cursor: pointer;
+}
+body[data-stellar-page="tracker"] .tracker-pair-note input {
+  appearance: auto;
+  flex:none;
+  accent-color:var(--atlas-dawn);
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  margin: 0;
+}
+body[data-stellar-page="tracker"] .tracker-pair-note p {
+  color: var(--atlas-mist);
+  margin: .2rem 0 0;
 }

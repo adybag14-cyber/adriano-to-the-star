@@ -328,3 +328,26 @@ body[data-stellar-page="cosmic-radio"] .controls input { accent-color: var(--atl
   body[data-stellar-page="hal-interface"] .back-btn { font-size: .78rem; }
   body[data-stellar-page="telemetry"] .input-area button { padding-inline: 1rem; }
 }
+
+/* Only the synthetic lab receives an ornamental background. The planet
+   observer and its sky remain separate, geographically constrained views. */
+body[data-stellar-page="procedural-planets"] #canvas-container[data-renderer="cpu-preview-v5"] {
+  background: linear-gradient(136deg,rgba(8,17,37,.9),rgba(1,4,13,.79) 50%,rgba(0,2,10,.92)),
+              url("images/stellar/pulsar.webp") center center/cover #02040b;
+}
+body[data-stellar-page="procedural-planets"] #canvas-container[data-renderer="poster"] {
+  background: url("images/stellar/rings.webp") 70% center/cover #030713;
+}
+body[data-stellar-page="procedural-planets"] #canvas-container[data-renderer="poster"] canvas {
+  display:none;
+}
+body[data-stellar-page="procedural-planets"] #canvas-container[data-renderer="cpu-preview-v5"] canvas {
+  border-radius:50%;
+  cursor:grab;
+}
+body[data-stellar-page="procedural-planets"] #canvas-container canvas:active { cursor:grabbing; }
+body[data-stellar-page="procedural-planets"] .forge-controls :disabled { opacity:.6; cursor:not-allowed; }
+body[data-stellar-page="procedural-planets"] #canvas-container canvas:focus-visible {
+  outline:2px solid var(--atlas-soft);
+  outline-offset:3px;
+}

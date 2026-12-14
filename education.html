@@ -507,6 +507,9 @@
                 style="font-family:'Orbitron'; font-weight:700; color:#fff; font-size: 1rem; margin: 0; display: inline;">
                 PLANETARY OS</h1>
         </div>
+        <nav class="ita-policy-links" aria-label="Site policies">
+            <a href="privacy.html">Privacy notice</a>
+        </nav>
 
         <div
             style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; margin-bottom:18px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px;">
@@ -556,10 +559,27 @@
         </div>
     </div>
     <script>
-        if (matchMedia('(min-width: 761px)').matches) {
-            document.getElementById('ui-sidebar')?.classList.add('active');
-            document.getElementById('education-menu-toggle')?.setAttribute('aria-expanded', 'true');
-        }
+        // Navigation does not wait for the globe or its graphics libraries.
+        (() => {
+            const menu = document.getElementById('education-menu-toggle');
+            const panel = document.getElementById('ui-sidebar');
+            const desktop = matchMedia('(min-width: 761px)');
+            const setOpen = open => {
+                if (!open && panel.contains(document.activeElement)) menu.focus();
+                panel.inert = !open;
+                panel.classList.toggle('active',open);
+                menu.setAttribute('aria-expanded',String(open));
+            };
+            setOpen(desktop.matches);
+            menu.addEventListener('click',()=>setOpen(panel.inert));
+            panel.addEventListener('keydown',event=>{
+                if (event.key==='Escape' && !event.defaultPrevented) {
+                    event.preventDefault();
+                    setOpen(false);
+                }
+            });
+            desktop.addEventListener?.('change',event=>setOpen(event.matches));
+        })();
     </script>
 
     <!-- Data Overlay -->

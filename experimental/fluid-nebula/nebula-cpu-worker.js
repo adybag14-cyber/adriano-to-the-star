@@ -8,6 +8,7 @@ let canvas,
     H = 128,
     N = 0;
 let vx, vy, vx1, vy1, dye, dye1, pressure, pressure1, divergence, curl;
+let fieldImage, stars, plateWidth, plateHeight;
 let params = {},
     playing = true,
     hidden = false,
@@ -29,9 +30,91 @@ function sample(a, x, y) {
         (a[cell(ix, iy + 1)] * (1 - fx) + a[cell(ix + 1, iy + 1)] * fx) * fy
     );
 }
+// The CPU study paints density, not a shader screenshot. Two artist's
+// transfer functions expose the shape of the advected field even without
+// ray integration. No map, spectrum or colour here is observational data.
+const RIBBONS = [
+    [[3,4,12],[9,11,27],[22,34,62],[25,84,102],[38,148,152],[116,81,132],
+        [169,53,99],[216,55,83],[241,108,125],[252,199,176],[254,247,234]],
+    [[2,4,11],[6,9,24],[17,25,53],[26,47,87],[47,89,128],[89,132,153],
+        [171,123,120],[225,106,67],[254,172,88],[255,221,169],[247,249,249]]
+].map(colours => {
+    const table = new Uint8ClampedArray(1024*3);
+    for (let i=0; i<1024; i++) {
+        const t=(colours.length-1)*i/1023, k=Math.min(colours.length-2,Math.floor(t));
+        for (let c=0;c<3;c++) table[3*i+c]=colours[k][c]*(1-t+k)+colours[k+1][c]*(t-k);
+    }
+    return table;
+});
+
+function randomSource(seed) {
+    let state = (seed*1009 ^ 0x665a77fe) >>> 0;
+    return () => {
+        state=(Math.imul(state,1664525)+1013904223) >>> 0;
+        return state/4294967296;
+    };
+}
+
+function birthCloud(seed) {
+    const rand=randomSource(seed);
+    const lattice=Float32Array.from({length:64*64},()=>rand()*2-1);
+    const n=(x,y) => {
+        const ix=Math.floor(x), iy=Math.floor(y), p=x-ix, q=y-iy;
+        const a=ix&63, b=(ix+1)&63, c=(iy&63)*64, d=((iy+1)&63)*64;
+        const t=p*p*(3-2*p), u=q*q*(3-2*q);
+        return (lattice[a+c]*(1-t)+lattice[b+c]*t)*(1-u)
+            + (lattice[a+d]*(1-t)+lattice[b+d]*t)*u;
+    };
+    // Bend a pair of outflow lobes around a branching central dust lane.
+    // Only initial conditions use this function; motion is still solved.
+    const theta=-.48+(rand()-.5)*.42, c=Math.cos(theta), s=Math.sin(theta);
+    return (x,y) => {
+        const a=x*c+y*s, b=y*c-x*s;
+        const u=a+.084*n(a*5+1,b*5-9), v=b+.068*n(b*6,a*6+9);
+        const broad=n(u*7+9,v*9-11);
+        const dust=n(v*21+6,u*18-9);
+        const fine=n(u*42,v*37)*.59+n(v*85,u*89)*.41;
+        const fold=Math.abs(v+.09*broad+.024*dust+.014*fine);
+        const core=Math.exp(-46*u*u-80*v*v);
+        const plume=Math.exp(-4.6*u*u - 15*v*v);
+        const split=.09+.91*(1-Math.exp(-fold*fold*460));
+        const shock=Math.exp(-Math.pow((fold-.087-.19*Math.abs(u))*19,2));
+        const detail=.53+.30*broad+.19*dust+.16*fine;
+        return Math.max(0, plume*split*(detail+.34*shock) + core*.23);
+    };
+}
+
+// A dim, fixed synthetic field provides a visual reference while stirring.
+// Bound the cache independently of the simulation grid and device scale.
+function starPlate() {
+    const size=Math.min(1,Math.sqrt(1200000/(canvas.width*canvas.height)));
+    const width=Math.max(1,Math.round(canvas.width*size));
+    const height=Math.max(1,Math.round(canvas.height*size));
+    const plate=new OffscreenCanvas(width,height), pen=plate.getContext('2d');
+    const image=pen.createImageData(width,height), pixels=image.data;
+    const rand=randomSource(9127);
+    for (let i=0;i<width*height*.0015;i++) {
+        const x=Math.floor(rand()*width), y=Math.floor(rand()*height);
+        const peak=rand()**5, radius=peak>.945 ? 6 : peak>.62 ? 2 : 0;
+        const warmth=rand();
+        for (let dy=-radius;dy<=radius;dy++) for (let dx=-radius;dx<=radius;dx++) {
+            if (x+dx<0 || x+dx>=width || y+dy<0 || y+dy>=height) continue;
+            const offset=4*((y+dy)*width+x+dx);
+            const r2=dx*dx+dy*dy;
+            const spread=1/(1+2.4*r2)+(radius>2 && (!dx || !dy) ? .13/(1+r2*.15) : 0);
+            pixels[offset]=157+95*warmth;
+            pixels[offset+1]=202+35*warmth;
+            pixels[offset+2]=255-54*warmth;
+            pixels[offset+3]=(20+224*peak)*spread;
+        }
+    }
+    pen.putImageData(image,0,0);
+    return plate;
+}
+
 function reset() {
     W = { balanced: 96, high: 128, ultra: 192 }[params.quality] || 128;
-    H = Math.max(64, Math.round((W * canvas.height) / canvas.width));
+    H = Math.min(512, Math.max(64, Math.round((W * canvas.height) / canvas.width)));
     N = W * H;
     [vx, vy, vx1, vy1, dye, dye1, pressure, pressure1, divergence, curl] = Array.from(
         { length: 10 },
@@ -39,6 +122,14 @@ function reset() {
     );
     fieldCanvas = new OffscreenCanvas(W, H);
     fieldContext = fieldCanvas.getContext('2d');
+    fieldImage = fieldContext.createImageData(W,H);
+    if (plateWidth!==canvas.width || plateHeight!==canvas.height) {
+        stars = starPlate();
+        plateWidth = canvas.width;
+        plateHeight = canvas.height;
+    }
+    const field = birthCloud(params.seed);
+    const zoom = Math.max(1, canvas.height/canvas.width);
     for (let y = 0; y < H; y++)
         for (let x = 0; x < W; x++) {
             const px = ((x / W - 0.5) * canvas.width) / canvas.height,
@@ -46,14 +137,15 @@ function reset() {
                 index = y * W + x;
             vx[index] = -py * 0.14;
             vy[index] = px * 0.14;
-            const wave =
-                Math.sin(px * 8 + params.seed) * Math.cos(py * 7 + params.seed * 0.3) +
-                0.4 * Math.sin(px * 31 - py * 21);
-            dye[index] = Math.max(0, 0.5 + wave * 0.23) * Math.exp(-(px * px + py * py * 2.3) * 4);
+            dye[index] = field(px*zoom,py*zoom);
         }
     time = 0;
     previous = 0;
     paint();
+    report();
+}
+function report() {
+    self.postMessage({ type:'stats', width:W, height:H, frames, time, palette:params.palette });
 }
 function advect(source, destination, dt) {
     for (let y = 0; y < H; y++)
@@ -119,29 +211,26 @@ function step(dt) {
 }
 function paint() {
     if (!dye || !ctx) return;
-    const image = fieldContext.createImageData(W, H);
-    for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-            const i = y * W + x,
-                mass = dye[i] * params.density,
-                light = Math.max(
-                    0.15,
-                    1 + (dye[cell(x - 2, y - 2)] - dye[cell(x + 2, y + 2)]) * 0.7
-                );
-            const amplitude = (1 - Math.exp(-mass * 1.8)) * params.exposure;
-            const hue = 0.5 + 0.5 * Math.sin((x / W) * 5 - (y / H) * 3 + params.seed * 0.02);
-            const r = params.palette ? 0.4 + hue * 0.55 : 0.85,
-                g = params.palette ? 0.45 + hue * 0.25 : 0.22,
-                b = params.palette ? 0.85 - hue * 0.45 : 0.65 + hue * 0.3;
-            image.data[i * 4] = 255 * Math.pow(Math.min(1, amplitude * r * light), 1 / 2.2);
-            image.data[i * 4 + 1] = 255 * Math.pow(Math.min(1, amplitude * g * light), 1 / 2.2);
-            image.data[i * 4 + 2] = 255 * Math.pow(Math.min(1, amplitude * b * light), 1 / 2.2);
-            image.data[i * 4 + 3] = 255;
-        }
-    fieldContext.putImageData(image, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(fieldCanvas, 0, 0, canvas.width, canvas.height);
+    const pixels=fieldImage.data, lut=RIBBONS[params.palette ? 1 : 0];
+    const optical=params.density*Math.sqrt(params.exposure)*1.42;
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+        const i=y*W+x, mass=dye[i];
+        const slope=dye[cell(x-1,y-1)]-dye[cell(x+1,y+1)];
+        const shade=Math.max(.65,Math.min(1.16,.98+slope*.89));
+        const tone=1-Math.exp(-mass*optical);
+        const ink=3*Math.round(Math.min(1,Math.max(0,tone*shade))*1023);
+        pixels[4*i]=lut[ink];
+        pixels[4*i+1]=lut[ink+1];
+        pixels[4*i+2]=lut[ink+2];
+        pixels[4*i+3]=255;
+    }
+    fieldContext.putImageData(fieldImage,0,0);
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(fieldCanvas,0,0,canvas.width,canvas.height);
+    ctx.globalCompositeOperation='screen';
+    ctx.drawImage(stars,0,0,canvas.width,canvas.height);
+    ctx.globalCompositeOperation='source-over';
     frames++;
 }
 function tick(now) {
@@ -153,7 +242,7 @@ function tick(now) {
     step(dt);
     paint();
     if (now - lastStats > 500) {
-        self.postMessage({ type: 'stats', width: W, height: H, frames, time });
+        report();
         lastStats = now;
     }
     schedule();
@@ -184,7 +273,10 @@ self.onmessage = ({ data }) => {
         playing = data.playing;
         previous = 0;
         if (changed) reset();
-        else paint();
+        else if (dye) {
+            paint();
+            report();
+        }
     }
     if (data.type === 'visibility') {
         hidden = data.hidden;

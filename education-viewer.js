@@ -193,14 +193,6 @@ class PlanetViewer {
                 this.setHdTextures(e.target.checked);
             });
         }
-        const menuToggle = document.getElementById('education-menu-toggle');
-        const sidebar = document.getElementById('ui-sidebar');
-        if (menuToggle && sidebar) {
-            menuToggle.addEventListener('click', () => {
-                const open = sidebar.classList.toggle('active');
-                menuToggle.setAttribute('aria-expanded', String(open));
-            });
-        }
         this.init();
         const syncMotion = () => {
             this.prefersReducedMotion = Boolean(this.motionQuery?.matches || window.__itaMotionPaused);

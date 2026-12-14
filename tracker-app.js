@@ -7,11 +7,14 @@
   document.querySelectorAll('[data-current-year]').forEach(node => { node.textContent = String(new Date().getFullYear()); });
 
   const fail = message => {
-    if (bootStatus) bootStatus.textContent = `${message} The accessible catalogue below remains available.`;
+    if (bootStatus) bootStatus.textContent = message+' The accessible catalogue below remains available.';
+    document.getElementById('tracker-static-fallback')?.removeAttribute('hidden');
+    mount.setAttribute('aria-busy','false');
+    document.body.dataset.trackerReady='false';
     mount.setAttribute('data-tracker-error', 'true');
   };
 
-  if (!global.React || !global.ReactDOM?.createRoot || !global.THREE || !global.ITAStarTrackerScene) {
+  if (!global.React || !global.ReactDOM?.createRoot || !global.ITAStarTrackerScene) {
     fail('The enhanced React/Three view could not start.');
     return;
   }
@@ -35,7 +38,10 @@
   class TrackerErrorBoundary extends React.Component {
     constructor(props) { super(props); this.state = { error: null }; }
     static getDerivedStateFromError(error) { return { error }; }
-    componentDidCatch(error) { console.error('Nearby star tracker render failed', error); }
+    componentDidCatch(error) {
+      fail('The interactive tracker could not start.');
+      console.error('Nearby star tracker render failed', error);
+    }
     render() {
       if (!this.state.error) return this.props.children;
       return h('section', { className: 'tracker-runtime-error', role: 'alert' },
@@ -89,11 +95,39 @@
   function ScenePanel({ stars, selectedId, onSelect, sceneApiRef }) {
     const containerRef = useRef(null);
     const sceneRef = useRef(null);
-    const [autoRotate, setAutoRotate] = useState(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [recovery,setRecovery] = useState(null);
+    const [manualPause,setManualPause] = useState(false);
+    const [separatePairs,setSeparatePairs] = useState(true);
+    const cataloguePositions = useMemo(() =>
+      stars.map(global.ITAStarTrackerScene.withoutDisplayOffset),[stars]);
+    const separatedNames = stars.filter((star,i)=>star!==cataloguePositions[i]).map(star=>star.name);
+    const plotted = separatePairs ? stars : cataloguePositions;
+    const [motionBlocked,setMotionBlocked] = useState(() =>
+      document.documentElement.dataset.motionPaused==='true' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const autoRotate=!manualPause && !motionBlocked;
+    useEffect(()=>{
+      const preference=matchMedia('(prefers-reduced-motion: reduce)');
+      const update=()=>setMotionBlocked(preference.matches ||
+        document.documentElement.dataset.motionPaused==='true');
+      preference.addEventListener?.('change',update);
+      global.addEventListener('ita:motion-preference',update);
+      update();
+      return ()=>{
+        preference.removeEventListener?.('change',update);
+        global.removeEventListener('ita:motion-preference',update);
+      };
+    },[]);
     const [diagnostics, setDiagnostics] = useState({ api: 'Initialising', stars: stars.length, pixelRatio: 1, width: 0, height: 0 });
 
     useEffect(() => {
-      const scene = new global.ITAStarTrackerScene(containerRef.current, stars, { onSelect, onDiagnostics: setDiagnostics });
+      const scene = new global.ITAStarTrackerScene(containerRef.current,plotted,{
+        onSelect, onDiagnostics:setDiagnostics, autoRotate,
+        forcePlate:Boolean(recovery), resume:recovery, onLost:setRecovery,
+        onInspect:()=>document.getElementById('tracker-detail-title')?.focus()
+      });
+      if (selectedId) scene.select(selectedId,false);
+      if (recovery?.focused) scene.canvas.focus({preventScroll:true});
       sceneRef.current = scene;
       if (sceneApiRef) sceneApiRef.current = scene;
       return () => {
@@ -101,23 +135,22 @@
         sceneRef.current = null;
         if (sceneApiRef) sceneApiRef.current = null;
       };
-    }, []);
+    }, [recovery]);
 
-    useEffect(() => { sceneRef.current?.setStars(stars); }, [stars]);
+    useEffect(() => { sceneRef.current?.setAutoRotate(autoRotate); }, [autoRotate]);
+    useEffect(() => { sceneRef.current?.setStars(plotted); }, [plotted]);
     useEffect(() => { if (selectedId) sceneRef.current?.select(selectedId, false); }, [selectedId]);
 
-    const toggleMotion = () => {
-      const next = !autoRotate;
-      setAutoRotate(next);
-      sceneRef.current?.setAutoRotate(next);
-    };
+    const flat=diagnostics.api==='Canvas 2D';
+    const toggleMotion=()=>setManualPause(paused=>!paused);
 
     return h('section', { className: 'tracker-scene-panel', 'aria-labelledby': 'tracker-scene-title' },
       h('div', { className: 'tracker-panel-heading' },
-        h('div', null, h('p', { className: 'tracker-overline' }, 'THREE.JS / HELIOCENTRIC FRAME'), h('h2', { id: 'tracker-scene-title' }, 'Local stellar neighbourhood')),
+        h('div', null, h('p', { className: 'tracker-overline' }, flat ? 'CANVAS 2D / ORTHOGRAPHIC VIEW' : 'THREE.JS / HELIOCENTRIC FRAME'), h('h2', { id: 'tracker-scene-title' }, 'Local stellar neighbourhood')),
         h('div', { className: 'tracker-scene-actions' },
           h('button', { type: 'button', onClick: () => sceneRef.current?.reset() }, 'Reset view'),
-          h('button', { type: 'button', onClick: toggleMotion, 'aria-pressed': autoRotate }, autoRotate ? 'Pause drift' : 'Resume drift')
+          h('button', { type:'button',onClick:toggleMotion,disabled:motionBlocked },
+            motionBlocked ? 'Drift paused by preference' : autoRotate ? 'Pause drift' : 'Resume drift')
         )
       ),
       h('div', { className: 'tracker-scene-wrap' },
@@ -127,11 +160,26 @@
           h('span', null, h('i', { className: 'legend-landmark' }), 'Nearby landmark'),
           h('span', null, h('i', { className: 'legend-origin' }), 'Sol')
         ),
-        h('p', { id: 'tracker-scene-help', className: 'tracker-scene-help' }, 'Drag or swipe to orbit · Wheel or +/− to zoom · Arrow keys to rotate · Home to reset · Select a star to inspect it')
+        h('p', { id: 'tracker-scene-help', className: 'tracker-scene-help' }, 'Drag or swipe to orbit · Wheel or +/− to zoom · Arrows to rotate · Home to reset · Select a star or press Enter to read its details')
       ),
+      h('p', {className:'tracker-scene-caption'},
+        flat ? 'WebGL unavailable. This orthographic view uses the same heliocentric coordinates, without perspective. '
+             : 'Perspective view in a heliocentric equatorial frame. ',
+        'Rings are 5 pc apart in the equatorial plane. Markers indicate catalogue categories, not brightness. Read distances from the table.'),
+      separatedNames.length ? h('div',{className:'tracker-pair-note'},
+        h('label',null,h('input',{type:'checkbox',id:'tracker-separate-pairs',checked:separatePairs,
+          onChange:event=>setSeparatePairs(event.target.checked)}),'Separate binary companions for clarity'),
+        h('p',{role:'status'},separatePairs
+          ? 'Display offsets only: '+separatedNames.join(', ')+'. The table retains the reported distances.'
+          : 'Using catalogue angles and distances without display offsets. Close pairs may overlap. Select either component in the table.')
+      ) : null,
+      diagnostics.api!=='Initialising' && diagnostics.stars<stars.length
+        ? h('p',{className:'tracker-scene-caption',role:'status'},
+          'Only systems with all three coordinates are plotted. The table also lists those without complete positions.')
+        : null,
       h('dl', { className: 'tracker-diagnostics', 'aria-label': 'Renderer diagnostics' },
         h('div', null, h('dt', null, 'API'), h('dd', null, diagnostics.api)),
-        h('div', null, h('dt', null, 'Visible points'), h('dd', null, diagnostics.stars)),
+        h('div', null, h('dt', null, 'Plotted systems'), h('dd', null, diagnostics.stars)),
         h('div', null, h('dt', null, 'Render scale'), h('dd', null, `${diagnostics.pixelRatio.toFixed(2)}×`)),
         h('div', null, h('dt', null, 'Canvas'), h('dd', null, `${diagnostics.width} × ${diagnostics.height}`))
       )
@@ -140,9 +188,12 @@
 
   function SystemDetail({ star, sourceById }) {
     if (!star) return h('aside', { className: 'tracker-detail tracker-detail--empty' }, h('h2', null, 'Select a system'), h('p', null, 'Choose a point or a catalogue row to inspect its parameters and provenance.'));
+    const catalogue = global.ITAStarTrackerScene.withoutDisplayOffset(star);
+    const position = catalogue.coordinatesPc;
+    const offset = catalogue !== star ? star.coordinatesPc.zPc-position.zPc : 0;
     return h('aside', { className: 'tracker-detail', 'aria-labelledby': 'tracker-detail-title' },
       h('p', { className: 'tracker-overline' }, star.kind === 'planet-host' ? 'CONFIRMED PLANET HOST' : star.kind === 'origin' ? 'REFERENCE ORIGIN' : 'NEARBY LANDMARK'),
-      h('h2', { id: 'tracker-detail-title' }, star.name),
+      h('h2', { id: 'tracker-detail-title', tabIndex:-1 }, star.name),
       star.aliases?.length ? h('p', { className: 'tracker-aliases' }, star.aliases.join(' · ')) : null,
       h('p', { className: 'tracker-detail-note' }, star.note),
       h('dl', { className: 'tracker-facts' },
@@ -153,8 +204,12 @@
       ),
       h('div', { className: 'tracker-coordinate-block' },
         h('h3', null, 'Equatorial orientation'),
-        h('p', null, `RA ${formatNumber(star.raDeg, 4)}° · Dec ${formatNumber(star.decDeg, 4)}°`),
-        h('code', null, `(${formatNumber(star.coordinatesPc?.xPc, 3)}, ${formatNumber(star.coordinatesPc?.yPc, 3)}, ${formatNumber(star.coordinatesPc?.zPc, 3)}) pc`)
+        h('p', null, star.id==='sol' ? 'Origin of this frame. No sky direction.'
+          : `RA ${formatNumber(star.raDeg, 4)}° · Dec ${formatNumber(star.decDeg, 4)}°`),
+        h('code', null, `(${formatNumber(position?.xPc, 3)}, ${formatNumber(position?.yPc, 3)}, ${formatNumber(position?.zPc, 3)}) pc`),
+        offset ? h('p',{className:'tracker-offset-note'},
+          'Derived from the catalogue angles and distance. The optional display shift (+',
+          formatNumber(offset,3),' pc along Z) is not a measured separation.') : null
       ),
       star.planets?.length ? h('div', { className: 'tracker-planets' },
         h('h3', null, 'Archive planets'),
@@ -276,6 +331,26 @@
   function TrackerApp({ data }) {
     const sourceById = useMemo(() => new Map(data.sources.map(source => [source.id, source])), [data.sources]);
     const [activeView, setActiveView] = useState('neighbourhood');
+    function switchTab(event) {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      const alternate=activeView==='neighbourhood'?'discoveries':'neighbourhood';
+      const views={ArrowLeft:alternate,ArrowRight:alternate,Home:'neighbourhood',End:'discoveries'};
+      if (!Object.hasOwn(views,event.key)) return;
+      event.preventDefault();
+      const target=views[event.key];
+      setActiveView(target);
+      document.getElementById(target+'-tab')?.focus();
+    }
+    useEffect(()=>{
+      // The static table belongs to the document, not the React subtree.
+      // Only hide it after this tree has mounted, and restore it on failure.
+      const table=document.getElementById('tracker-static-fallback');
+      table?.setAttribute('hidden','');
+      mount.setAttribute('aria-busy','false');
+      if (bootStatus) bootStatus.textContent='Interactive tracker loaded from the same-origin snapshot generated '+formatDate(data.generatedAt)+'.';
+      document.body.dataset.trackerReady='true';
+      return ()=>table?.removeAttribute('hidden');
+    },[data.generatedAt]);
     const [query, setQuery] = useState('');
     const [maxDistance, setMaxDistance] = useState(12);
     const [kind, setKind] = useState('all');
@@ -300,9 +375,11 @@
     }, [data.stars, query, maxDistance, kind, sort]);
 
     const selectStar = useCallback(star => {
-      setSelected(star);
-      sceneApiRef.current?.select(star.id, false);
-    }, []);
+      const source=data.stars.find(item=>item.id===star.id);
+      if (!source) return;
+      setSelected(source);
+      sceneApiRef.current?.select(source.id,false);
+    }, [data.stars]);
 
     useEffect(() => {
       if (selected && filteredStars.some(star => star.id === selected.id)) return;
@@ -316,9 +393,9 @@
           h('div', null, h('span', null, `${data.statistics.sceneStars} systems`), h('span', null, `${data.statistics.scenePlanets} planets`), h('span', null, `archive through ${formatDate(data.statistics.latestArchiveUpdate)}`)),
           h('button', { type: 'button', onClick: () => setTutorialOpen(true) }, 'Open field tutorial')
         ),
-        h('div', { className: 'tracker-view-tabs', role: 'tablist', 'aria-label': 'Tracker data views' },
-          h('button', { type: 'button', role: 'tab', id: 'neighbourhood-tab', 'aria-controls': 'neighbourhood-panel', 'aria-selected': activeView === 'neighbourhood', onClick: () => setActiveView('neighbourhood') }, 'Stellar neighbourhood'),
-          h('button', { type: 'button', role: 'tab', id: 'discoveries-tab', 'aria-controls': 'discoveries-panel', 'aria-selected': activeView === 'discoveries', onClick: () => setActiveView('discoveries') }, 'NASA mission discoveries')
+        h('div', { className: 'tracker-view-tabs', role: 'tablist', 'aria-label': 'Tracker data views', onKeyDown:switchTab },
+          h('button', { type: 'button', role: 'tab', id: 'neighbourhood-tab', tabIndex: activeView==='neighbourhood'?0:-1, 'aria-controls': 'neighbourhood-panel', 'aria-selected': activeView === 'neighbourhood', onClick: () => setActiveView('neighbourhood') }, 'Stellar neighbourhood'),
+          h('button', { type: 'button', role: 'tab', id: 'discoveries-tab', tabIndex: activeView==='discoveries'?0:-1, 'aria-controls': 'discoveries-panel', 'aria-selected': activeView === 'discoveries', onClick: () => setActiveView('discoveries') }, 'NASA mission discoveries')
         ),
         h('div', { id: 'neighbourhood-panel', role: 'tabpanel', 'aria-labelledby': 'neighbourhood-tab', hidden: activeView !== 'neighbourhood' },
           h(FilterPanel, { query, setQuery, maxDistance, setMaxDistance, kind, setKind, sort, setSort, total: data.stars.length, shown: filteredStars.length }),
@@ -351,10 +428,6 @@
 
   loadData().then(data => {
     global.ReactDOM.createRoot(mount).render(h(TrackerErrorBoundary, null, h(TrackerApp, { data })));
-    document.getElementById('tracker-static-fallback')?.setAttribute('hidden', '');
-    mount.setAttribute('aria-busy', 'false');
-    if (bootStatus) bootStatus.textContent = `Enhanced tracker loaded from the same-origin snapshot generated ${formatDate(data.generatedAt)}.`;
-    document.body.dataset.trackerReady = 'true';
   }).catch(error => {
     console.error('Nearby star snapshot unavailable', error);
     mount.setAttribute('aria-busy', 'false');

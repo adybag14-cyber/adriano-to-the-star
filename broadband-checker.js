@@ -1333,7 +1333,7 @@ class BroadbandChecker {
                         ↗ Open in New Tab
                     </a>
                 </div>
-            ` : '<div class="provider-info" style="color: rgba(255,255,255,0.4);">Website: Check provider directly</div>'}
+                    ` : '<div class="provider-info provider-unlisted">Website: Check provider directly</div>'}
             
             <div class="compare-container">
                 <input type="checkbox" id="compare-${index}" class="compare-checkbox" data-provider="${this.escapeHtml(provider.name)}" ${isCompared ? 'checked' : ''}>

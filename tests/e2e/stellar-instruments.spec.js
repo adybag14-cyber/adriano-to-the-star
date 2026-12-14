@@ -172,3 +172,155 @@ test('the texture fallback renders one globe inside the measured mobile frame', 
   const bounds = await globe.boundingBox();
   expect(bounds.height).toBeGreaterThan(145);
 });
+
+async function trackerWithoutWebGL(page) {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      return /webgl/i.test(kind) ? null : get.call(this,kind,...options);
+    };
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/tracker.html',{waitUntil:'domcontentloaded'});
+  const canvas=page.locator('.tracker-canvas[data-projection="orthographic"]');
+  await expect(canvas).toBeVisible();
+  await canvas.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>document.fonts.ready);
+  return canvas;
+}
+
+async function fingerprint(plate) {
+  return plate.evaluate(async canvas => {
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let hash=0, marked=0;
+    for (let i=3;i<pixels.length;i+=4) {
+      if (pixels[i]>180) marked++;
+      hash=(Math.imul(hash,31)+pixels[i])>>>0;
+    }
+    return {hash,marked};
+  });
+}
+
+test('tracker without GL rotates by keyboard, stops at rest and inspects the origin',async ({page}) => {
+  const errors=[];
+  page.on('pageerror',error => errors.push(String(error)));
+  const canvas=await trackerWithoutWebGL(page);
+  await expect(page.locator('.tracker-diagnostics')).toContainText('Canvas 2D');
+  await expect(page.getByRole('button',{name:'Drift paused by preference'})).toBeDisabled();
+  await expect(page.locator('#tracker-static-fallback')).toBeHidden();
+  await expect.poll(async ()=>(await fingerprint(canvas)).marked).toBeGreaterThan(300);
+  const start=await fingerprint(canvas);
+  expect(await fingerprint(canvas)).toEqual(start);
+  await canvas.press('ArrowLeft');
+  expect((await fingerprint(canvas)).hash).not.toBe(start.hash);
+  await canvas.press('Home');
+  expect(await fingerprint(canvas)).toEqual(start);
+  await canvas.click();
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Sun');
+  await expect(page.locator('.tracker-coordinate-block')).toContainText('No sky direction');
+  await canvas.press('Enter');
+  await expect(page.locator('#tracker-detail-title')).toBeFocused();
+  await page.locator('#neighbourhood-tab').press('ArrowRight');
+  await expect(page.locator('#discoveries-tab')).toBeFocused();
+  await expect(page.locator('#discoveries-panel')).toBeVisible();
+  await page.locator('#discoveries-tab').press('Home');
+  await expect(page.locator('#neighbourhood-tab')).toBeFocused();
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Sun');
+  expect(errors).toEqual([]);
+});
+
+test('teaching offsets are optional and never silently change table or detail distances',async ({page}) => {
+  // Remove Three itself as well as the context, exercising independent boot.
+  await page.route('**/three.min.js',route=>route.abort());
+  const plate=await trackerWithoutWebGL(page);
+  const pair=page.getByRole('checkbox',{name:'Separate binary companions for clarity'});
+  await expect(pair).toBeChecked();
+  const message=page.locator('.tracker-pair-note [role="status"]');
+  for (const name of ['Alpha Centauri B','Sirius B','Luyten 726-8 B']) {
+    await expect(message).toContainText(name);
+  }
+  await page.locator('#tracker-search').fill('Sirius B');
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Sirius B');
+  await expect(page.locator('.tracker-offset-note')).toContainText('+0.045 pc along Z');
+  await expect(message).not.toContainText('Alpha Centauri');
+  const table=page.locator('#neighbourhood-panel tbody');
+  const before=await table.innerText();
+  const facts=await page.locator('.tracker-facts').innerText();
+  const coord=await page.locator('.tracker-coordinate-block code').textContent();
+  await pair.press('Space');
+  await expect(pair).not.toBeChecked();
+  await expect(message).toContainText('without display offsets');
+  expect(await table.innerText()).toBe(before);
+  expect(await page.locator('.tracker-facts').innerText()).toBe(facts);
+  expect(await page.locator('.tracker-coordinate-block code').textContent()).toBe(coord);
+  await page.locator('#tracker-search').fill('Proxima');
+  await expect(pair).toHaveCount(0);
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Proxima Cen');
+  await page.locator('#tracker-search').fill('nonexistent-system-4be4');
+  await expect(page.locator('.tracker-empty')).toBeVisible();
+  await expect(plate).toHaveCount(0);
+  await page.locator('#tracker-search').fill('');
+  await expect(plate).toHaveCount(1);
+});
+
+test('tracker restores the static catalogue if no canvas is available',async ({page})=>{
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = function () { return null; };
+  });
+  await page.goto('/tracker.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#tracker-react-root')).toHaveAttribute('data-tracker-error','true');
+  await expect(page.locator('#tracker-boot-status')).toContainText('remains available');
+  await expect(page.locator('#tracker-static-fallback tbody tr').first()).toContainText('Proxima Centauri');
+  await expect(page.locator('#tracker-static-fallback table')).toBeVisible();
+});
+
+test('tracker context loss preserves the current filter, selection and keyboard focus',async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/tracker.html',{waitUntil:'domcontentloaded'});
+  const canvas=page.locator('.tracker-canvas');
+  await expect(canvas).toBeVisible();
+  const projection=await canvas.getAttribute('data-projection');
+  test.skip(projection!=='perspective','Requires WebGL or a software WebGL implementation.');
+  await page.locator('#tracker-search').fill('Proxima');
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Proxima Cen');
+  await canvas.press('ArrowRight');
+  const supported=await canvas.evaluate(node=>{
+    const gl=node.getContext('webgl2')||node.getContext('webgl');
+    const loss=gl?.getExtension('WEBGL_lose_context');
+    loss?.loseContext();
+    return Boolean(loss);
+  });
+  test.skip(!supported,'WEBGL_lose_context unavailable.');
+  await expect(canvas).toHaveAttribute('data-projection','orthographic');
+  await expect(canvas).toHaveCount(1);
+  await expect(canvas).toBeFocused();
+  await expect(page.locator('#tracker-search')).toHaveValue('Proxima');
+  await expect(page.locator('#tracker-detail-title')).toHaveText('Proxima Cen');
+  await expect(page.locator('#tracker-react-root')).toHaveAttribute('aria-busy','false');
+  await expect(page.locator('#tracker-static-fallback')).toBeHidden();
+});
+
+test('Education keeps privacy notice clickable inside the phone controls, not over the globe',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/education.html',{waitUntil:'domcontentloaded'});
+  const toggle=page.locator('#education-menu-toggle');
+  const controls=page.locator('#ui-sidebar');
+  await expect(controls).toHaveAttribute('inert','');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  const link=page.locator('#ui-sidebar .ita-policy-links a');
+  await expect(link).toHaveAttribute('href','privacy.html');
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await link.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(controls).toHaveAttribute('inert','');
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await link.click();
+  await expect(page).toHaveURL(/\/privacy\.html/);
+});
