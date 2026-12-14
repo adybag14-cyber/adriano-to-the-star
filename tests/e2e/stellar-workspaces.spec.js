@@ -298,3 +298,56 @@ test('the field relay leads to adjacent tools and does not enter immersive pages
     await context.close();
   }
 });
+
+// Browser interaction only: no entries, no submit, no account creation.
+test('member dialogs have one accessible form, contain focus and return it after closing', async ({page},proof) => {
+  const attemptedSubmit=[];
+  await page.route('**/*',route=>{
+    const request=route.request(), url=new URL(request.url());
+    if (!['GET','HEAD'].includes(request.method())) {
+      attemptedSubmit.push(request.method());
+      return route.abort();
+    }
+    return url.origin===base.origin || ['blob:','data:'].includes(url.protocol) ? route.continue() : route.abort();
+  });
+  const capture=async(name,dialog)=>proof.attach(name,{
+    body:await dialog.screenshot({type:'jpeg',quality:88,animations:'disabled'}),contentType:'image/jpeg'
+  });
+  await visit(page,'members',320);
+  const main=page.locator('#logged-out-view .cosmic-login-button');
+  await main.focus();
+  await main.press('Enter');
+  const signin=page.getByRole('dialog',{name:'Member sign-in'});
+  await expect(signin).toBeVisible();
+  await expect(signin.getByRole('textbox',{name:'Username or email'})).toBeFocused();
+  await expect(signin.getByLabel('Password',{exact:true})).toHaveValue('');
+  await inBounds(page,'.member-dialog[open], .member-dialog[open] input');
+  await capture('sign-in-320',signin);
+  await signin.getByRole('button',{name:'Create a profile'}).press('Enter');
+  const register=page.getByRole('dialog',{name:'Create a local profile'});
+  await expect(register).toBeVisible();
+  await expect(signin).toHaveCount(0);
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await expect(register.getByLabel('Username',{exact:true})).toBeFocused();
+  await expect(register.getByLabel('Full name (optional)')).toHaveValue('');
+  await inBounds(page,'.member-dialog[open], .member-dialog[open] input');
+  await capture('register-320', register);
+  for (let n=0;n<8;n++) {
+    await page.keyboard.press('Tab');
+    expect(await register.evaluate(root=>root.contains(document.activeElement) ||
+        document.activeElement===document.body)).toBeTruthy();
+  }
+  await register.getByRole('button',{name:'Go to sign-in'}).press('Enter');
+  await expect(signin).toBeVisible();
+  await expect(register).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(main).toBeFocused();
+  await page.setViewportSize({width:1440,height:950});
+  await main.press('Enter');
+  await capture('sign-in-1440',signin);
+  await signin.getByRole('button',{name:'Close member sign-in'}).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(main).toBeFocused();
+  expect(attemptedSubmit).toEqual([]);
+});

@@ -186,6 +186,10 @@ count of indexable URLs or of catalogue objects.
   records from modelled views, the footer and policy links stay where they
   were, and the Relay needs no script, font or image request of its own.
   Standalone tools, redirect routes and full-screen studies are excluded.
+- The Members page uses a single visible profile dialog at a time. Moving
+  between sign-in and setup preserves the original keyboard return point;
+  Escape or the named close button closes the form. This changes navigation
+  and labeling, not browser-local account storage or authentication.
 
 ## Local review, not a deployment
 

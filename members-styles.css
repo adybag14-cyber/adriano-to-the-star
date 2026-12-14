@@ -464,3 +464,125 @@
     }
 }
 
+/* Small native browser-local profile panels; no provider or extra artwork. */
+.member-dialog {
+  --profile-panel: #0d1523;
+  --profile-edge: #414e62;
+  --profile-ink: #f2ede8;
+  --profile-muted: #bbc4d2;
+  --profile-hot: #ffb49d;
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: min(90vh, 48rem);
+  max-height: min(90dvh, 48rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--profile-ink);
+  border: 1px solid var(--profile-edge);
+  border-radius: .5rem;
+  background: radial-gradient(ellipse at 100% 0%, #22304b, transparent 57%), var(--profile-panel);
+  text-align: left;
+}
+.member-dialog:not([open]) { display: none; }
+.member-dialog::backdrop { background: rgb(2 5 11 / 82%); }
+body:has(.member-dialog:modal) { overflow: hidden; }
+.member-dialog .member-dialog-top {
+  position: relative;
+  padding-right: 2.65rem;
+  padding-bottom: .8rem;
+  margin-bottom: .85rem;
+  border-bottom: 1px solid var(--profile-edge);
+}
+.member-dialog .member-dialog-index {
+  margin: 0 0 .55rem;
+  color: var(--profile-hot);
+  font: 600 .7rem/1.3 ui-monospace, monospace;
+  letter-spacing: .11em;
+}
+.member-dialog .member-dialog-top h2 {
+  margin: 0 0 .5rem;
+  color: var(--profile-ink);
+  font-size: clamp(1.5rem, 5vw, 2.22rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+.member-dialog .member-dialog-top p:not(.member-dialog-index),
+.member-dialog .member-dialog-switch { margin: 0; color: var(--profile-muted); line-height: 1.5; }
+.member-dialog [data-member-close] {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--profile-ink);
+  background: transparent;
+  border: 1px solid var(--profile-edge);
+  border-radius: .25rem;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.member-dialog form { display: grid; gap: .8rem; }
+.member-dialog .member-field { display: grid; gap: .28rem; }
+.member-dialog label { margin: 0; color: var(--profile-ink); font-size: .88rem; }
+.member-dialog input {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: .5rem .7rem;
+  color: var(--profile-ink);
+  background: #0a101a;
+  border: 1px solid #55647b;
+  border-radius: .25rem;
+  font: inherit;
+}
+.member-dialog .member-dialog-submit {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: .5rem 1.15rem;
+  color: #15131b;
+  background: var(--profile-hot);
+  border: 1px solid var(--profile-hot);
+  border-radius: .25rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.member-dialog .member-dialog-switch { margin-top: .5rem; }
+.member-dialog [data-member-view] {
+  min-height: 2.75rem;
+  padding: .35rem .12rem;
+  border: 0;
+  color: var(--profile-hot);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  cursor: pointer;
+}
+.member-dialog :is(button,input):focus-visible {
+  outline: 2px solid var(--profile-hot);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .member-dialog { border-color: CanvasText; }
+  .member-dialog :is(button,input):focus-visible { outline-color: Highlight; }
+}
+
+#logged-out-view button.register-link {
+  padding: .3em .12em;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+#logged-out-view button.register-link:focus-visible {
+  outline: 2px solid #ffb49d;
+  outline-offset: 3px;
+}
+

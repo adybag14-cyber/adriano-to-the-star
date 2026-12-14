@@ -106,7 +106,7 @@
                     <h2>🌟 Member Portal</h2>
                     <div class="user-info">
                         <span class="user-display"></span>
-                        <button class="login-button" onclick="showModal('login-modal')">Login</button>
+                        <button class="login-button" type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal">Login</button>
                         <button class="logout-button" onclick="authManager.logout()"
                             style="display: none;">Logout</button>
                     </div>
@@ -147,7 +147,7 @@
                                 local learning tools. This is not a shared online account.</p>
 
                             <div class="login-button-wrapper">
-                                <button onclick="showModal('login-modal')" class="cosmic-login-button"
+                                <button type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal" class="cosmic-login-button"
                                     data-hover="lift">
                                     <span class="button-glow"></span>
                                     <span class="button-text">
@@ -166,10 +166,10 @@
 
                             <p class="login-footer">
                                 Don't have an account?
-                                <a href="#" onclick="showModal('register-modal')" class="register-link">
+                                <button type="button" data-member-view="register" class="register-link" aria-haspopup="dialog" aria-controls="register-modal">
                                     <span>Create one now</span>
                                     <span class="link-underline"></span>
-                                </a>
+                                </button>
                             </p>
                         </div>
                     </div>
@@ -181,7 +181,7 @@
                         <h2>🎖️ Member Dashboard</h2>
                         <div class="user-info">
                             <span class="user-display"></span>
-                            <button class="login-button" onclick="showModal('login-modal')"
+                            <button class="login-button" type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal"
                                 style="display: none;">Login</button>
                             <button class="logout-button" onclick="authManager.logout()">Logout</button>
                         </div>
@@ -258,66 +258,119 @@
             </div>
         </section>
 
-        <!-- Login Modal -->
-        <div id="login-modal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>🔐 Member Login</h2>
-                    <button class="close-modal" onclick="hideModal('login-modal')">×</button>
+        <!-- Profile controls are local to this browser and never submit without JS. -->
+        <dialog id="login-modal" class="member-dialog" aria-labelledby="member-login-title" aria-describedby="member-login-note">
+            <header class="member-dialog-top">
+                <p class="member-dialog-index">MISSION COMMONS / 01</p>
+                <h2 id="member-login-title">Member sign-in</h2>
+                <p id="member-login-note">Use the profile already saved in this browser.</p>
+                <button type="button" data-member-close aria-label="Close member sign-in"><span aria-hidden="true">×</span></button>
+            </header>
+            <form id="login-form" method="dialog" onsubmit="handleLogin(event)">
+                <div class="member-field">
+                    <label for="login-username">Username or email</label>
+                    <input type="text" id="login-username" autocomplete="username" autofocus required>
                 </div>
-                <form id="login-form" onsubmit="handleLogin(event)">
-                    <div class="form-group">
-                        <label>Username or Email</label>
-                        <input type="text" id="login-username" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="login-password" required>
-                    </div>
-                    <button type="submit" class="submit-btn">Login</button>
-                </form>
-                <p class="form-footer">
-                    Don't have an account? <a href="#"
-                        onclick="hideModal('login-modal'); showModal('register-modal');">Register</a>
-                </p>
-            </div>
-        </div>
+                <div class="member-field">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="member-dialog-submit">Sign in</button>
+            </form>
+            <p class="member-dialog-switch">New here?
+                <button type="button" data-member-view="register" aria-haspopup="dialog" aria-controls="register-modal">Create a profile</button>
+            </p>
+        </dialog>
 
-        <!-- Register Modal -->
-        <div id="register-modal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>📝 Create Account</h2>
-                    <button class="close-modal" onclick="hideModal('register-modal')">×</button>
+        <dialog id="register-modal" class="member-dialog" aria-labelledby="member-register-title" aria-describedby="member-register-note">
+            <header class="member-dialog-top">
+                <p class="member-dialog-index">MISSION COMMONS / 02</p>
+                <h2 id="member-register-title">Create a local profile</h2>
+                <p id="member-register-note">This setup does not create a shared online account.</p>
+                <button type="button" data-member-close aria-label="Close profile setup"><span aria-hidden="true">×</span></button>
+            </header>
+            <form id="register-form" method="dialog" onsubmit="handleRegister(event)">
+                <div class="member-field">
+                    <label for="register-username">Username</label>
+                    <input type="text" id="register-username" autocomplete="username" autofocus required minlength="3">
                 </div>
-                <form id="register-form" onsubmit="handleRegister(event)">
-                    <div class="form-group">
-                        <label>Username</label>
-                        <input type="text" id="register-username" required minlength="3">
-                    </div>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="register-email" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Full Name</label>
-                        <input type="text" id="register-fullname">
-                    </div>
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="register-password" required minlength="8">
-                    </div>
-                    <button type="submit" class="submit-btn">Create Account</button>
-                </form>
-                <p class="form-footer">
-                    Already have an account? <a href="#"
-                        onclick="hideModal('register-modal'); showModal('login-modal');">Login</a>
-                </p>
-            </div>
-        </div>
+                <div class="member-field">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" autocomplete="email" required>
+                </div>
+                <div class="member-field">
+                    <label for="register-fullname">Full name (optional)</label>
+                    <input type="text" id="register-fullname" autocomplete="name">
+                </div>
+                <div class="member-field">
+                    <label for="register-password">Password</label>
+                    <input type="password" id="register-password" autocomplete="new-password" required minlength="8">
+                </div>
+                <button type="submit" class="member-dialog-submit">Create profile</button>
+            </form>
+            <p class="member-dialog-switch">Already have a local profile?
+                <button type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal">Go to sign-in</button>
+            </p>
+        </dialog>
     </main>
 
     <script>
+        // Local Member UI only. The browser-local auth methods, submit handlers,
+        // persistence and claim-return policy are unchanged. Never collect values here.
+        const memberDialogs = {
+            login: document.getElementById('login-modal'),
+            register: document.getElementById('register-modal'),
+        };
+        let activeMemberDialog = null;
+        let memberReturnFocus = null;
+
+        function finishMemberDialog(dialog) {
+            if (activeMemberDialog !== dialog || dialog.open || dialog.hasAttribute('open')) return;
+            activeMemberDialog = null;
+            const fallback = document.querySelector('#logged-out-view [data-member-view="login"]');
+            const target = memberReturnFocus?.isConnected && memberReturnFocus !== document.body &&
+                memberReturnFocus !== document.documentElement && memberReturnFocus.getClientRects().length
+                ? memberReturnFocus : fallback;
+            memberReturnFocus = null;
+            target?.focus({preventScroll: true});
+        }
+
+        function closeMemberDialog(dialog) {
+            if (!dialog?.hasAttribute('open')) return;
+            if (typeof dialog.close === 'function') dialog.close();
+            else {
+                dialog.removeAttribute('open');
+                finishMemberDialog(dialog);
+            }
+        }
+
+        function openMemberDialog(view, trigger = null) {
+            if (!Object.hasOwn(memberDialogs, view)) return;
+            const next = memberDialogs[view];
+            if (!next || next === activeMemberDialog || next.hasAttribute('open')) return;
+            const old = activeMemberDialog;
+            if (!old) memberReturnFocus = trigger || document.activeElement;
+            activeMemberDialog = next;
+            closeMemberDialog(old);
+            if (typeof next.showModal === 'function') next.showModal();
+            else next.setAttribute('open', '');
+            next.querySelector('input')?.focus({preventScroll: true});
+        }
+
+        for (const dialog of Object.values(memberDialogs)) {
+            dialog.addEventListener('close', () => finishMemberDialog(dialog));
+            dialog.addEventListener('keydown', event => {
+                // An older engine gets non-modal inline disclosure, not a fake focus trap.
+                if (typeof dialog.close !== 'function' && event.key === 'Escape') closeMemberDialog(dialog);
+            });
+        }
+        document.addEventListener('click', event => {
+            const trigger = event.target.closest?.('[data-member-view],[data-member-close]');
+            if (!trigger) return;
+            if (trigger.hasAttribute('data-member-close')) closeMemberDialog(trigger.closest('dialog'));
+            else openMemberDialog(trigger.dataset.memberView, trigger);
+        });
+
         // Check auth status on page load
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof authManager !== 'undefined') {
@@ -364,9 +417,7 @@
                             sessionStorage.setItem('pendingClaim', claimKepid);
                             // Auto-show login modal after a short delay
                             setTimeout(() => {
-                                if (typeof showModal === 'function') {
-                                    showModal('login-modal');
-                                }
+                                openMemberDialog('login');
                             }, 500);
                         }
                     }
@@ -386,7 +437,7 @@
 
             const result = await authManager.login(username, password);
             if (result.success) {
-                hideModal('login-modal');
+                closeMemberDialog(memberDialogs.login);
 
                 // Check for redirect after login
                 const urlParams = new URLSearchParams(window.location.search);
@@ -434,7 +485,7 @@
             try {
                 const result = await authManager.register(username, email, password, fullName);
                 if (result.success) {
-                    hideModal('register-modal');
+                    closeMemberDialog(memberDialogs.register);
 
                     // Check for redirect after registration
                     const urlParams = new URLSearchParams(window.location.search);
