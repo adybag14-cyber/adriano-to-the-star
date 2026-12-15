@@ -1410,3 +1410,121 @@ body.database-page[data-stellar-page="database"] #planet-search {
     margin-block-start: .55em;
   }
 }
+
+/* Catalogue result instrument: raise useful text, not the decorative layer. */
+body[data-stellar-page="database"] #results-container .ita-planet-card {
+  --record-label: #a9bdd2;
+  --record-ink: #e4edf7;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-eyebrow,
+body[data-stellar-page="database"] #results-container .ita-planet-card .ita-metric span,
+body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-telemetry span {
+  color: var(--record-label) !important;
+  font: 560 .68rem/1.3 var(--atlas-sans,system-ui) !important;
+  letter-spacing: .06em !important;
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-metric strong,.ita-card-telemetry strong) {
+  color: var(--record-ink);
+  font: 620 .81rem/1.3 var(--atlas-sans,system-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-telemetry > div {
+  min-inline-size: 0;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-status,.ita-availability) {
+  font-size: .625rem;
+  letter-spacing: .06em;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card .ita-availability { color: var(--record-label); }
+body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-card-primary,.ita-card-action,.ita-card-utility) {
+  font-size: .73rem !important;
+  line-height: 1.1 !important;
+  overflow-wrap: anywhere;
+  padding-block: .3rem !important;
+}
+body[data-stellar-page="database"] #results-container .ita-planet-card button:focus-visible {
+  outline: 2px solid #c4f0ff;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-card-action,.ita-card-utility) {
+    min-block-size: 44px !important;
+  }
+}
+@media (min-width: 1000px) {
+  body[data-stellar-page="database"] #results-container .planets-grid:has(> .ita-planet-card:only-child) {
+    grid-template-columns: minmax(0,49rem) !important;
+  }
+  body[data-stellar-page="database"] #results-container .planets-grid > .ita-planet-card:only-child {
+    display: grid !important;
+    grid-template-columns: minmax(14rem,.9fr) minmax(0,1.65fr);
+    gap: .6rem clamp(1rem,2.5vw,2.1rem);
+    align-items: start;
+  }
+  body[data-stellar-page="database"] #results-container .planets-grid > .ita-planet-card:only-child .ita-card-heading {
+    min-inline-size: 0;
+    align-self: center;
+    border-inline-start: 1px solid #bc8d6e80;
+    padding-inline-start: clamp(.75rem,1.8vw,1.45rem);
+    overflow-wrap: anywhere;
+  }
+  body[data-stellar-page="database"] #results-container .planets-grid > .ita-planet-card:only-child .ita-card-heading h3 {
+    font-size: clamp(1.42rem,2.05vw,1.9rem) !important;
+    letter-spacing: 0 !important;
+  }
+  body[data-stellar-page="database"] #results-container .planets-grid > .ita-planet-card:only-child > :is(.ita-card-metrics,.ita-card-telemetry,.ita-card-actions,.ita-card-utility-actions,.ai-description-container) {
+    grid-column: 1 / -1;
+    margin-block: 0;
+  }
+}
+@media (forced-colors: active) {
+  body[data-stellar-page="database"] #results-container .ita-planet-card {
+    --record-label: CanvasText;
+    --record-ink: CanvasText;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card button:focus-visible { outline-color: Highlight; }
+}
+/* Keep complete control words visible at 320px; retain readable telemetry and touch targets. */
+@media (max-width: 430px) {
+  body[data-stellar-page="database"] #results-container .ita-planet-card {
+    row-gap: 0;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-heading {
+    margin-block-end: .56rem;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card .observatory-facility {
+    margin-block: .45rem 0 !important;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-card-metrics,.ita-card-telemetry) {
+    gap: .42rem;
+    margin-block-end: .58rem;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-metric,.ita-card-telemetry > div) {
+    padding: .52rem .46rem;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card :is(.ita-metric,.ita-card-telemetry) span {
+    letter-spacing: .035em !important;
+    overflow-wrap: normal;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-actions {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    margin-block-start: 0;
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-action {
+    padding-inline: .35rem !important;
+    overflow-wrap: break-word;
+  }
+}
+
+/* On the smallest phones, give Compare its natural word width without hard clipping. */
+@media (max-width: 355px) {
+  body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-utility-actions {
+    grid-template-columns: minmax(0,1.08fr) minmax(0,.89fr) minmax(0,1.03fr);
+  }
+  body[data-stellar-page="database"] #results-container .ita-planet-card .ita-card-utility {
+    padding-inline: .2rem !important;
+    overflow-wrap: break-word;
+  }
+}
