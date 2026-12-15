@@ -3,12 +3,30 @@
  * Displays the same-origin, build-cached launch and space-news snapshot.
  */
 /* global SpaceAPIIntegrations */
+const ARCHIVE_DAYLINE_ART = "<svg class=\"calendar-dayline-optic\" viewBox=\"0 0 236 144\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" focusable=\"false\">\n  <defs>\n    <linearGradient id=\"cdl-chamfer\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop stop-color=\"#819ba9\"/><stop offset=\".48\" stop-color=\"#203949\"/><stop offset=\".77\" stop-color=\"#b68872\"/><stop offset=\"1\" stop-color=\"#263744\"/></linearGradient>\n    <radialGradient id=\"cdl-well\" cx=\"73%\" cy=\"11%\" r=\"89%\"><stop stop-color=\"#334e64\" stop-opacity=\".75\"/><stop offset=\".46\" stop-color=\"#132a3c\" stop-opacity=\".63\"/><stop offset=\"1\" stop-color=\"#0b1220\" stop-opacity=\".9\"/></radialGradient>\n  </defs>\n  <path d=\"m34 71 44-50 75-9 56 26 14 41-39 38-86 12-41-18Z\" fill=\"url(#cdl-well)\" stroke=\"#435a6c\" stroke-opacity=\".65\"/>\n  <circle cx=\"127\" cy=\"71\" r=\"45\" fill=\"none\" stroke=\"url(#cdl-chamfer)\" stroke-width=\"1.5\"/>\n  <path d=\"M114 28A45 45 0 0 1 167 52M169 86a45 45 0 0 1-46 29\" fill=\"none\" stroke=\"#92b4be\" stroke-opacity=\".38\"/>\n  <path d=\"M121.6 19.3L121.1 15.3M131.5 19.2L131.9 15.2M150.6 24.7L152.4 21.1M159 30L161.5 26.9M172 45L175.5 43M176.2 54.1L179.9 52.8M178.9 73.7L182.9 73.9M177.5 83.6L181.3 84.5M169.1 101.6L172.3 103.9M162.5 109L165.2 112M145.6 119.5L147.1 123.3M136 122.2L136.7 126.1\" fill=\"none\" stroke=\"#93acb9\" stroke-width=\".6\" stroke-opacity=\".36\"/><path d=\"M112.4 23.2L110.3 16.5M140.8 22.9L142.7 16.2M164.7 38.2L170 33.6M176.5 64L183.4 63.1M172.3 92.1L178.7 95.1M153.5 113.4L157.2 119.3M126.1 121L126 128\" fill=\"none\" stroke=\"#b8ced0\" stroke-opacity=\".62\"/>\n  <path d=\"M44 83h42l20-13h40l19-12h47m-144 37h37l18-11h25l25-15h39\" fill=\"none\" stroke=\"url(#cdl-chamfer)\" stroke-width=\"1.05\" stroke-linecap=\"round\"/>\n  <path d=\"M127 62v18m-9-9h18\" fill=\"none\" stroke=\"#748f9b\" stroke-opacity=\".35\"/>\n  <path d=\"m146 67 3.5 3.5-3.5 3.5-3.5-3.5Z\" fill=\"#e1b394\"/><path d=\"M184 104h20\" stroke=\"#879daf\" stroke-opacity=\".35\"/>\n</svg>";
+
+function readArchivePanel({ phase, eventCount, generatedAt }) {
+    if (phase === 'loading') return { message: 'Reading the release snapshot…', date: null };
+    if (phase !== 'ready') return { message: 'The local release snapshot could not be read.', date: null };
+    const date = typeof generatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(generatedAt)
+        ? new Date(generatedAt)
+        : null;
+    return {
+        message: eventCount
+            ? 'Times are local. A listed launch time does not confirm a launch took place.'
+            : 'This release snapshot has no dated launch or news entries.',
+        date: date && Number.isFinite(date.getTime()) ? date : null
+    };
+}
 
 class EventCalendar {
     constructor() {
         this.spaceAPI = null;
         this.events = [];
         this.loading = true;
+        this.archiveState = 'loading';
+        this.archiveGeneratedAt = null;
+        this.pendingArchive = null;
         this.currentDate = new Date();
         this.selectedDate = new Date();
         this.viewMode = 'month'; // month, week, day, list
@@ -51,7 +69,8 @@ class EventCalendar {
         container.innerHTML = `
             <div class="event-calendar">
                 <div class="calendar-header">
-                    <h2>Space Events Calendar</h2>
+                    <div class="archive-dayline-title"><p class="archive-dayline-kicker" aria-hidden="true">RELEASE CHRONOGRAPH</p><h2>Space Events Calendar</h2></div>
+                    ${ARCHIVE_DAYLINE_ART}
                     <div class="calendar-controls" role="group" aria-label="Calendar view and period">
                         <button type="button" class="view-btn active" id="view-month" data-view="month" aria-pressed="true">Month</button>
                         <button type="button" class="view-btn" id="view-week" data-view="week" aria-pressed="false">Week</button>
@@ -63,7 +82,12 @@ class EventCalendar {
                     </div>
                 </div>
 
-                <div id="calendar-source"><span role="status"></span></div>
+                <div id="calendar-source">
+                    <div class="archive-dayline-source-copy">
+                        <span id="calendar-source-status" role="status" tabindex="-1" aria-atomic="true"></span>
+                        <p class="archive-dayline-date" hidden></p>
+                    </div>
+                </div>
                 <div class="calendar-view" id="calendar-view">
                     <!-- Calendar will be rendered here -->
                 </div>
@@ -119,16 +143,39 @@ class EventCalendar {
     /**
      * Load events from APIs
      */
-    async loadEvents() {
+    loadEvents(retry = false) {
+        if (this.pendingArchive) return this.pendingArchive;
+        if (retry) {
+            this.loading = true;
+            this.archiveState = 'loading';
+            this.archiveGeneratedAt = null;
+            if (this.spaceAPI) this.spaceAPI.staticFeedPromise = null;
+            this.renderCalendar();
+            document.getElementById('calendar-source-status')?.focus({ preventScroll: true });
+        }
+        this.pendingArchive = this.readArchive().finally(() => { this.pendingArchive = null; });
+        return this.pendingArchive;
+    }
+
+    async readArchive() {
         if (!this.spaceAPI || typeof this.spaceAPI.getBuildCachedUpdates !== 'function') {
             this.events = [];
             this.loading = false;
+            this.archiveState = 'unavailable';
             this.renderCalendar();
             return;
         }
 
         try {
             const snapshot = await this.spaceAPI.getBuildCachedUpdates();
+            if (snapshot?.snapshotState === 'unavailable') {
+                this.events = [];
+                this.archiveState = 'unavailable';
+                this.archiveGeneratedAt = null;
+                return;
+            }
+            this.archiveState = 'ready';
+            this.archiveGeneratedAt = snapshot.snapshotGeneratedAt || null;
             const launches = { status: 'fulfilled', value: snapshot.launches || [] };
             const news = { status: 'fulfilled', value: snapshot.news || [] };
 
@@ -176,6 +223,8 @@ class EventCalendar {
             this.events.sort((a, b) => a.date - b.date);
         } catch (error) {
             this.events = [];
+            this.archiveState = 'unavailable';
+            this.archiveGeneratedAt = null;
             console.error('Error loading events:', error);
         } finally {
             this.loading = false;
@@ -192,19 +241,38 @@ class EventCalendar {
         const hadDateFocus = view.contains(document.activeElement) &&
             document.activeElement.hasAttribute('data-calendar-date');
         const source = document.getElementById('calendar-source');
-        const noData = this.loading || !this.events.length;
         const latest = this.events.at(-1)?.date;
-        const message = noData
-            ? this.loading ? 'Loading calendar snapshot…' : 'No dated entries available. The snapshot may be empty or offline.'
-            : 'Times are local. Scheduled launches are not flight confirmations.';
-        // The latest dated record can be months away from the current month.
-        // Make the archive reachable without implying it is a live feed.
+        const reading = readArchivePanel({ phase: this.archiveState, eventCount: this.events.length, generatedAt: this.archiveGeneratedAt });
         const status = source.querySelector('[role="status"]');
-        if (status.textContent !== message) status.textContent = message;
-        source.querySelector('button')?.remove();
-        if (latest && this.viewMode !== 'list') {
+        if (status.textContent !== reading.message) status.textContent = reading.message;
+        const stamp = source.querySelector('.archive-dayline-date');
+        const previous = stamp.querySelector('time');
+        if (reading.date) {
+            const iso = reading.date.toISOString();
+            if (previous?.dateTime !== iso) {
+                const time = document.createElement('time');
+                time.dateTime = iso;
+                time.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(reading.date) + ' UTC';
+                stamp.replaceChildren(document.createTextNode('Snapshot generated '), time);
+            }
+            stamp.hidden = false;
+        } else {
+            stamp.hidden = true;
+            stamp.replaceChildren();
+        }
+        source.dataset.archiveState = this.archiveState;
+        source.querySelector('[data-calendar-source-action]')?.remove();
+        if (this.archiveState === 'unavailable') {
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.dataset.calendarSourceAction = 'retry';
+            retry.textContent = 'Retry snapshot';
+            retry.addEventListener('click', () => this.loadEvents(true));
+            source.appendChild(retry);
+        } else if (latest && this.viewMode !== 'list') {
             const jump = document.createElement('button');
             jump.type = 'button';
+            jump.dataset.calendarSourceAction = 'jump';
             jump.textContent = 'Jump to ' + latest.toLocaleDateString('en-US', { dateStyle: 'medium' });
             jump.addEventListener('click', () => {
                 this.selectDate(latest);
@@ -402,7 +470,7 @@ class EventCalendar {
                                 ${event.link ? '<span class="event-source-note">Source link available in details</span>' : ''}
                             </div>
                         </button>
-                    `).join('') : '<p class="no-events">No records for this day in the available snapshot.</p>'}
+                    `).join('') : '<p class="no-events">' + this.archiveEmptyMessage('day') + '</p>'}
                 </div>
             </div>
         `;
@@ -444,12 +512,20 @@ class EventCalendar {
                                 </div>
                             </div>
                         </button>
-                    `).join('') : ''}
+                    `).join('') : '<p class="no-events">' + this.archiveEmptyMessage('list') + '</p>'}
                 </div>
             </div>
         `;
 
         container.innerHTML = html;
+    }
+
+    archiveEmptyMessage(view) {
+        if (this.archiveState === 'loading') return 'Reading the release snapshot…';
+        if (this.archiveState === 'unavailable') return 'Calendar records are unavailable until the release snapshot can be read.';
+        return view === 'day'
+            ? 'No records for this day in the available snapshot.'
+            : 'No dated launch or news entries in this release snapshot.';
     }
 
     /**
@@ -479,7 +555,7 @@ class EventCalendar {
                             </button>
                         `).join('') : '<p class="no-events-small">No records for today in this snapshot.</p>'}
                     </div>
-                    <h4>${futureEvents.length ? 'Upcoming' : 'Latest snapshot'}</h4>
+                    <h4>${futureEvents.length ? 'Scheduled in this snapshot' : 'Latest snapshot'}</h4>
                     <div class="upcoming-events">
                         ${upcomingEvents.map(event => `
                             <button type="button" class="sidebar-event ${event.type}" data-event-id="${this.escapeHtml(event.id)}">

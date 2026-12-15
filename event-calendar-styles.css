@@ -675,3 +675,158 @@ button.sidebar-event:focus-visible,
         gap: 1rem;
     }
 }
+
+/* Launch Calendar Dayline concept; verify exact before/after before adoption. */
+body[data-stellar-page="event-calendar"] #event-calendar-container .event-calendar {
+  --dayline-ink: #eeeae2;
+  --dayline-soft: #aec1ca;
+  --dayline-rim: #647d8d;
+  --dayline-warm: #dfb698;
+  --dayline-shell: #101925;
+  --dayline-blue: #193547;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(5rem,12vw,8rem);
+  align-items: center;
+  gap: clamp(.65rem, 1.45vw, 1.15rem);
+  padding: clamp(.85rem, 1.6vw, 1.2rem);
+  border: 1px solid var(--dayline-rim);
+  border-radius: .8rem .8rem .8rem .25rem;
+  background: radial-gradient(ellipse at 82% 7%, var(--dayline-blue), transparent 65%), var(--dayline-shell);
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-title { min-inline-size: 0; }
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-title h2 {
+  color: var(--dayline-ink);
+  text-align: start;
+  line-height: 1.04;
+  font-weight: 530;
+  letter-spacing: -.025em;
+  font-size: clamp(1.36rem,2.18vw,2.05rem);
+  max-inline-size: 19ch;
+  text-wrap: pretty;
+  margin: .3rem 0 0;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-kicker {
+  font: .74rem/1.5 ui-monospace, monospace;
+  color: var(--dayline-warm);
+  letter-spacing: .16em;
+  margin: 0 0 .7rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  pointer-events: none;
+  transform: translateY(2px) rotate(-1deg);
+  transition: transform 480ms cubic-bezier(.2,.75,.3,1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header:is(:hover,:focus-within) .calendar-dayline-optic {
+    transform: translateY(-2px) rotate(0deg);
+  }
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-controls {
+  grid-column: 1/-1;
+  margin: 0;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--dayline-rim);
+  border-radius: .38rem;
+  padding: .72rem .9rem;
+  background: #111e29;
+  color: var(--dayline-ink);
+  gap: .6rem 1.2rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source[data-archive-state="unavailable"] {
+  border-inline-start: 3px solid var(--dayline-warm);
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-source-copy {
+  flex: 1 1 17rem;
+  min-inline-size: 0;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-date {
+  margin: .25rem 0 0;
+  color: var(--dayline-soft);
+  font-variant-numeric: tabular-nums;
+  font-size: .92rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-date[hidden] { display: none; }
+body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source button[data-calendar-source-action] {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: .45rem .85rem;
+  border: 1px solid var(--dayline-rim);
+  border-radius: .32rem;
+  background: #223543;
+  color: var(--dayline-ink);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.3;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source button[data-calendar-source-action="retry"] {
+  background: #26303d;
+  border-color: var(--dayline-warm);
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container :is(#calendar-source-status,#calendar-source button):focus-visible {
+  outline: 2px solid #e0f3ff;
+  outline-offset: 3px;
+}
+@media (min-width: 920px) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+    grid-template-columns: minmax(0,1fr) 46% clamp(4.75rem,8vw,6rem);
+  }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header .calendar-dayline-optic {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header .calendar-controls {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: end;
+  }
+}
+@media (max-width: 690px) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+    grid-template-columns: minmax(0,1fr);
+    padding-block: .57rem;
+    row-gap: .56rem;
+  }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-kicker { margin-block-end: .5rem; }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic { display: none; }
+  body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source .archive-dayline-source-copy { flex-basis: 100%; }
+}
+@media (min-width: 361px) and (max-width: 690px) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header { grid-template-columns: minmax(0,1fr) clamp(4.15rem,20vw,6rem); }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic { display: block; transform: none; transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic { transition: none; transform: none; }
+}
+@media (prefers-reduced-data: reduce), print {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic { display: none; }
+}
+@media (min-width: 920px) and (prefers-reduced-data: reduce), (min-width: 920px) and (forced-colors: active), print and (min-width: 920px) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+    grid-template-columns: minmax(0,1fr) 51%;
+  }
+}
+@media (forced-colors: active) {
+  body[data-stellar-page="event-calendar"] #event-calendar-container .event-calendar {
+    --dayline-ink: CanvasText;
+    --dayline-soft: CanvasText;
+    --dayline-rim: CanvasText;
+    --dayline-warm: Highlight;
+    --dayline-shell: Canvas;
+  }
+  body[data-stellar-page="event-calendar"] #event-calendar-container :is(.calendar-header,#calendar-source,#calendar-source button[data-calendar-source-action]) {
+    background: Canvas;
+  }
+  body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-dayline-optic { display: none; }
+  body[data-stellar-page="event-calendar"] #event-calendar-container :is(#calendar-source-status,#calendar-source button):focus-visible {
+    outline-color: Highlight;
+  }
+}
