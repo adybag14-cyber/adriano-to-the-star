@@ -81,9 +81,39 @@
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <div id="star-map-container" class="star-map-container">
-                    <p class="stellar-map-noscript">The interactive catalogue is loading. It includes nearby stars, Kepler targets, exoplanet hosts, keyboard navigation, search, pan and zoom.</p>
-                    <noscript><p class="stellar-map-noscript">JavaScript is required for the interactive projection. The source links remain available through NASA Exoplanet Archive, ESA Gaia and CDS SIMBAD.</p></noscript>
-                </div>
+<div class="stellar-map-standby" role="region" aria-labelledby="star-map-standby-title" data-map-startup-state="standby">
+    <div class="stellar-map-standby-copy">
+        <p class="stellar-map-standby-kicker">OBSERVATORY STANDBY · CATALOGUE SOURCES</p>
+        <h2 id="star-map-standby-title">Open the source catalogues</h2>
+        <p class="stellar-map-standby-status" data-map-startup-status role="status">The interactive projection requires JavaScript. The original source catalogues are available below.</p>
+        <nav aria-label="Star Map source catalogues" class="stellar-map-standby-links">
+            <a href="https://exoplanetarchive.ipac.caltech.edu/" rel="noopener noreferrer" target="_blank">NASA Exoplanet Archive</a>
+            <a href="https://www.cosmos.esa.int/web/gaia/dr3" rel="noopener noreferrer" target="_blank">ESA Gaia DR3</a>
+            <a href="https://simbad.cds.unistra.fr/simbad/" rel="noopener noreferrer" target="_blank">CDS SIMBAD</a>
+        </nav>
+    </div>
+    <svg class="stellar-map-standby-optic" viewBox="0 0 256 218" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="standby-optic-ink" x1="0" x2="1">
+                <stop offset="0" stop-color="#829eba"/>
+                <stop offset=".49" stop-color="#d3a077"/>
+                <stop offset="1" stop-color="#79dfe8"/>
+            </linearGradient>
+        </defs>
+        <g fill="none" stroke="url(#standby-optic-ink)" stroke-width="1">
+            <path opacity=".30" d="M128 11v196M30 109h196m-45-53L75 162m106 0L75 56"/>
+            <circle opacity=".34" cx="128" cy="109" r="86"/>
+            <circle opacity=".48" cx="128" cy="109" r="73"/>
+            <circle opacity=".21" cx="128" cy="109" r="62"/>
+            <circle opacity=".7" cx="128" cy="109" r="29"/>
+            <ellipse opacity=".43" cx="128" cy="109" rx="90" ry="37" transform="rotate(-26 128 109)"/>
+            <path opacity=".62" d="M127 47a62 62 0 0 1 55 34M129 171a62 62 0 0 1-55-34M110 18h36m-36 182h36M38 91v36m180-36v36"/>
+            <path opacity=".76" d="M128 80l24 14-2 28-22 16-24-14 2-28zM128 80v58m-24-14l48-30m-46 2l44 26"/>
+            <circle opacity=".9" cx="128" cy="109" r="3"/>
+        </g>
+    </svg>
+</div>
+</div>
             </div>
         </section>
     </main>
@@ -96,19 +126,46 @@
     <script src="interactive-star-maps.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const init = () => {
-                if (window.starMaps && typeof window.starMaps === 'function') {
-                    const maps = window.starMaps();
-                    if (maps && maps.createCanvas) maps.createCanvas('star-map-container');
-                } else {
-                    setTimeout(init, 500);
-                }
-            };
+            const container = document.getElementById('star-map-container');
+            const originalStandby = container?.querySelector('.stellar-map-standby');
+            const standby = originalStandby?.cloneNode(true);
             const year = document.getElementById('star-maps-year');
             if (year) year.textContent = String(new Date().getFullYear());
-            init();
+            if (!container || !standby) return;
+
+            const starting = container.querySelector('[data-map-startup-status]');
+            if (starting) starting.textContent = 'Starting the local projection. The source catalogues are available below.';
+            const deadline = performance.now() + 2000;
+            const unavailable = () => {
+                const activeStandby = originalStandby.isConnected ? originalStandby : standby;
+                if (!activeStandby.isConnected) container.replaceChildren(activeStandby);
+                delete container.dataset.starMapReady;
+                delete container.dataset.cosmosRenderer;
+                container.dataset.mapStartupState = 'unavailable';
+                activeStandby.dataset.mapStartupState = 'unavailable';
+                const status = activeStandby.querySelector('[data-map-startup-status]');
+                if (status) status.textContent = 'The interactive projection did not start. You can still use the original source catalogues below.';
+            };
+            const tryProjection = () => {
+                const remaining = deadline - performance.now();
+                if (remaining <= 0) { unavailable(); return; }
+                if (typeof window.starMaps !== 'function') {
+                    setTimeout(tryProjection, Math.min(250, remaining));
+                    return;
+                }
+                let view;
+                try {
+                    view = window.starMaps();
+                    const canvas = view?.createCanvas?.(container);
+                    if (!(canvas instanceof HTMLCanvasElement) || !container.contains(canvas)) throw Error('Projection canvas unavailable');
+                } catch {
+                    try { view?.destroy?.(); } catch { /* Keep the catalogue links even after a partial setup. */ }
+                    unavailable();
+                }
+            };
+            tryProjection();
         });
-    </script>
+</script>
     <script src="pwa-loader.js"></script>
 </body>
 </html>

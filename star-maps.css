@@ -590,3 +590,97 @@
 @media (prefers-reduced-motion: reduce) {
   .stellar-map-tutorial-progress span { transition: none; }
 }
+
+/* Static observatory standby. The optic is decorative; links and status are native text. */
+body.star-maps-page #star-map-container > .stellar-map-standby {
+display: grid;
+grid-template-columns: minmax(0,1.28fr) minmax(10rem,.72fr);
+gap: clamp(1rem,5vw,4rem);
+align-items: center;
+isolation: isolate;
+min-height: clamp(19rem,38vw,24rem);
+padding: clamp(1.25rem,4.5vw,4rem);
+border: 1px solid #606d80;
+border-radius: 1.25rem 1.25rem 1.25rem .26rem;
+background: radial-gradient(ellipse at 83% 31%,#163244 0%,transparent 62%),#101623;
+color: #e5edf6;
+}
+.stellar-map-standby-copy { max-width: 34rem; }
+.stellar-map-standby-kicker {
+color: #b3cbe0;
+font: 600 .76rem/1.35 ui-monospace,monospace;
+letter-spacing: .09em;
+}
+body.star-maps-page .stellar-map-standby-copy h2 {
+margin-block: .5rem .62rem;
+color: inherit;
+font-size: clamp(1.65rem,3.85vw,3rem);
+font-weight: 500;
+line-height: 1.08;
+letter-spacing: -.028em;
+text-align: start;
+text-wrap: pretty;
+}
+.stellar-map-standby-status {
+max-width: 34em;
+margin-block: 0 1.1rem;
+color: #becfe0;
+line-height: 1.55;
+}
+.stellar-map-standby-links {
+display: flex;
+flex-wrap: wrap;
+gap: .42rem .5rem;
+}
+.stellar-map-standby-links a {
+display: inline-flex;
+align-items: center;
+min-block-size: 44px;
+padding-inline: .68rem;
+border: 1px solid #566d83;
+border-radius: .45rem;
+color: #d4effc;
+font-size: .88rem;
+line-height: 1.3;
+text-decoration: underline .075em;
+text-underline-offset: .17em;
+}
+.stellar-map-standby-links a:focus-visible {
+outline: 2px solid #d5edf9;
+outline-offset: 2px;
+}
+.stellar-map-standby-optic {
+display: block;
+inline-size: min(100%,16rem);
+block-size: auto;
+justify-self: center;
+pointer-events: none;
+}
+@media (max-width: 690px) {
+body.star-maps-page #star-map-container > .stellar-map-standby {
+grid-template-columns: minmax(0,1fr);
+min-height: auto;
+}
+.stellar-map-standby-optic { display: none; }
+}
+@media (forced-colors: active) {
+body.star-maps-page #star-map-container > .stellar-map-standby {
+grid-template-columns: minmax(0,1fr);
+border-color: CanvasText;
+background: Canvas;
+color: CanvasText;
+}
+.stellar-map-standby-kicker,.stellar-map-standby-status { color: CanvasText; }
+.stellar-map-standby-links a { border-color: LinkText; color: LinkText; }
+.stellar-map-standby-links a:focus-visible { outline-color: Highlight; }
+.stellar-map-standby-optic { display: none; }
+}
+@media (prefers-reduced-data: reduce), print {
+body.star-maps-page #star-map-container > .stellar-map-standby { grid-template-columns: minmax(0,1fr); }
+.stellar-map-standby-optic { display: none; }
+}
+/* Keep normal canvas reservation; give standby modes only the space their content needs. */
+body.star-maps-page #star-map-container[data-map-startup-state="unavailable"] { min-height: 0; }
+@media (scripting: none) {
+body.star-maps-page #star-map-container { min-height: 0; }
+}
