@@ -164,7 +164,12 @@
     const dialog=node('dialog',null,'observatory-evidence-dialog');dialog.id='observatory-evidence-dialog';dialog.setAttribute('aria-labelledby','observatory-evidence-title');
     const header=node('header');const heading=node('h2',planet.kepler_name);heading.id='observatory-evidence-title';
     const close=node('button','Close');close.type='button';close.className='observatory-close';close.addEventListener('click',()=>dialog.close());header.append(heading,close);dialog.append(header);
-    dialog.append(node('p',`${planet.status} · ${planet.record_id}`,'observatory-evidence-status'));
+    const laterCheck = db.renderLaterDispositionCheck(planet);
+    dialog.append(node('p',laterCheck ? 'Confirmed in snapshot · ' + planet.record_id : planet.status + ' · ' + planet.record_id,'observatory-evidence-status'));
+    if (laterCheck) {
+      dialog.classList.add('ita-has-later-disposition');
+      dialog.append(laterCheck);
+    }
     if(planet.status_conflict) dialog.append(node('p','The source catalogues disagree about this object’s status. Their original dispositions are shown separately; this site does not silently promote the object to confirmed.','observatory-warning'));
     if(planet.high_mass_entry) dialog.append(node('p','High-mass substellar catalogue entry. Catalogue inclusion is not proof that this object meets every definition of a planet.','observatory-warning'));
     const message=node('p','Loading the cited source solutions…');message.setAttribute('role','status');dialog.append(message);

@@ -114,3 +114,77 @@ body.database-page .atmosphere-catalog-list{grid-template-columns:repeat(3,minma
   body.database-page #minimize-player[aria-expanded="false"]{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;margin:0!important;background:transparent!important;border:0!important}
   body.database-page #minimize-player[aria-expanded="false"]::before,body.database-page #minimize-player[aria-expanded="false"]::after{display:none!important}
 }
+
+/* E24: recorded disagreement for one KOI; keyboard-safe legacy evidence modal. */
+body.database-page .ita-status--snapshot-check {
+  color:#e3eaf5; border-color:#60728c; background:#202c3d; font-size:9px; letter-spacing:.045em;
+}
+body.database-page .ita-card-later-disposition {
+  margin:.44rem 0 0; color:#ffdfaa; font:600 .78rem/1.45 system-ui,sans-serif;
+}
+body.database-page .ita-later-disposition {
+  margin:.65rem 0 1rem; padding:.75rem .9rem; border:1px solid #745a38;
+  border-inline-start:3px solid #f4bd78; border-radius:.25rem .65rem .65rem .25rem;
+  background:#1b1d27; color:#e8edf6; font:400 .875rem/1.55 system-ui,sans-serif;
+}
+body.database-page .ita-later-disposition-header {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:.125rem .65rem;
+}
+body.database-page .ita-later-disposition-header strong { color:#ffdfaa; font-weight:700; }
+body.database-page .ita-later-disposition-header time { color:#cad5e5; font-size:.7625rem; }
+body.database-page .ita-later-disposition ul { margin:.35rem 0; padding-inline-start:1.1rem; }
+body.database-page .ita-later-disposition li + li { margin-top:.12rem; }
+body.database-page .ita-later-disposition p { margin:.35rem 0 0; color:#cad5e5; }
+body.database-page .ita-later-disposition a {
+  color:#a9ebfb; text-decoration:underline; text-underline-offset:.17em;
+}
+body.database-page .ita-later-disposition a:focus-visible,
+body.database-page #planet-details-modal :is(button,a):focus-visible,
+body.database-page #observatory-evidence-dialog.ita-has-later-disposition .observatory-close:focus-visible {
+  outline:2px solid #bdefff; outline-offset:2px;
+}
+body.database-page #observatory-evidence-dialog.ita-has-later-disposition > header {
+  position:static; display:flex; align-items:flex-start; gap:.75rem; justify-content:space-between;
+}
+body.database-page #observatory-evidence-dialog.ita-has-later-disposition .observatory-close,
+body.database-page #planet-details-modal .ita-legacy-details-close {
+  position:relative; inset:auto; flex:none; width:auto!important; min-width:44px!important; height:auto!important;
+  min-height:44px!important; max-width:none!important; padding:.45rem .75rem!important;
+  border:1px solid #6b829b; border-radius:.55rem; background:#182839; color:#e8f8fc;
+  font:700 .875rem/1.15 system-ui,sans-serif; letter-spacing:normal; white-space:nowrap;
+}
+body.database-page #planet-details-modal {
+  position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(67rem,calc(100% - 2rem));
+  max-width:none; height:auto; max-height:calc(100dvh - 2rem); overflow:auto;
+  padding:clamp(1rem,3.2vw,2rem); color:#e8edf6; background:#0b121e;
+  border:1px solid #62778d; border-radius:1rem; box-shadow:0 22px 56px #000c;
+}
+body.database-page #planet-details-modal::backdrop { background:#02060edd; }
+body.database-page #planet-details-modal .ita-legacy-details-head {
+  display:flex; justify-content:space-between; align-items:flex-start; gap:.65rem; margin:0 0 .75rem;
+}
+body.database-page #planet-details-modal .ita-legacy-details-head h2 {
+  margin:0; color:#f9fafb; font:650 clamp(1.2rem,2.7vw,1.8rem)/1.2 system-ui,sans-serif;
+}
+body.database-page #planet-details-modal .ita-legacy-details-identity {
+  margin:0 0 .65rem; color:#cad5e5; overflow-wrap:anywhere;
+}
+body.database-page #planet-details-modal .ita-legacy-details-identity p { margin:.2rem 0; }
+body.database-page #planet-details-modal .ita-legacy-details-grid {
+  display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1.5fr); gap:clamp(1rem,3vw,2rem);
+}
+@media(max-width:650px) {
+  body.database-page #planet-details-modal .ita-legacy-details-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(forced-colors:active) {
+  body.database-page .ita-later-disposition,
+  body.database-page #planet-details-modal { color:CanvasText; background:Canvas; border-color:CanvasText; box-shadow:none; }
+  body.database-page .ita-later-disposition a { color:LinkText; }
+  body.database-page #planet-details-modal:is(:focus-within) :focus-visible,
+  body.database-page #observatory-evidence-dialog.ita-has-later-disposition :focus-visible { outline-color:Highlight; }
+}
+
+/* Keep the historical status line clear of the focused Close control on compact evidence dialogs. */
+@media (max-width:360px) {
+  body.database-page #observatory-evidence-dialog.ita-has-later-disposition > header { padding-block-end:.875rem; }
+}

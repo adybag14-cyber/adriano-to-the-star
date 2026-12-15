@@ -107,6 +107,49 @@ class OptimizedDatabase {
         return String(planet.record_id || planet.kepoi_name || planet.kepler_name || planet.kepid);
     }
 
+    // A dated disposition check, not a rewrite of an immutable catalogue row.
+    hasLaterDispositionCheck(planet) {
+        return String(planet?.kepid) === '10714072' && planet.kepoi_name === 'K04024.01'
+            && (planet.record_id == null || planet.record_id === 'K04024.01');
+    }
+
+    renderLaterDispositionCheck(planet) {
+        if (!this.hasLaterDispositionCheck(planet)) return null;
+        const node = (tag, value) => {
+            const element = document.createElement(tag);
+            if (value) element.textContent = value;
+            return element;
+        };
+        const note = node('aside');
+        note.className = 'ita-later-disposition';
+        note.setAttribute('aria-label', 'Later source disagreement');
+        const header = node('div');
+        header.className = 'ita-later-disposition-header';
+        const reviewed = node('time', 'Checked 15 Dec 2026');
+        reviewed.dateTime = '2026-12-15';
+        header.append(node('strong', 'Sources disagree'), reviewed);
+        const sources = node('ul');
+        for (const [label, url, disposition, updated] of [
+            ['NASA Exoplanet Archive', 'https://exoplanetarchive.ipac.caltech.edu/overview/kepler-1541', 'False Positive Planet'],
+            ['Paris Observatory', 'https://exoplanet.eu/catalog/kepler_1541_ab--3088/', 'Confirmed', '2025-09-05']
+        ]) {
+            const item = node('li');
+            const link = node('a', label);
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            item.append(link, document.createTextNode(' — ' + disposition));
+            if (updated) {
+                const date = node('time', '5 Sep 2025');
+                date.dateTime = updated;
+                item.append(document.createTextNode(' (record updated '), date, document.createTextNode(')'));
+            }
+            sources.append(item);
+        }
+        note.append(header, sources, node('p', 'The snapshot keeps its original status. This is not a current consensus.'));
+        return note;
+    }
+
     findPlanet(reference) {
         const key = String(reference ?? '');
         return this.allData.find(planet => this.recordKey(planet) === key || planet.kepler_name === key)
@@ -901,7 +944,7 @@ class OptimizedDatabase {
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">✅</div>
                     <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #4ade80;">${this.stats.confirmed.toLocaleString()}</div>
-                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Confirmed entries</div>
+                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Confirmed in snapshot</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
@@ -1236,7 +1279,7 @@ class OptimizedDatabase {
                     <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Status:</label>
                     <select id="filter-status" class="filter-select" aria-label="Filter planets by catalogue status" style="width: 100%; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
                         <option value="all">All (${this.stats.total})</option>
-                        <option value="CONFIRMED">Confirmed (${this.stats.confirmed})</option>
+                        <option value="CONFIRMED">Confirmed in snapshot (${this.stats.confirmed})</option>
                         <option value="CANDIDATE">Candidates (${this.stats.candidates})</option>
                     </select>
                 </div>
@@ -1314,7 +1357,7 @@ class OptimizedDatabase {
             const confirmedOption = filterStatus.querySelector('option[value="CONFIRMED"]');
             const candidateOption = filterStatus.querySelector('option[value="CANDIDATE"]');
             if (allOption) allOption.textContent = `All (${totalCount})`;
-            if (confirmedOption) confirmedOption.textContent = `Confirmed (${confirmedCount})`;
+            if (confirmedOption) confirmedOption.textContent = `Confirmed in snapshot (${confirmedCount})`;
             if (candidateOption) candidateOption.textContent = `Candidates (${candidateCount})`;
         }
 
@@ -2151,6 +2194,7 @@ class OptimizedDatabase {
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, '-')
                     .replace(/^-|-$/g, '');
+                const snapshotCheck = this.hasLaterDispositionCheck(planet);
                 const isClaiming = window.databaseInstance && window.databaseInstance.isClaiming === true;
                 const isAvailable = planet.availability === 'available';
                 const cardIndex = i;
@@ -2187,7 +2231,7 @@ class OptimizedDatabase {
                                 <span class="ita-planet-sphere" aria-hidden="true"></span>
                             </div>
                             <div class="ita-card-state">
-                                <span class="ita-status ita-status--${statusClass}">${displayStatus}</span>
+                                <span class="ita-status ita-status--${statusClass}${snapshotCheck ? ' ita-status--snapshot-check' : ''}">${snapshotCheck ? 'Confirmed in snapshot' : displayStatus}</span>
                                 <span class="ita-availability ${isAvailable ? 'is-online' : 'is-claimed'}"><i></i>${isAvailable ? 'Open record' : 'Claimed'}</span>
                             </div>
                         </div>
@@ -2197,6 +2241,7 @@ class OptimizedDatabase {
                             <div class="observatory-card-sources">${sourceBadges}</div>
                             <h3 class="planet-name">${planetName}</h3>
                             <p class="observatory-facility">${escaped(planet.facility || 'Discovery facility not supplied')}</p>
+                            ${snapshotCheck ? '<p class="ita-card-later-disposition">Later source check: disagreement</p>' : ''}
                             ${planet.status_conflict ? '<p class="observatory-card-warning">Source dispositions disagree</p>' : ''}
                             ${planet.high_mass_entry ? '<p class="observatory-card-warning">High-mass substellar entry</p>' : ''}
                         </div>
@@ -3275,6 +3320,8 @@ function addToComparison(kepid, planetData) {
     }
 }
 
+const legacyDetailOpeners = new WeakMap();
+
 function showPlanetDetails(kepid) {
     const catalogueObject = window.databaseInstance?.findPlanet(kepid);
     if (catalogueObject?.observatory) return window.ObservatoryCatalogue.showDetails(catalogueObject);
@@ -3304,23 +3351,17 @@ function showPlanetDetails(kepid) {
         }
 
         const existing = document.getElementById('planet-details-modal');
+        const opener = (existing && legacyDetailOpeners.get(existing)) || document.activeElement;
         if (existing) {
+            existing.close();
             existing.remove();
         }
 
-        const modal = document.createElement('div');
+        const modal = document.createElement('dialog');
         modal.id = 'planet-details-modal';
-        modal.style.cssText = [
-            'position: fixed',
-            'top: 0',
-            'left: 0',
-            'width: 100%',
-            'height: 100%',
-            'background: rgba(0, 0, 0, 0.95)',
-            'z-index: 10002',
-            'overflow-y: auto',
-            'padding: 2rem'
-        ].join(';');
+        modal.setAttribute('aria-labelledby', 'ita-legacy-details-title');
+        legacyDetailOpeners.set(modal, opener);
+        const snapshotCheck = db.hasLaterDispositionCheck(planet);
 
         const status = planet.status || '';
         const statusUpper = status.toUpperCase();
@@ -3350,27 +3391,20 @@ function showPlanetDetails(kepid) {
         const name = planet.kepler_name || planet.kepoi_name || `KOI-${planet.kepid}`;
 
         modal.innerHTML = `
-            <div style="max-width: 1100px; margin: 0 auto; background: rgba(0, 0, 0, 0.85); border-radius: 18px; border: 2px solid rgba(186, 148, 79, 0.6); padding: 2rem; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem;">
-                    <div>
-                        <h2 style="margin: 0 0 0.5rem 0; color: #f9fafb; font-size: 1.8rem;">${name}</h2>
-                        <div style="font-size: 0.95rem; color: rgba(249, 250, 251, 0.7);">
-                            KEPID: ${planet.kepid || 'Unknown'}${planet.kepoi_name ? ` · KOI: ${planet.kepoi_name}` : ''}
-                        </div>
-                        <div style="font-size: 0.85rem; margin-top: 0.25rem; color: rgba(148, 163, 184, 0.9);">
-                            Data source: NASA Exoplanet Archive
-                            ${name ? `<a href="https://exoplanetarchive.ipac.caltech.edu/cgi-bin/DisplayOverview/nph-DisplayOverview?objname=${encodeURIComponent(name)}&type=PLANET" target="_blank" rel="noopener" style="color: #93c5fd; text-decoration: underline; margin-left: 0.25rem;">Open overview ↗</a>` : ''}
-                        </div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div style="margin-bottom: 0.5rem;">
-                            <span style="display: inline-block; background: rgba(186, 148, 79, 0.2); padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.6); color: #facc6b; font-size: 0.8rem; font-weight: 600;">${displayStatus || 'UNKNOWN'}</span>
-                        </div>
-                        <button onclick="closePlanetDetails()" style="background: transparent; border: none; color: #e5e7eb; font-size: 1.8rem; cursor: pointer;">×</button>
-                    </div>
+            <div>
+                <div class="ita-legacy-details-head">
+                    <h2 id="ita-legacy-details-title">${name}</h2>
+                    <button type="button" class="ita-legacy-details-close" autofocus>Close</button>
+                </div>
+                <div class="ita-legacy-details-identity">
+                    <p class="ita-legacy-evidence-status">${snapshotCheck ? 'Confirmed in snapshot' : displayStatus || 'UNKNOWN'}</p>
+                    <p>KEPID: ${planet.kepid || 'Unknown'}${planet.kepoi_name ? ` · KOI: ${planet.kepoi_name}` : ''}</p>
+                    <p>Data source: NASA Exoplanet Archive
+                        ${name ? `<a href="https://exoplanetarchive.ipac.caltech.edu/cgi-bin/DisplayOverview/nph-DisplayOverview?objname=${encodeURIComponent(name)}&type=PLANET" target="_blank" rel="noopener" style="color: #93c5fd; text-decoration: underline; margin-left: 0.25rem;">Open overview ↗</a>` : ''}
+                    </p>
                 </div>
 
-                <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr); gap: 2rem; flex-wrap: wrap;">
+                <div class="ita-legacy-details-grid">
                     <div>
                         <h3 style="color: #ba944f; margin-bottom: 0.75rem; font-size: 1.2rem;">Key stats</h3>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.9rem; font-size: 0.95rem;">
@@ -3429,7 +3463,30 @@ function showPlanetDetails(kepid) {
             </div>
         `;
 
+        if (snapshotCheck) {
+            modal.querySelector('.ita-legacy-details-identity').after(db.renderLaterDispositionCheck(planet));
+        }
+        const close = modal.querySelector('.ita-legacy-details-close');
+        close.addEventListener('click', closePlanetDetails);
+        modal.addEventListener('cancel', event => {
+            event.preventDefault();
+            closePlanetDetails();
+        });
+        modal.addEventListener('keydown', event => {
+            if (event.key !== 'Tab' || event.defaultPrevented) return;
+            const controls = [...modal.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"]')].filter(
+                control => control.tabIndex >= 0 && !control.matches(':disabled') && !control.closest('[hidden],[inert]')
+                    && control.getClientRects().length && getComputedStyle(control).visibility === 'visible'
+            );
+            const first = controls[0], last = controls.at(-1);
+            if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+                event.preventDefault();
+                (event.shiftKey ? last : first)?.focus();
+            }
+        });
         document.body.appendChild(modal);
+        modal.showModal();
+        close.focus({preventScroll:true});
 
         try {
             if (window.aiPlanetDescriptions && typeof window.aiPlanetDescriptions === 'function') {
@@ -3466,7 +3523,9 @@ function closePlanetDetails() {
     try {
         document.getElementById('observatory-evidence-dialog')?.close();
         const modal = document.getElementById('planet-details-modal');
+        const opener = modal && legacyDetailOpeners.get(modal);
         if (modal) {
+            modal.close();
             modal.remove();
         }
 
@@ -3476,6 +3535,11 @@ function closePlanetDetails() {
             if (typeof db.updateURLFromState === 'function') {
                 db.updateURLFromState();
             }
+        }
+        if (modal) {
+            const target = opener?.isConnected && opener !== document.body
+                ? opener : document.getElementById('planet-search');
+            target?.focus({preventScroll:true});
         }
     } catch (error) {
         console.warn('Failed to close planet details modal:', error);
