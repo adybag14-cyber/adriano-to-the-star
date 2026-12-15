@@ -3,6 +3,8 @@
  * Displays the same-origin release snapshot prepared from authoritative space sources.
  */
 
+const MISSION_VIEWS = Object.freeze({all:'All Updates',exoplanets:'Exoplanets',apod:'APOD',neo:'NEO',launches:'Launches',telescopes:'Telescopes',news:'News',esa:'ESA'});
+
 class SpaceAPIDashboard {
     constructor(apiIntegrations) {
         this.api = apiIntegrations;
@@ -10,6 +12,8 @@ class SpaceAPIDashboard {
         this.updateInterval = null;
         this.isVisible = false;
         this.snapshot = null;
+        this.activeView = 'all';
+        this.pendingSnapshot = null;
     }
     
     /**
@@ -32,23 +36,27 @@ class SpaceAPIDashboard {
     async render() {
         if (!this.container) return;
         
+        const entries = Object.entries(MISSION_VIEWS);
+        const tabs = entries.map(([view, label], i) => '<button id="mission-tab-' + view + '" type="button" class="tab-btn' + (i === 0 ? ' active' : '') + '" data-tab="' + view + '" role="tab" aria-selected="' + (i === 0) + '" aria-controls="mission-panel-' + view + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + label + '</button>').join('');
+        const panels = entries.map(([view], i) => '<div id="mission-panel-' + view + '" role="tabpanel" aria-labelledby="mission-tab-' + view + '" tabindex="0"' + (i === 0 ? '' : ' hidden') + '>' + (i === 0 ? '<div id="space-data-content" class="data-content" hidden></div>' : '') + '</div>').join('');
         this.container.innerHTML = `
             <div class="space-api-dashboard">
                 <div class="dashboard-header">
-                    <div><span class="snapshot-kicker">RELEASE SNAPSHOT</span><h2>Mission Data Array</h2></div>
+                    <div class="mission-relay-title"><span class="snapshot-kicker">RELEASE SNAPSHOT</span><h2>Mission Data Array</h2><p id="mission-build-time" class="mission-build-time">Build time unavailable</p></div>
+                    <svg viewBox="0 0 152 70" class="mission-relay-mark" aria-hidden="true" focusable="false">
+  <g fill="none" stroke-width=".9" stroke-linecap="round">
+    <path d="M9 33.5H32L47 21H64L84 43H103L122 27H143" stroke="#667e94" opacity=".5"/>
+    <path d="M9 43.5H28L48 29H67L82 52H106L124 36H143" stroke="#ac694e" opacity=".75"/>
+    <path d="M9 23.5H34L49 12H65L85 33H103L121 17H143" stroke="#b1c5d1" opacity=".62"/>
+    <path d="M56 6v57m39-57v57M17 55h119" stroke="#77889a" opacity=".28"/>
+    <path d="m57 34 7-4 7 4-7 4Z" fill="#d69a74" stroke="#f0b890"/>
+    <path d="M136 52v6m-3-3h6M17 52v6m-3-3h6" stroke="#a7bcc9"/>
+  </g>
+</svg>
                     <button type="button" class="refresh-btn" id="refresh-space-data">Reload snapshot</button>
                 </div>
                 
-                <div class="dashboard-tabs" role="tablist" aria-label="Mission data views">
-                    <button type="button" class="tab-btn active" data-tab="all" role="tab" aria-selected="true">All Updates</button>
-                    <button type="button" class="tab-btn" data-tab="exoplanets" role="tab" aria-selected="false">Exoplanets</button>
-                    <button type="button" class="tab-btn" data-tab="apod" role="tab" aria-selected="false">APOD</button>
-                    <button type="button" class="tab-btn" data-tab="neo" role="tab" aria-selected="false">NEO</button>
-                    <button type="button" class="tab-btn" data-tab="launches" role="tab" aria-selected="false">Launches</button>
-                    <button type="button" class="tab-btn" data-tab="telescopes" role="tab" aria-selected="false">Telescopes</button>
-                    <button type="button" class="tab-btn" data-tab="news" role="tab" aria-selected="false">News</button>
-                    <button type="button" class="tab-btn" data-tab="esa" role="tab" aria-selected="false">ESA</button>
-                </div>
+                <div class="dashboard-tabs" role="tablist" aria-label="Mission data views">${tabs}</div>
                 
                 <div class="dashboard-content">
                     <div id="space-data-loading" class="loading-state" role="status">
@@ -56,13 +64,9 @@ class SpaceAPIDashboard {
                         <p>Loading space data...</p>
                     </div>
                     
-                    <div id="space-data-content" class="data-content" style="display: none;">
-                        <!-- Content will be populated here -->
-                    </div>
+                    ${panels}
                     
-                    <div id="space-data-error" class="error-state" style="display: none;">
-                        <p>⚠️ Unable to load space data. Please try again later.</p>
-                    </div>
+                    <div id="space-data-error" class="error-state" role="status" hidden><p>The local release snapshot could not be read. Use Reload snapshot to try again.</p></div>
                 </div>
             </div>
         `;
@@ -75,70 +79,124 @@ class SpaceAPIDashboard {
      * Setup event listeners
      */
     setupEventListeners() {
-        // Tab switching
-        const tabButtons = this.container.querySelectorAll('.tab-btn');
-        tabButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                tabButtons.forEach(b => b.classList.remove('active'));
-                tabButtons.forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-                btn.classList.add('active');
-                const tab = btn.dataset.tab;
-                this.showTab(tab);
-            });
+        const strip = this.container.querySelector('.dashboard-tabs');
+        const tabs = [...strip.querySelectorAll('.tab-btn')];
+        for (const tab of tabs) {
+            tab.addEventListener('click', () => this.showTab(tab.dataset.tab));
+        }
+        strip.addEventListener('keydown', event => {
+            const current = tabs.indexOf(event.target.closest('.tab-btn'));
+            if (current < 0) return;
+            let next;
+            if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') next = (current + tabs.length - 1) % tabs.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = tabs.length - 1;
+            else return;
+            event.preventDefault();
+            this.focusTab(tabs[next].dataset.tab, true);
         });
-        
-        // Refresh button
-        const refreshBtn = this.container.querySelector('#refresh-space-data');
-        if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => {
-                this.loadData(true);
-            });
+        strip.addEventListener('focusout', event => {
+            if (!strip.contains(event.relatedTarget)) this.focusTab(this.activeView, false);
+        });
+        this.container.querySelector('#refresh-space-data')?.addEventListener('click', () => {
+            if (!this.pendingSnapshot) this.loadData(true);
+        });
+    }
+
+    focusTab(view, move) {
+        for (const tab of this.container.querySelectorAll('.dashboard-tabs .tab-btn')) {
+            const focused = tab.dataset.tab === view;
+            tab.tabIndex = focused ? 0 : -1;
+            if (focused && move) {
+                tab.focus({preventScroll:true});
+                tab.scrollIntoView({block:'nearest',inline:'nearest'});
+            }
         }
     }
-    
-    /**
-     * Show specific tab
-     */
-    async showTab(tab) {
+
+    showPanel(view) {
+        const target = this.container.querySelector('#mission-panel-' + view);
         const content = this.container.querySelector('#space-data-content');
-        if (!content) return;
-        
-        if (!this.snapshot) await this.loadData();
-        const data = this.snapshot || { exoplanets: [], launches: [], news: [], telescopes: {} };
+        if (!target || !content) return;
+        if (content.parentElement !== target) target.append(content);
+        for (const panel of this.container.querySelectorAll('[role="tabpanel"]')) panel.hidden = panel !== target;
+    }
+
+    async showTab(view) {
+        if (!Object.hasOwn(MISSION_VIEWS, view)) return;
+        this.activeView = view;
+        for (const tab of this.container.querySelectorAll('.dashboard-tabs .tab-btn')) {
+            const selected = tab.dataset.tab === view;
+            tab.classList.toggle('active', selected);
+            tab.setAttribute('aria-selected', String(selected));
+        }
+        this.focusTab(view, false);
+        this.showPanel(view);
+        if (!this.pendingSnapshot && this.snapshot) this.drawActiveView();
+    }
+
+    drawActiveView() {
+        const data = this.snapshot;
+        if (!data) return;
+        const tab = this.activeView;
         if (tab === 'all') this.renderAllData(data);
         else if (tab === 'exoplanets') this.renderExoplanets(data.exoplanets || []);
-        else if (tab === 'launches') this.renderLaunches({ upcoming: data.launches || [], latest: [] });
+        else if (tab === 'launches') this.renderLaunches({upcoming:data.launches || [],latest:[]});
         else if (tab === 'news') this.renderNews(data.news || []);
         else this.renderSnapshotBoundary(tab);
     }
-    
-    /**
-     * Load data for all tabs
-     */
-    async loadData(forceRefresh = false) {
-        const loading = this.container.querySelector('#space-data-loading');
-        const content = this.container.querySelector('#space-data-content');
-        const error = this.container.querySelector('#space-data-error');
-        
-        if (loading) loading.style.display = 'block';
-        if (content) content.style.display = 'none';
-        if (error) error.style.display = 'none';
-        
-        try {
+
+    updateSnapshotDate(iso) {
+        const marker = this.container.querySelector('#mission-build-time');
+        if (!marker) return;
+        const parsed = typeof iso === 'string' ? new Date(iso) : null;
+        if (!parsed || !Number.isFinite(parsed.getTime())) {
+            marker.textContent = 'Build time unavailable';
+            return;
+        }
+        const time = document.createElement('time');
+        time.dateTime = parsed.toISOString();
+        time.textContent = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(parsed) + ' UTC';
+        marker.replaceChildren(document.createTextNode('Snapshot generated '), time);
+    }
+
+    setSnapshotPhase(phase) {
+        const nodes = [
+            ['space-data-loading', phase === 'loading'],
+            ['space-data-content', phase === 'ready'],
+            ['space-data-error', phase === 'unavailable']
+        ];
+        for (const [id, show] of nodes) {
+            const el = this.container.querySelector('#' + id);
+            if (el) { el.hidden = !show; el.style.display = show ? 'block' : 'none'; }
+        }
+    }
+
+    loadData(forceRefresh = false) {
+        if (this.pendingSnapshot) return this.pendingSnapshot;
+        const reload = this.container.querySelector('#refresh-space-data');
+        this.pendingSnapshot = Promise.resolve().then(() => {
             if (forceRefresh) this.api.staticFeedPromise = null;
             if (typeof this.api.getBuildCachedUpdates !== 'function') throw new Error('Build-cached feed adapter is unavailable');
-            const data = await this.api.getBuildCachedUpdates();
+            return this.api.getBuildCachedUpdates({requireSnapshot:true});
+        }).then(data => {
             this.snapshot = data;
-            if (loading) loading.style.display = 'none';
-            if (content) {
-                content.style.display = 'block';
-                this.renderAllData(data);
-            }
-        } catch (err) {
+            this.updateSnapshotDate(data.snapshotGeneratedAt);
+            this.setSnapshotPhase('ready');
+            this.drawActiveView();
+        }).catch(err => {
             console.info('Build-cached space data is unavailable.', err?.message || err);
-            if (loading) loading.style.display = 'none';
-            if (error) error.style.display = 'block';
-        }
+            this.snapshot = null;
+            this.updateSnapshotDate(null);
+            this.setSnapshotPhase('unavailable');
+        }).finally(() => {
+            this.pendingSnapshot = null;
+            reload?.removeAttribute('aria-disabled');
+        });
+        reload?.setAttribute('aria-disabled','true');
+        this.setSnapshotPhase('loading');
+        return this.pendingSnapshot;
     }
 
     renderSnapshotBoundary(tab) {
@@ -170,7 +228,7 @@ class SpaceAPIDashboard {
         content.innerHTML = `
             <div class="data-grid">
                 <div class="data-section">
-                    <h3>🪐 Latest Exoplanets (${data.exoplanets.length})</h3>
+                    <h3>🪐 Exoplanets in this snapshot (${data.exoplanets.length})</h3>
                     <div class="exoplanets-list">
                         ${this.renderExoplanetsList(data.exoplanets.slice(0, 5))}
                     </div>
@@ -178,7 +236,7 @@ class SpaceAPIDashboard {
                 </div>
                 
                 <div class="data-section">
-                    <h3>🚀 Upcoming Launches (${data.launches.length})</h3>
+                    <h3>🚀 Launches in this snapshot (${data.launches.length})</h3>
                     <div class="launches-list">
                         ${this.renderLaunchesList(data.launches)}
                     </div>
@@ -205,17 +263,15 @@ class SpaceAPIDashboard {
                 ` : ''}
             </div>
             
-            <div class="last-updated">
-                Last updated: ${new Date(data.timestamp).toLocaleString()}
-            </div>
+
         `;
         
         // Add click handlers for "View All" buttons
         content.querySelectorAll('.view-more-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tab = btn.dataset.tab;
-                const tabBtn = this.container.querySelector(`[data-tab="${tab}"]`);
-                if (tabBtn) tabBtn.click();
+                const tabBtn = this.container.querySelector('.dashboard-tabs [data-tab="' + tab + '"]');
+                if (tabBtn) { tabBtn.click(); this.focusTab(tab,true); }
             });
         });
     }
@@ -253,7 +309,7 @@ class SpaceAPIDashboard {
         
         content.innerHTML = `
             <div class="exoplanets-full">
-                <h3>Latest Exoplanet Discoveries</h3>
+                <h3>Exoplanets in this snapshot</h3>
                 <div class="exoplanets-grid">
                     ${this.renderExoplanetsList(exoplanets)}
                 </div>
@@ -288,7 +344,7 @@ class SpaceAPIDashboard {
         content.innerHTML = `
             <div class="launches-full">
                 <div class="launches-section">
-                    <h3>🚀 Upcoming Launches</h3>
+                    <h3>🚀 Launches in this snapshot</h3>
                     <div class="launches-list">
                         ${this.renderLaunchesList(data.upcoming || [])}
                     </div>
@@ -334,7 +390,7 @@ class SpaceAPIDashboard {
         
         content.innerHTML = `
             <div class="news-full">
-                <h3>Latest Space News</h3>
+                <h3>News in this snapshot</h3>
                 <div class="news-list">
                     ${this.renderNewsList(news)}
                 </div>

@@ -76,29 +76,46 @@ class SpaceAPIIntegrations {
         }
     }
 
-    async getBuildCachedFeed(type) {
+    async getBuildCachedSnapshot() {
         if (!this.staticFeedPromise) {
             this.staticFeedPromise = this.fetchWithTimeout('data/space-feeds.json', { cache: 'no-cache' }, 2500)
                 .then(response => {
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
                     return response.json();
                 })
-                .then(snapshot => Array.isArray(snapshot.feeds) ? snapshot.feeds : [])
+                .then(snapshot => {
+                    if (!Array.isArray(snapshot?.feeds) || snapshot.feeds.some(row => !row || typeof row !== 'object' || typeof row.type !== 'string')) {
+                        throw new Error('Unexpected local snapshot shape');
+                    }
+                    const stamp = snapshot.generatedAt;
+                    const zoned = typeof stamp === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(stamp);
+                    const date = zoned ? new Date(stamp) : null;
+                    return {
+                        status: snapshot.feeds.length ? 'ready' : 'empty',
+                        generatedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : null,
+                        feeds: snapshot.feeds
+                    };
+                })
                 .catch(error => {
                     console.info('Build-cached space feed is unavailable.', error?.message || error);
-                    return [];
+                    return {status: 'unavailable', generatedAt: null, feeds: []};
                 });
         }
-        const feeds = await this.staticFeedPromise;
-        return feeds.filter(item => item.type === type);
+        return this.staticFeedPromise;
     }
 
-    async getBuildCachedUpdates() {
-        const [exoplanets, launches, news] = await Promise.all([
-            this.getBuildCachedFeed('exoplanet'),
-            this.getBuildCachedFeed('launch'),
-            this.getBuildCachedFeed('news')
-        ]);
+    async getBuildCachedFeed(type) {
+        const snapshot = await this.getBuildCachedSnapshot();
+        return snapshot.feeds.filter(item => item.type === type);
+    }
+
+    async getBuildCachedUpdates(options) {
+        const snapshot = await this.getBuildCachedSnapshot();
+        if (options?.requireSnapshot === true && snapshot.status === 'unavailable') {
+            throw new Error('The local release snapshot could not be read.');
+        }
+        const feedFor = type => snapshot.feeds.filter(item => item.type === type);
+        const [exoplanets, launches, news] = ['exoplanet','launch','news'].map(feedFor);
 
         return {
             exoplanets: exoplanets.map(item => ({
@@ -128,7 +145,9 @@ class SpaceAPIIntegrations {
             neo: null,
             telescopes: {},
             timestamp: new Date().toISOString(),
-            cached: true
+            cached: true,
+            snapshotState: snapshot.status,
+            snapshotGeneratedAt: snapshot.generatedAt
         };
     }
 

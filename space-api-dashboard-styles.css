@@ -631,3 +631,137 @@
         flex-direction: column;
     }
 }
+
+/* Snapshot Relay: local Mission Data Array appearance and accessible controls. */
+body[data-stellar-page="space-dashboard"] .space-api-dashboard {
+    --relay-ink: #edece6;
+    --relay-soft: #aebfca;
+    --relay-active: #ecac82;
+    --relay-focus: #e4f5ff;
+    --relay-edge: #627789;
+    /* Leave the original outer pane and result widths alone. */
+}
+body[data-stellar-page="space-dashboard"] .dashboard-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: clamp(.7rem, 2vw, 1.5rem);
+    margin-bottom: 1.15rem;
+    padding: clamp(.9rem,2.4vw,1.6rem);
+    border: 1px solid var(--relay-edge);
+    border-radius: .9rem .9rem .9rem .24rem;
+    background: radial-gradient(ellipse at 88% 2%, #152b36 0%, transparent 56%), #101a26;
+}
+body[data-stellar-page="space-dashboard"] .mission-relay-title {
+    min-width: 0;
+}
+body[data-stellar-page="space-dashboard"] .mission-relay-title h2 {
+    color: var(--relay-ink);
+    text-align: start;
+    letter-spacing: -.03em;
+    font-size: clamp(1.75rem, 3.35vw, 3.3rem);
+    font-weight: 520;
+    line-height: 1.05;
+    text-wrap: pretty;
+}
+body[data-stellar-page="space-dashboard"] .mission-relay-title .snapshot-kicker {
+    color: var(--relay-active);
+    font-family: ui-monospace, monospace;
+    letter-spacing: .12em;
+}
+body[data-stellar-page="space-dashboard"] .mission-build-time {
+    margin: .55rem 0 0;
+    color: var(--relay-soft);
+    font-size: .91rem;
+    line-height: 1.45;
+}
+body[data-stellar-page="space-dashboard"] .mission-relay-mark {
+    inline-size: clamp(4rem, 11vw, 9.5rem);
+    block-size: auto;
+    pointer-events: none;
+}
+body[data-stellar-page="space-dashboard"] .refresh-btn {
+    min-block-size: 44px;
+    color: var(--relay-ink);
+    background: #152a35;
+    border: 1px solid var(--relay-edge);
+    border-radius: .6rem;
+    text-transform: none;
+    letter-spacing: 0;
+    isolation: isolate;
+    white-space: normal;
+    transform: none;
+}
+body[data-stellar-page="space-dashboard"] .refresh-btn[aria-disabled="true"] {
+    color: var(--relay-soft);
+    cursor: wait;
+}
+body[data-stellar-page="space-dashboard"] .dashboard-tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0,1fr));
+    justify-content: stretch;
+    gap: .42rem;
+    margin-block: 0 1.2rem;
+    overflow: visible;
+}
+body[data-stellar-page="space-dashboard"] .dashboard-tabs .tab-btn {
+    height: auto;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding: .45rem .4rem;
+    border: 1px solid var(--relay-edge);
+    border-radius: .31rem;
+    background: #101a26;
+    color: var(--relay-ink);
+    line-height: 1.15;
+    font-size: .83rem;
+    text-transform: none;
+    white-space: normal;
+    letter-spacing: 0;
+    overflow-wrap: normal;
+}
+body[data-stellar-page="space-dashboard"] .dashboard-tabs .tab-btn[aria-selected="true"] {
+    color: var(--relay-active);
+    background: #192733;
+    box-shadow: inset 0 -2px var(--relay-active);
+}
+body[data-stellar-page="space-dashboard"] :is(.tab-btn,.refresh-btn,[role="tabpanel"]):focus-visible {
+    outline: 2px solid var(--relay-focus);
+    outline-offset: 3px;
+}
+body[data-stellar-page="space-dashboard"] :is([role="tabpanel"],#space-data-content)[hidden] {
+    display: none !important;
+}
+@media (max-width: 970px) {
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 700px) {
+    body[data-stellar-page="space-dashboard"] .dashboard-header { grid-template-columns: minmax(0,1fr); align-items: start; }
+    body[data-stellar-page="space-dashboard"] .mission-relay-mark { display: none; }
+    body[data-stellar-page="space-dashboard"] .refresh-btn { justify-self: start; }
+}
+@media (max-width: 550px) {
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 345px) {
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-data: reduce), print {
+    body[data-stellar-page="space-dashboard"] .mission-relay-mark { display: none; }
+}
+@media (forced-colors: active) {
+    body[data-stellar-page="space-dashboard"] .space-api-dashboard {
+        --relay-ink: CanvasText;
+        --relay-soft: CanvasText;
+        --relay-active: Highlight;
+        --relay-focus: Highlight;
+        --relay-edge: CanvasText;
+    }
+    body[data-stellar-page="space-dashboard"] .dashboard-header { background: Canvas; }
+    body[data-stellar-page="space-dashboard"] .mission-relay-mark { display: none; }
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs .tab-btn[aria-selected="true"] {
+        color: CanvasText;
+        border-color: Highlight;
+        text-decoration: underline;
+    }
+}
