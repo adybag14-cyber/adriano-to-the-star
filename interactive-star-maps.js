@@ -277,7 +277,6 @@ class InteractiveStarMaps {
                         <p class="stellar-map-eyebrow">TEACHING FRAME · APPROXIMATE 3D COORDINATES</p>
                         <h2 id="stellar-map-heading">Astrometry flight console</h2>
                     </div>
-                    <button id="stellar-map-tutorial" class="stellar-map-button stellar-map-tutorial-button" type="button" aria-haspopup="dialog">Guided tutorial</button>
                 </div>
                 <div class="stellar-map-toolbar">
                     <label class="stellar-map-field">Find a star or system
@@ -306,6 +305,7 @@ class InteractiveStarMaps {
                 <div class="stellar-map-layer-note">
                     <label for="stellar-map-backdrop"><input id="stellar-map-backdrop" type="checkbox" aria-describedby="stellar-map-layer-explainer"> Illustrated background</label>
                     <p id="stellar-map-layer-explainer">Projected axes compress long distances. Use the <a href="tracker.html">nearby-star tracker</a> for source-linked distances. Background art adds no catalogue stars.</p>
+                    <button id="stellar-map-tutorial" class="stellar-map-button stellar-map-tutorial-button" type="button" aria-haspopup="dialog">Guided tutorial</button>
                 </div>
                 <div class="stellar-map-stage">
                     <div class="stellar-map-viewport">

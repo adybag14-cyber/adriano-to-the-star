@@ -684,3 +684,106 @@ body.star-maps-page #star-map-container[data-map-startup-state="unavailable"] { 
 @media (scripting: none) {
 body.star-maps-page #star-map-container { min-height: 0; }
 }
+
+
+/* First-use chart plate: keep the optics visible without placing it above the controls. */
+body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note .stellar-map-tutorial-button {
+  margin-inline-start:auto;
+  width:auto;
+  flex:0 0 auto;
+  border-color:#718ea7;
+  background:#101c2a;
+  color:#d6f0f6;
+}
+body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note .stellar-map-tutorial-button:hover {
+  background:#d6f0f6;
+  color:#111924;
+}
+@media (min-width:1100px) {
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note {
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr) max-content;
+    gap:.15rem 1rem;
+  }
+}
+@media (max-width:680px) {
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note .stellar-map-tutorial-button {
+    margin-inline-start:0;
+    margin-block:.28rem .43rem;
+  }
+}
+@media (max-width:680px) and (min-height:451px) {
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content > .page-hero:has(> .atlas-engraving) {
+    padding:13px 0 19px !important;
+    margin-bottom:12px !important;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .page-hero .atlas-engraving {
+    position:absolute;
+    inset:10px 0 auto auto;
+    width:clamp(63px,20vw,126px);
+    max-height:none;
+    margin:0;
+    filter:drop-shadow(0 0 8px #4bb8cf55);
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .page-hero .page-title {
+    padding-inline-end:clamp(68px,21vw,130px);
+  }
+}
+@media (forced-colors:active) {
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .page-hero .atlas-engraving { filter:none;color:CanvasText;stroke:CanvasText; }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .atlas-engraving :is(.atlas-fine,.atlas-copper,.atlas-anchor) { stroke:CanvasText; }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .atlas-engraving .atlas-anchor { fill:Canvas; }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note .stellar-map-tutorial-button {
+    border-color:ButtonText;
+    color:ButtonText;
+    background:ButtonFace;
+  }
+}
+
+
+/* The actual chart controls, not a tall title band, belong above the fold in landscape. */
+@media (min-width:620px) and (max-width:1024px) and (max-height:450px) and (orientation:landscape) {
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content > .page-hero:has(> .atlas-engraving) {
+    padding:3px 0 7px !important;
+    margin-bottom:7px !important;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .page-hero .page-title {
+    margin:0 0 .28rem !important;
+    font-size:clamp(2rem,5.2vw,3rem) !important;
+    line-height:1.07 !important;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .page-hero .page-subtitle {
+    margin-block:0 !important;
+    max-width:55rem;
+    font-size:.98rem !important;
+    line-height:1.38 !important;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content > .content-section {
+    margin-top:4px !important;
+    padding-block-start:0 !important;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-command {
+    padding:.36rem .85rem;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-command > div {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:.22rem .85rem;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content #stellar-map-heading {
+    padding:0 !important;
+    margin:0 !important;
+    font-size:1.04rem;
+    line-height:1.25;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-toolbar {
+    padding:.32rem .85rem;
+    row-gap:.4rem;
+  }
+  body.star-maps-page[data-stellar-page="star-maps"] #main-content .stellar-map-layer-note {
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr) max-content;
+    gap:.15rem .7rem;
+  }
+}
