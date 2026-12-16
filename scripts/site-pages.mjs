@@ -69,7 +69,7 @@ export const SITE_PAGES = [
   ['privacy.html', 'Privacy Centre | Adriano To The Star', 'Learn what Adriano To The Star processes, which browser-local features store data on your device, how external services are disclosed, and how to exercise your privacy rights.'],
   ['secure-chat.html', 'Encrypted Notebook | Adriano To The Star', 'Write password-encrypted notes in this browser. The encrypted notebook does not send messages, sync entries, or back them up.'],
   ['service-page/galaxy-object-trading.html', 'Galaxy Object Trading | Adriano To The Star', 'Explore the clearly labeled Galaxy Object Trading concept for celestial assets, claims, and marketplace activity.', { parent: ['Marketplace', 'marketplace.html'] }],
-  ['shop.html', 'Shop | Adriano To The Star', 'Download the Law of Universe artwork from Adriano To The Star as a free PNG.'],
+  ['shop.html', 'Artwork Downloads | Adriano To The Star', 'Preview and download the original Law of Universe artwork as a free 1612 × 945 PNG. No account or checkout is needed.'],
   ['space-dashboard.html', 'Mission Data Array | Adriano To The Star', 'Browse dated launch, mission and exoplanet snapshots with their sources and fallback status.'],
   ['star-maps.html', 'Interactive Star Maps | Adriano To The Star', 'Explore stars, exoplanet systems, and astronomical context with interactive maps from Adriano To The Star.'],
   ['starsector-login.html', 'Starsector Access Portal | Adriano To The Star', 'Access the Adriano To The Star launch portal for the separately hosted Starsector browser experience.'],

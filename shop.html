@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shop - Adriano To The Star</title>
+    <title>Artwork Downloads - Adriano To The Star</title>
 
     <meta name="description" content="Official Shop for Adriano To The Star. Purchase unique galactic products, celestial services, intergalactic collectibles, and exclusive space-themed digital assets.">
-    <meta name="keywords" content="Shop, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
+    <meta name="keywords" content="Law of Universe artwork, digital print, PNG, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/shop.html">
     <!-- Open Graph -->
-    <meta property="og:title" content="Shop - Adriano To The Star">
+    <meta property="og:title" content="Artwork Downloads - Adriano To The Star">
     <meta property="og:description" content="Official Shop for Adriano To The Star. Purchase unique galactic products, celestial services, intergalactic collectibles, and exclusive space-themed digital assets.">
     <meta property="og:url" content="https://adrianotothestar.com/shop.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Shop - Adriano To The Star">
+    <meta name="twitter:title" content="Artwork Downloads - Adriano To The Star">
     <meta name="twitter:description" content="Official Shop for Adriano To The Star. Purchase unique galactic products, celestial services, intergalactic collectibles, and exclusive space-themed digital assets.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
 
@@ -43,13 +43,13 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://adrianotothestar.com/index.html" }
-          , { "@type": "ListItem", "position": 2, "name": "Shop", "item": "https://adrianotothestar.com/shop.html" }
+          , { "@type": "ListItem", "position": 2, "name": "Artwork Downloads", "item": "https://adrianotothestar.com/shop.html" }
         ]
       },
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Shop - Adriano To The Star",
+        "name": "Artwork Downloads - Adriano To The Star",
         "speakable": { "@type": "SpeakableSpecification", "xpath": ["/html/head/title", "/html/head/meta[@name=\"description\"]/@content"] },
         "url": "https://adrianotothestar.com/shop.html"
       }
@@ -71,7 +71,63 @@
     <script src="cosmic-music-player.js" defer></script>
     <script src="theme-toggle.js" defer></script>
     <script src="accessibility.js" defer></script>
-    <script src="shop.js" defer></script>
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      body[data-stellar-page="shop"] main#main-content .page-hero {
+        min-height:0!important;padding-block:clamp(1.62rem,3.5vw,3.5rem) clamp(1rem,2.4vw,2.1rem)!important;
+      }
+      body[data-stellar-page="shop"] .page-title::after { content:none!important;display:none!important; }
+      body[data-stellar-page="shop"] .artwork-section { padding-block:clamp(.8rem,2vw,1.6rem)!important; }
+      .artwork-exhibit {
+        box-sizing:border-box;width:min(100%,62rem);display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);
+        gap:clamp(1rem,3vw,1.75rem);align-items:center;border:1px solid #758a9e;border-radius:14px;
+        margin:0;padding:clamp(.93rem,2.6vw,1.6rem);background:linear-gradient(124deg,#132239ef,#080e1af3 75%);color:#eef5fb;
+      }
+      .artwork-copy { min-width:0; }
+      .artwork-copy p { color:#c7d8e8;margin:.57rem 0;line-height:1.48; }
+      body[data-stellar-page="shop"] main .artwork-exhibit .artwork-kicker {
+        color:#e9bd94;margin:0 0 .45rem;font:580 .73rem/1.4 var(--atlas-mono,monospace);letter-spacing:.11em;
+      }
+      body[data-stellar-page="shop"] main .artwork-copy h2 {
+        margin:.4rem 0 .6rem;text-align:left;line-height:1.13;font-size:clamp(1.52rem,3vw,2.65rem);
+      }
+      .artwork-filefacts { 
+        display:flex;gap:.32rem .7rem;flex-wrap:wrap;margin:.64rem 0 .52rem;color:#e0e9f2;
+        font:580 .79rem/1.42 var(--atlas-mono,monospace);
+      }
+      .artwork-filefacts span { border-left:1px solid #7e8894;padding-left:.52rem; }
+      .artwork-copy .artwork-note { color:#cfdded;font-size:.89rem;margin:.58rem 0 .75rem;line-height:1.44; }
+      .art-download {
+        box-sizing:border-box;display:inline-flex;min-height:44px;max-width:100%;align-items:center;gap:.52rem;
+        padding:.43rem .69rem;color:#edf6ff;text-decoration:none;font-weight:640;border:1px solid #8ca1b4;border-radius:8px;
+        background:rgba(4,9,16,.88);
+      }
+      .art-download:hover { color:#fff;background:#122238; }
+      .art-download:focus-visible { outline:2px solid #e3f6ff;outline-offset:3px; }
+      .art-download svg { flex:none;width:17px;height:17px; }
+      .artwork-plate { min-width:0;margin:0; }
+      .artwork-mat {
+        display:block;box-sizing:border-box;position:relative;padding:clamp(.52rem,1.15vw,.87rem);border-radius:9px;
+        border:1px solid #786f70;background:linear-gradient(146deg,#b69a83,#39495a 40%,#1e3044);
+        box-shadow:0 12px 48px #0005,inset 0 0 10px #f5ccae35;
+      }
+      .artwork-mat img {
+        display:block;width:100%;height:auto;border:1px solid #a6a2a0;border-radius:2px;box-sizing:border-box;background:#fff;
+      }
+      .artwork-plate figcaption { margin:.45rem 0 0;color:#b9cddd;font-size:.84rem;line-height:1.4; }
+      @media(max-width:690px) {
+        .artwork-exhibit { grid-template-columns:minmax(0,1fr); }
+      }
+      @media(max-width:900px) and (max-height:470px) {
+        body[data-stellar-page="shop"] main#main-content .page-hero { padding-block:.9rem 1rem!important; }
+      }
+      @media(forced-colors:active) {
+        .artwork-exhibit,.art-download,.artwork-mat { background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none; }
+        body[data-stellar-page="shop"] main .artwork-exhibit .artwork-kicker,.artwork-copy p,.artwork-filefacts,.artwork-plate figcaption { color:CanvasText; }
+        .art-download:focus-visible { outline-color:Highlight; }
+      }
+    </style>
 
     <style>
         .product-card {
@@ -136,23 +192,29 @@
 
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>Shop</h1>
-            <p class="page-subtitle">Digital artwork from Adriano To The Star</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Artwork </span><em class="atlas-last atlas-stop">downloads</em></h1>
+            <p class="page-subtitle">Download original digital artwork from Adriano To The Star.</p>
         </section>
 
-        <section class="content-section" data-entrance="slideUp">
+        <section class="content-section artwork-section" aria-label="Available artwork">
             <div class="content-container">
-                <h2>Available to download</h2>
-
-                <div class="product-card">
-                    <img src="images/bg-large.jpg" alt="" loading="lazy">
-                    <div class="shop-edition">
-                    <h3 style="margin-bottom: 0.5rem;">Andromedian Free Pirate</h3>
-                    <p class="notebook-label">Free · £0.00</p>
-                    <p>Download the Law of Universe image as a PNG. The download is artwork, not a claim to an astronomical object.</p>
-                    <button class="buy-button" data-product-id="andromedian-free-pirate">🛒 Get Free</button>
+                <article class="artwork-exhibit" aria-labelledby="artwork-law-title">
+                    <div class="artwork-copy">
+                        <p class="artwork-kicker">I.T.A. / ANDROMEDIAN FREE PIRATE EDITION</p>
+                        <h2 id="artwork-law-title">Law of Universe</h2>
+                        <p>A typographic artwork from the Adriano To The Star archive.</p>
+                        <div class="artwork-filefacts" aria-label="File details">Free PNG <span>1,612 × 945 px</span><span>106 KiB</span></div>
+                        <p class="artwork-note">The file is a digital artwork, not a claim to an astronomical object. No account or checkout is needed.</p>
+                        <a href="images/law-of-universe.png" download="law-of-universe.png" class="art-download" data-ita-charge>
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-11 6v4h14v-4"/></svg>
+                            Download artwork (PNG)
+                        </a>
                     </div>
-                </div>
+                    <figure class="artwork-plate">
+                        <div class="artwork-mat"><img src="images/law-of-universe.png" width="1612" height="945" alt="Law of Universe artwork: layered black and red lettering on a white ground" loading="lazy" decoding="async"></div>
+                        <figcaption>The preview and download use the same original file.</figcaption>
+                    </figure>
+                </article>
             </div>
         </section>
     </main>
