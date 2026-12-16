@@ -55,7 +55,7 @@ export const SITE_PAGES = [
   ['forum.html', 'Forum Topic Index | Adriano To The Star', 'Read two astronomy discussion starting points and an example note. This is a static index with a separate link to local group topics.'],
   ['games.html', 'Browser Games Archive | Adriano To The Star', 'Explore the Adriano To The Star browser-games archive, including preserved classics and space-themed experiences.'],
   ['groups.html', 'Groups Notebook | Adriano To The Star', 'Browse group topics and keep notes in this browser’s static Groups notebook. This edition does not publish those notes.'],
-  ['gta-6-videos.html', 'GTA 6 Video Archive | Adriano To The Star', 'Browse the Adriano To The Star GTA 6 video archive and its contextual information.'],
+  ['gta-6-videos.html', 'GTA VI Video Archive | Adriano To The Star', 'Find Rockstar Games’ official Grand Theft Auto VI videos and trailers, with a short note on this independent archive.'],
   ['hiv-market-analysis.html', 'HIV Market Analysis | Adriano To The Star', 'Review a strategic assessment of HIV epidemiology, institutional procurement, customer focus, and market planning in southern Africa.'],
   ['loyalty.html', 'Local Learning Badges | Adriano To The Star', 'See browser-local learning badges and open your mission workspace. This page does not offer redeemable rewards.'],
   ['marketplace.html', 'Planet Marketplace | Adriano To The Star', 'Explore clearly described experimental exoplanet claims, rentals, collectibles, and space-project crowdfunding concepts.'],
