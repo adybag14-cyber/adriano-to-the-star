@@ -39,7 +39,7 @@ export const SITE_PAGES = [
   ['api.html', 'Developer API | Adriano To The Star', 'Review the Adriano To The Star developer API concept, its exoplanet data capabilities, integration guidance, and current availability.'],
   ['badges.html', 'Badges and Achievements | Adriano To The Star', 'Explore the discovery, learning, and community achievements available to Adriano To The Star members.'],
   ['blog.html', 'Space Exploration Blog | Adriano To The Star', 'Read Adriano To The Star articles about exoplanets, astronomy, interactive technology, and the future of space exploration.'],
-  ['book-online.html', 'Book an Adriano To The Star Experience', 'Review booking options and begin an Adriano To The Star exoplanet discovery or celestial experience.'],
+  ['book-online.html', 'Mission Session Planner | Adriano To The Star', 'Build a free, browser-local observing itinerary. Save the plan on this browser or download a calendar file. No account, payment or reservation.'],
   ['broadband-checker.html', 'Broadband Deal Checker | Adriano To The Star', 'Compare broadband deal information with the Adriano To The Star experimental broadband checker and review its availability guidance.'],
   ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler | Adriano To The Star', 'Inspect Brotli2 compression memory scenarios with an interactive profiling utility from the Adriano To The Star engineering lab.'],
   ['business-promise.html', 'Business Promise | Adriano To The Star', 'Read the Adriano To The Star commitment to transparent claims, responsible experimentation, practical innovation, and clear customer expectations.'],

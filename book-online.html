@@ -90,17 +90,47 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+        body[data-stellar-page="book-online"][data-site-header="home"] main .page-hero { padding-block-end:clamp(1.35rem,3.6vw,3rem)!important; min-height:clamp(17rem,29vw,25rem)!important; }
+        body[data-stellar-page="book-online"] main .booking-shell header { margin-bottom:0; }
+        body[data-stellar-page="book-online"] main .booking-shell header p:last-child { font-size:clamp(.94rem,2.55vw,1.03rem); line-height:1.52; margin:.55rem 0; }
+        .mission-plan-output .planner-stage { margin:0; color:#badce8!important; font:600 .75rem/1.4 ui-monospace,monospace; letter-spacing:.13em; }
+        .mission-plan-output[data-generated="true"] { border:1px solid #567888!important; background:linear-gradient(155deg,#101d30,#0a1422)!important; }
+        body[data-stellar-page="book-online"] main #mission-plan-output[data-generated="true"] { gap:.55rem; }
+        body[data-stellar-page="book-online"] main #mission-plan-output > .planner-stage { margin:0; font:600 .75rem/1.4 ui-monospace,monospace; }
+        body[data-stellar-page="book-online"] main #mission-plan-output[data-generated="true"] > :is(h3,p) { margin:0; }
+        .mission-plan-output[data-generated="true"] ol { margin:.52rem 0 .43rem; counter-reset:planner-step; list-style:none; padding:0; gap:.25rem; }
+        .mission-plan-output[data-generated="true"] li { counter-increment:planner-step; display:grid; grid-template-columns:1.9rem minmax(0,1fr); align-items:baseline; gap:.55rem; margin:0; min-height:0; line-height:1.45; padding:.62rem .25rem; border-block-start:1px solid #324052; }
+        .mission-plan-output[data-generated="true"] li::before { content:counter(planner-step,decimal-leading-zero); color:#adcedb; font:600 .76rem/1.4 ui-monospace,monospace; }
+        .mission-plan-output[data-generated="true"] li span { min-width:0; }
+        .mission-plan-output a { text-decoration:underline; text-underline-offset:.24em; min-height:44px; display:inline-flex; align-items:center; justify-self:start; }
+        @media(max-width:640px) {
+            body[data-stellar-page="book-online"][data-site-header="home"] main .page-hero { min-height:0!important; padding-block:1.45rem .68rem!important; }
+            body[data-stellar-page="book-online"] main .booking-shell .booking-kicker { margin-bottom:.58rem; }
+            body[data-stellar-page="book-online"] main .booking-shell { row-gap:.52rem!important; }
+            .mission-plan-actions button { flex:0 1 auto; }
+        }
+        @media(forced-colors:active) {
+            .mission-plan-output[data-generated="true"] { color:CanvasText!important; background:Canvas!important; border-color:CanvasText!important; }
+            .mission-plan-output[data-generated="true"] :is(.planner-stage,li), .mission-plan-output[data-generated="true"] li::before { color:CanvasText!important; border-color:CanvasText!important; }
+            .booking-shell :focus-visible { outline:2px solid Highlight!important; }
+        }
+    </style>
 </head>
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>MISSION SESSION PLANNER</h1>
-            <p class="page-subtitle">Design a free, self-guided astronomy experience</p>
+            <p class="page-subtitle">Plan a free observing session using the site’s public instruments. Nothing is booked or sent.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container booking-shell">
-                <header><p class="booking-kicker">NO PAYMENT // NO ACCOUNT // NO RESERVATION BACKEND</p><h2>Build your observing route</h2><p>This planner creates a private itinerary from public pages. Saving uses this browser only; exporting creates a local calendar file.</p></header>
+                <header>
+                    <p class="booking-kicker">01 / FLIGHT PLAN</p>
+                    <h2>Build your observing route</h2>
+                    <p>Pick an instrument, focus and duration. Save in this browser or download a calendar file.</p>
+                </header>
                 <form id="mission-plan-form" class="mission-plan-form">
                     <label for="mission-experience">Primary experience</label>
                     <select id="mission-experience"><option value="tracker">Nearby-star tracker</option><option value="maps">Interactive star maps</option><option value="education">Planetary education</option><option value="database">Kepler database research</option><option value="pioneer">Exoplanet Pioneer simulation</option></select>
@@ -108,12 +138,15 @@
                     <select id="mission-focus"><option value="astrometry">Astrometry and reference frames</option><option value="exoplanets">Exoplanet discovery methods</option><option value="planetary">Planetary surfaces and atmospheres</option><option value="missions">Mission design and systems thinking</option></select>
                     <label for="mission-duration">Session duration</label>
                     <select id="mission-duration"><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select>
-                    <label for="mission-start">Optional start date and time</label>
+                    <label for="mission-start">Optional local start time</label>
                     <input id="mission-start" type="datetime-local">
-                    <div class="mission-plan-actions"><button type="submit">Generate route</button><button type="button" id="save-mission-plan" disabled>Save on this device</button><button type="button" id="export-mission-plan" disabled>Export calendar</button><button type="button" id="clear-mission-plan">Clear local plan</button></div>
+                    <div class="mission-plan-actions"><button type="submit">Generate route</button><button type="button" id="save-mission-plan" disabled>Save on this device</button><button type="button" id="export-mission-plan" disabled>Download calendar file</button><button type="button" id="clear-mission-plan">Clear local plan</button></div>
                     <p id="mission-plan-status" role="status" aria-live="polite"></p>
                 </form>
-                <section id="mission-plan-output" class="mission-plan-output" aria-live="polite"><h3>Your route will appear here</h3><p>Choose the controls above and generate a self-guided session.</p></section>
+                <section id="mission-plan-output" class="mission-plan-output" aria-live="polite" aria-label="Your observing route">
+                    <p class="planner-stage">02 / ROUTE READOUT</p>
+                    <h3>Your route will appear here</h3><p>Choose the controls above and generate a self-guided session.</p>
+                </section>
             </div>
         </section>
     </main>
