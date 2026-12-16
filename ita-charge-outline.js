@@ -11,7 +11,9 @@
   const muted = () => motion.matches || forced.matches || window.__itaMotionPaused === true;
 
   function controlFor(target) {
-    const el = target instanceof Element && target.closest(marker);
+    if (!(target instanceof Element)) return null;
+    const labelled = target.closest('label')?.control;
+    const el = target.closest(marker) || (labelled?.matches(marker) ? labelled : null);
     if (!el || !el.matches('a[href],button,input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]')) return null;
     return el.matches(':disabled,[aria-disabled="true"]') || el.closest('[inert]') ? null : el;
   }
@@ -75,7 +77,7 @@
   }
 
   function charge(el, event, source) {
-    // Leave only the intended control active when quick taps move across rows.
+    // Keep the charge attached to the most recent intentional action only.
     for (const target of active.keys()) clear(target);
     if (muted() || typeof Element.prototype.animate !== 'function') {
       el.setAttribute('data-ita-charge-static','');
@@ -85,8 +87,8 @@
 
     const r=el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return;
-    const relX=source==='pointer'?Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)):.5;
-    const relY=source==='pointer'?Math.max(0,Math.min(1,(event.clientY-r.top)/r.height)):0;
+    const relX=source==='pointer'?(event.clientX-r.left)/r.width:.5;
+    const relY=source==='pointer'?(event.clientY-r.top)/r.height:0;
     const stroke=1.8;
     const svg=document.createElementNS(SVG,'svg');
     const path=document.createElementNS(SVG,'path');

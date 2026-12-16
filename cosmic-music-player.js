@@ -12,6 +12,7 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (window.__cosmicMusicPlayerJsLoaded) return;
   window.__cosmicMusicPlayerJsLoaded = true;
+  const playlistSource = document.currentScript?.src;
 
   const STORAGE = {
     volume: 'cosmicPlayerVolume',
@@ -161,7 +162,7 @@
           </div>
           <div class="ita-player-transport">
             <button id="prev-track" type="button" aria-label="Previous track">${ICONS.previous}</button>
-            <button id="play-pause" type="button" aria-label="Play">${ICONS.playPause}</button>
+            <button id="play-pause" data-ita-charge type="button" aria-label="Play">${ICONS.playPause}</button>
             <button id="next-track" type="button" aria-label="Next track">${ICONS.next}</button>
           </div>
           <div class="ita-player-volume-row">
@@ -170,7 +171,7 @@
             <input id="volume-control" type="range" min="0" max="100" value="${Math.round(this.audio.volume * 100)}" aria-label="Playlist volume">
             <span id="volume-display">${Math.round(this.audio.volume * 100)}%</span>
           </div>
-          <label class="ita-player-loop"><input type="checkbox" id="loop-toggle" ${this.loop ? 'checked' : ''}> Loop playlist</label>
+          <label class="ita-player-loop"><input type="checkbox" id="loop-toggle" data-ita-charge ${this.loop ? 'checked' : ''}> Loop playlist</label>
           <button id="download-track" type="button" aria-label="Download current track">${ICONS.download}<span>Download track</span></button>
           <div id="playlist-container" role="group" aria-label="Cosmic Playlist tracks"></div>
         </div>`;
@@ -359,6 +360,28 @@
       this.updateMinimizedUi();
     }
 
+    ensureChargeControls() {
+      if (!playlistSource) return;
+      const script = new URL(playlistSource, location.href);
+      if (script.origin !== location.origin) return;
+      for (const [filename, tag, attribute] of [
+        ['ita-charge-outline.css', 'link', 'href'],
+        ['ita-charge-outline.js', 'script', 'src']
+      ]) {
+        const target = new URL(filename, script);
+        target.search = script.search;
+        const present = Array.from(document.querySelectorAll(tag+'['+attribute+']')).some(node => {
+          const existing = new URL(node[attribute], location.href);
+          return existing.origin === target.origin && existing.pathname === target.pathname;
+        });
+        if (present) continue;
+        const node = document.createElement(tag);
+        if (tag === 'link') node.rel = 'stylesheet';
+        node[attribute] = target.href;
+        document.head.append(node);
+      }
+    }
+
     updateMinimizedUi() {
       const content = this.$('player-content');
       const button = this.$('minimize-player');
@@ -370,6 +393,7 @@
       button.setAttribute('aria-expanded', String(!this.isMinimized));
       button.setAttribute('aria-label', this.isMinimized ? 'Expand Cosmic Playlist' : 'Collapse Cosmic Playlist');
       player.style.width = this.isMinimized ? '180px' : '320px';
+      if (!this.isMinimized) this.ensureChargeControls();
     }
 
     updateTrackUi() {

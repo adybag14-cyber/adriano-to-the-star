@@ -65,6 +65,32 @@ html body input[data-ita-charge]:is([type="checkbox"],[type="radio"]) {
 }
 
 
+/* Exact real playlist controls. Keep timeline, volume and status signal ink. */
+html body #cosmic-music-player #play-pause[data-ita-charge] {
+  color: #f8f9ff !important;
+  background: rgba(4, 6, 10, .78) !important;
+  border-color: rgba(224, 232, 247, .49) !important;
+}
+html body #cosmic-music-player #play-pause[data-ita-charge]:is(:hover,:active) {
+  background: rgba(2, 3, 6, .91) !important;
+}
+html body #cosmic-music-player #loop-toggle[data-ita-charge] {
+  accent-color: #f8f9ff !important;
+  color-scheme: dark;
+  border-radius: 3px;
+}
+html body #cosmic-music-player .ita-player-loop:has(#loop-toggle[data-ita-charge]) {
+  min-height: 44px;
+}
+@media (forced-colors: active) {
+  html body #cosmic-music-player #play-pause[data-ita-charge],
+  html body #cosmic-music-player #play-pause[data-ita-charge]:is(:hover,:active) {
+    color: ButtonText !important;
+    background: ButtonFace !important;
+    border-color: ButtonText !important;
+  }
+  html body #cosmic-music-player #loop-toggle[data-ita-charge] { accent-color: auto !important; }
+}
 /* Default mobile paint should not flash orange underneath the new outline. Apply
    only when the actual replacement feedback is running, never to other controls. */
 html[data-ita-charge-engine="true"] body [data-ita-charge],
