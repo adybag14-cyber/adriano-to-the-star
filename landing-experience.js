@@ -48,9 +48,8 @@
     const getPlayer = () => window.cosmicMusicPlayer?.() || window.globalMusicPlayer || null;
     const bindPlayer = player => {
       if (!player?.audio || player.audio.dataset.itaLandingBound) return;
-      if (matchMedia('(max-width:760px)').matches && !player.isPlaying && !player.isMinimized && typeof player.toggleMinimize === 'function') {
-        player.toggleMinimize();
-      }
+      // The player already starts compact unless the visitor saved another
+      // preference; asynchronously binding playback must not close it.
       player.audio.dataset.itaLandingBound = 'true';
       player.audio.addEventListener('play', () => sync(player));
       player.audio.addEventListener('pause', () => sync(player));
