@@ -5,6 +5,8 @@ import path from 'node:path';
 
 const REGISTRY = 'scripts/site-pages.mjs';
 const COMPILER = 'scripts/prepare-production-pages.mjs';
+const HEADER_FACTORY = 'scripts/shared-site-header.mjs';
+const ATLAS = 'navigation.js';
 const optionalDecoration = new Set([
   'animations.js', 'cosmic-music-player.js', 'flight-field-worker.js',
   'ita-charge-outline.js', 'ita-universe-shell.js', 'stellar-lens.js',
@@ -35,7 +37,7 @@ function gitReader(cwd) {
 // Deliberately supports only the literal grammar used by our registry. No VM,
 // imports, dynamic evaluation, getters or consulting the filesystem.
 function declaration(source, name) {
-  const start = new RegExp('^(?:export )?const ' + name + '\\s*=\\s*', 'm').exec(source);
+  const start = new RegExp('^[ \t]*(?:export )?const ' + name + '\\s*=\\s*', 'm').exec(source);
   if (!start) return undefined;
   let i = start.index + start[0].length;
   const trivia = /(?:\s+|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)/y;
@@ -164,6 +166,46 @@ function between(source, start, end) {
 
 function codeProjection(source) {
   return source?.replace(/^\s*\/\/[^\n]*\n/gm, '').replace(/\r\n/g, '\n').trim();
+}
+
+// Seen by visitors everywhere, but not a page rewrite: Atlas search labels,
+// previous-name synonyms, optional-control readiness and alternate ways to
+// reach an existing generic menu do not advance an article's date. Compare
+// actual destinations separately from the rest of these interface modules.
+function authoredDestinations(markup) {
+  const result = new Set();
+  for (const tag of markup.match(/<a\b[^>]*>/gi) ?? []) {
+    if (/\sdata-atlas-fallback(?=\s|=|>)/i.test(tag)) continue;
+    const href = attribute(tag, 'href');
+    if (href) result.add(href);
+  }
+  return [...result].sort();
+}
+
+function sharedHeaderDestinations(source, kind) {
+  const fullAt = source.indexOf('export function applySharedHeader(');
+  const railAt = source.indexOf('export function applyInstrumentRail(');
+  if (fullAt < 0 || railAt < 0 || railAt >= fullAt) return undefined;
+  if (kind === 'controls') return [];
+  if (kind === 'rail') return authoredDestinations(source.slice(railAt, fullAt));
+  const full = source.slice(fullAt);
+  const rewriting = full.match(/\bheader\s*=\s*header\.replace\([\s\S]{0,500}?\);/)?.[0];
+  return [authoredDestinations(full), codeProjection(rewriting)];
+}
+
+function atlasDestinations(source) {
+  const sectors = declaration(source, 'SECTORS');
+  if (!Array.isArray(sectors) || !sectors.length) return undefined;
+  const paths = new Set();
+  for (const sector of sectors) {
+    if (!Array.isArray(sector?.links)) return undefined;
+    for (const entry of sector.links) {
+      if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !entry[0]) return undefined;
+      paths.add(entry[0]);
+    }
+  }
+  const routeRule = source.match(/^[ \t]*function routeHref\(route\)\s*\{[^\r\n]*\}/m)?.[0]?.trim() ?? null;
+  return [[...paths].sort(), routeRule];
 }
 
 function compilerProjection(source, kind, pagePath) {
@@ -344,11 +386,10 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
         if (files.has(dep) && !seen.has(dep)) { seen.add(dep); scoped.push(dep); }
       }
     }
-    const latestSource = readLog([...new Set(scoped)].filter(file => files.has(file)), 1)[0];
+    const latestSource = readLog([...new Set(scoped)].filter(file => files.has(file) && file !== ATLAS), 1)[0];
     const header = html.includes('data-shared-site-header="home-v1"') ? 'full'
       : html.includes('data-instrument-rail') ? 'rail' : html.includes('sky-utilities') ? 'controls' : null;
     const shared = [
-      header && 'scripts/shared-site-header.mjs',
       html.includes('data-stellar-field-relay') && 'scripts/stellar-field-relay.mjs',
       html.includes('data-commons-deck=') && 'scripts/stellar-commons.mjs',
     ].filter(Boolean);
@@ -359,6 +400,8 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
       changedAt(REGISTRY, src => registry(src, page.path), page.path),
       changedAt(COMPILER, src => compilerProjection(src, kind, page.path), page.path),
       header && changedAt('index.html', src => headerPart(src, header), header),
+      header && changedAt(HEADER_FACTORY, src => sharedHeaderDestinations(src, header), header),
+      seen.has(ATLAS) && changedAt(ATLAS, atlasDestinations, 'destinations'),
     ];
     const date = candidates.filter(Boolean).sort().at(-1)?.slice(0, 10);
     if (date) result.set(page.path, date);

@@ -489,6 +489,12 @@ body[data-stellar-page] .stellar-rail :is(.rail-atlas, .ita-language-toggle) {
 body[data-stellar-page] .stellar-rail :is(.rail-atlas, .ita-language-toggle):hover {
   color: var(--atlas-soft) !important;
 }
+body[data-stellar-page] .stellar-rail a[data-atlas-fallback]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
 body[data-stellar-page] .stellar-rail .ita-language-code { font: 440 .94rem/1.15 var(--atlas-sans); }
 body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb {
   display: block;
@@ -521,7 +527,7 @@ body[data-stellar-page] .stellar-rail + nav.ita-breadcrumb [aria-current="page"]
   body[data-stellar-page] .stellar-rail[data-instrument-rail] { gap: 4px; }
 }
 @media (scripting: none), print {
-  body[data-stellar-page] .stellar-rail :is(.rail-atlas,.nav-actions) { display: none; }
+  body[data-stellar-page] .stellar-rail :is(button.rail-atlas,.nav-actions) { display: none; }
 }
 
 

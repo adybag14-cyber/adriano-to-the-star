@@ -51,7 +51,8 @@ export function applyInstrumentRail(html, page, homeHeader) {
     const rail = [
         '<header class="stellar-rail" data-instrument-rail>',
         '<a class="rail-home" href="/" aria-label="Adriano to the Star home">' + mark + '</a>',
-        '<button class="rail-atlas" type="button" data-atlas-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="Systems: open systems atlas">Systems</button>',
+        '<button class="rail-atlas" type="button" data-atlas-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="Systems: open systems atlas" hidden data-atlas-pending>Systems</button>',
+        '<a class="rail-atlas" data-atlas-fallback href="/#routes">Routes</a>',
         '<div class="nav-actions">' + controls + '</div>',
         '</header>',
     ].join('\n');
@@ -59,8 +60,20 @@ export function applyInstrumentRail(html, page, homeHeader) {
         () => rail + '\n<nav class="ita-breadcrumb"');
 }
 
+
+// Only Atlas controls that rely on navigation.js start hidden. Native route
+// links and the mobile details disclosure remain usable before scripts run.
+function deferAtlasControls(html) {
+    return html.replace(/<button\b[^>]*>/gi, tag => {
+        const atlas = /\sdata-atlas-trigger(?=\s|=|>)/i.test(tag)
+            || /\sid\s*=\s*(?:"menu-toggle"|'menu-toggle')(?=\s|>)/i.test(tag);
+        if (!atlas || /\shidden(?=\s|=|>)/i.test(tag)) return tag;
+        return tag.slice(0, -1) + ' hidden data-atlas-pending>';
+    });
+}
+
 export function applySharedHeader(html, page, homeHeader) {
-    if (HEADER_EXEMPTIONS.has(page.path) || page.path.startsWith('experimental/')) return html;
+    if (HEADER_EXEMPTIONS.has(page.path) || page.path.startsWith('experimental/')) return deferAtlasControls(html);
     // The source homepage can also be opened directly during design review.
     html = html.replace(/\s*<link\b[^>]*\bdata-source-navigation[^>]*>/gi, '');
     const prefix = page.path.includes('/') ? '../' : '';
@@ -93,5 +106,5 @@ export function applySharedHeader(html, page, homeHeader) {
         /<\/head>/i,
         `<link rel="stylesheet" href="${prefix}site-header.css">\n<script src="${prefix}site-header.js" defer></script>\n</head>`
     );
-    return html;
+    return deferAtlasControls(html);
 }

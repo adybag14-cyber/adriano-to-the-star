@@ -15,6 +15,21 @@ const labs = new Set(routes.slice(3));
 const ancestor = (scope, suffix) => scope + '/' + suffix;
 const header = '<header class="site-header"><a href="/catalog">Catalogue</a></header>';
 const page = (body, head = '') => '<!doctype html><html lang="en"><head>' + head + '</head><body>' + body + '</body></html>';
+const atlas = (destination = 'catalogue.html', label = 'Catalogue', readiness = '') => `
+(() => {
+  const SECTORS = [{ key:'work', title:'Work', links:[['${destination}', '${label}']] }];
+  function routeHref(route) { return route; }
+  ${readiness}
+})();
+`;
+const sharedHeader = (destination = '/catalogue', fallback = '') => `
+export function applyInstrumentRail() {
+  return '<a class="rail-home" href="/">Home</a>' + '${fallback}';
+}
+export function applySharedHeader() {
+  return '<nav><a href="${destination}">Catalogue</a></nav>';
+}
+`;
 const ordinary = src => page('<header data-shared-site-header="home-v1"></header><main>Editorial page.</main>', src);
 const html = new Map([
   [routes[0], ordinary('<script src="navigation.js" defer></script><script src="entry.js" defer></script><link rel="stylesheet" href="shared.css">')],
@@ -74,10 +89,10 @@ function fixture() {
   commit(1,'original authored sources', {
     ...Object.fromEntries(html), 'index.html':page(header+'<main>Home before.</main>'),
     'scripts/site-pages.mjs':registry(), 'scripts/prepare-production-pages.mjs':compiler(),
-    'scripts/shared-site-header.mjs':'export const label = "Catalogue";',
+    'scripts/shared-site-header.mjs':sharedHeader(),
     'entry.js':"import { copy } from './entry-copy.js'; export const title = copy;",
     'entry-copy.js':'export const copy = "Original";',
-    'navigation.js':'export const go = "/catalog";', 'animations.js':'/* an idle animation */',
+    'navigation.js':atlas(), 'animations.js':'/* an idle animation */',
     'lab-runtime.js':'export const view = "original";', 'shared.css':':root{}',
   });
   return { cwd, git, write, commit, get:()=>Object.fromEntries(pageLastModified(pages,html,{cwd,labPaths:labs})), cleanup:()=>rmSync(cwd,{recursive:true,force:true}) };
@@ -101,7 +116,7 @@ test('real Git: page files, statically linked runtime, shared navigation, and ac
   assert.deepEqual(f.get(),dates(2));
   f.commit(3,'optional ambient design changes only',{ 'animations.js':'/* new animation only */','shared.css':':root{color:navy}' });
   assert.deepEqual(f.get(),dates(2));
-  f.commit(4,'shared navigation instruction',{ 'navigation.js':'export const go = "/new-citations";' });
+  f.commit(4,'actual Atlas destination changed',{ 'navigation.js':atlas('new-citations.html') });
   assert.deepEqual(f.get(),dates(4,4,4));
   f.commit(5,'shared visible header link',{ 'index.html':page(header.replace('/catalog','/articles')+'<main>Home before.</main>') });
   assert.deepEqual(f.get(),dates(5,5,5));
@@ -151,4 +166,33 @@ test('no repository or shallow boundary is not an invented release date; visible
   const two = ancestor(bare,'two');
   execFileSync('git',['clone','-q','--depth','2',pathToFileURL(f.cwd).href,two]);
   assert.deepEqual(Object.fromEntries(pageLastModified(pages,html,{cwd:two,labPaths:labs})), { 'a.html': cd(3) });
+});
+
+test('real Git: generic Atlas readiness, names and fallback do not redate articles; relevant destinations and page logic do', t => {
+  const f=fixture(); t.after(f.cleanup);
+  const generated = new Map(html);
+  generated.set(routes[3], page('<header data-instrument-rail></header><main>A rail study.</main>', '<script src="../../lab-runtime.js"></script>'));
+  const get = () => Object.fromEntries(pageLastModified(pages,generated,{cwd:f.cwd,labPaths:labs}));
+  f.commit(2,'same Atlas paths with new friendly labels and prior aliases',{
+    'navigation.js':atlas('catalogue.html','Research catalogue','const aliases = {catalogue:"Old name"};'),
+  });
+  assert.deepEqual(get(),dates());
+  f.commit(3,'only shared controls change readiness and expose an alternative native fallback',{
+    'scripts/shared-site-header.mjs':sharedHeader('/catalogue','<a href="/#routes" data-atlas-fallback>Routes</a>'),
+    'navigation.js':atlas('catalogue.html','Research catalogue','const showWhenReady = true;'),
+  });
+  assert.deepEqual(get(),dates());
+  f.commit(4,'actual shared header anchor changes destination',{
+    'scripts/shared-site-header.mjs':sharedHeader('/verified-documentation','<a href="/#routes" data-atlas-fallback>Routes</a>'),
+  });
+  assert.deepEqual(get(),dates(4,4,4));
+  f.commit(5,'only a route-specific script changes function',{
+    'entry-copy.js':'export const copy = "A real route-specific update";',
+  });
+  assert.deepEqual(get(),dates(5,4,4));
+  f.commit(6,'real Atlas destination changes on pages which actually load it',{
+    'navigation.js':atlas('verified-archive.html','Research catalogue','const showWhenReady = true;'),
+  });
+  assert.deepEqual(get(),dates(6,6,6));
+  assert.equal(readFileSync(ancestor(f.cwd,'business-promise.html'),'utf8'),html.get(routes[2]));
 });

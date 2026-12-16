@@ -24,32 +24,32 @@
       links: [
         ['analytics-dashboard.html', 'Analytics'], ['space-dashboard.html', 'Space Dashboard'],
         ['ai-metrics-dashboard.html', 'AI Metrics'], ['ai-fairness.html', 'AI & Fairness'],
-        ['database-analytics.html', 'Database Analytics'], ['dashboard.html', 'Mission Dashboard'], ['api.html', 'Developer API'],
+        ['database-analytics.html', 'Database Analytics'], ['dashboard.html', 'Mission Workspace'], ['api.html', 'Developer API'],
         ['ai-predictions.html', 'AI Predictions'], ['monitor.html', 'System Monitor']
       ]
     },
     {
       key: 'community', title: 'Community',
       links: [
-        ['messaging.html', 'Direct Messages'], ['secure-chat.html', 'Secure Chat'], ['groups.html', 'Groups'],
-        ['members.html', 'Members'], ['followers.html', 'Followers'], ['forum.html', 'Forum'],
-        ['badges.html', 'Badges & Achievements'], ['event-calendar.html', 'Events Calendar'],
-        ['newsletter.html', 'Newsletter']
+        ['messaging.html', 'Local Draft Desk'], ['secure-chat.html', 'Encrypted Notebook'], ['groups.html', 'Groups'],
+        ['members.html', 'Local Profile'], ['followers.html', 'Connections Preview'], ['forum.html', 'Forum'],
+        ['badges.html', 'Badges & Achievements'], ['event-calendar.html', 'Launch Calendar'],
+        ['newsletter.html', 'Local Space Update Planner']
       ]
     },
     {
       key: 'services', title: 'Services & exchange',
       links: [
         ['marketplace.html', 'Marketplace'], ['service-page/galaxy-object-trading.html', 'Galaxy Object Trading'],
-        ['tracker.html', 'Tracker'], ['file-storage.html', 'File Storage'], ['book-online.html', 'Book Online'],
-        ['loyalty.html', 'Loyalty'], ['shop.html', 'Shop'], ['events.html', 'Events']
+        ['tracker.html', 'Tracker'], ['file-storage.html', 'Local Mission Vault'], ['book-online.html', 'Book Online'],
+        ['loyalty.html', 'Local Learning Badges'], ['shop.html', 'Artwork Downloads'], ['events.html', 'Events']
       ]
     },
     {
       key: 'experiences', title: 'Experiences & research',
       links: [
         ['games.html', 'Games'], ['starsector.html', 'Starsector'], ['total-war-2.html', 'Total War II'],
-        ['gta-6-videos.html', 'GTA 6 Videos'], ['broadband-checker.html', 'Broadband Checker'],
+        ['gta-6-videos.html', 'GTA VI Video Archive'], ['broadband-checker.html', 'Broadband Checker'],
         ['blog.html', 'Blog'], ['hiv-market-analysis.html', 'HIV Market Analysis'],
         ['exoplanet-pioneer.html', 'Exoplanet Pioneer'], ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler'],
         ['starsector-login.html', 'Starsector Access']
@@ -80,6 +80,20 @@
     'event-calendar.html': 'schedule agenda calendario eventos',
     'broadband-checker.html': 'internet speed providers uk fibre fibra proveedores',
   };
+  // Keep previous names as search aliases without advertising retired capabilities.
+  const legacyLabels = Object.freeze({
+    'dashboard.html': 'Mission Dashboard',
+    'messaging.html': 'Direct Messages',
+    'secure-chat.html': 'Secure Chat',
+    'members.html': 'Members',
+    'followers.html': 'Followers',
+    'event-calendar.html': 'Events Calendar',
+    'newsletter.html': 'Newsletter',
+    'file-storage.html': 'File Storage',
+    'loyalty.html': 'Loyalty',
+    'shop.html': 'Shop',
+    'gta-6-videos.html': 'GTA 6 Videos',
+  });
   const searchable = text => String(text ?? '').normalize('NFD').toLowerCase()
     .replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const currentPath = decodeURIComponent(location.pathname).replace(/^\/+/, '').toLowerCase() || 'index.html';
@@ -140,9 +154,25 @@
       this.setupEventListeners();
       this.markCurrentRoute();
       this.reapplyTranslations();
+      this.refreshReadiness(true);
     }
 
     createMenuButton() { this.installTriggers(); }
+    
+    refreshReadiness(ready) {
+      this.triggers.forEach(trigger => {
+        if (trigger.hasAttribute('data-atlas-pending')) trigger.hidden = !ready;
+      });
+      document.querySelectorAll('a[data-atlas-fallback]').forEach(link => {
+        if (ready && document.activeElement === link) {
+          link.addEventListener('blur', () => {
+            if (this.overlay?.isConnected) link.hidden = true;
+          }, { once: true });
+        } else {
+          link.hidden = ready;
+        }
+      });
+    }
 
     installTriggers() {
       const existing = document.getElementById('menu-toggle');
@@ -294,7 +324,7 @@
         let sectionVisible = 0;
         section.querySelectorAll('.ita-atlas-link').forEach(link => {
           const route = link.dataset.route;
-          const index = searchable([link.dataset.search,link.textContent,subjects[route],route.replace(/\.html$/, '')].join(' '));
+          const index = searchable([link.dataset.search,link.textContent,subjects[route],legacyLabels[route],route.replace(/\.html$/, '')].join(' '));
           const matches = !query || words.every(word => index.includes(word));
           link.hidden = !matches;
           if (matches) { sectionVisible++; visible++; }
@@ -371,6 +401,7 @@
     cleanup() {
       document.removeEventListener('keydown', this.onKeyDown);
       this.overlay?.remove();
+      this.refreshReadiness(false);
       document.body.classList.remove('ita-atlas-open');
       this.inertSiblings.forEach(node => { node.inert = false; });
       this.inertSiblings = [];
