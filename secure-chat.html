@@ -45,13 +45,13 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://adrianotothestar.com/index.html" }
-          , { "@type": "ListItem", "position": 2, "name": "Secure Chat", "item": "https://adrianotothestar.com/secure-chat.html" }
+          , { "@type": "ListItem", "position": 2, "name": "Encrypted Notebook", "item": "https://adrianotothestar.com/secure-chat.html" }
         ]
       },
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Secure Chat - Adriano To The Star",
+        "name": "Encrypted Notebook - Adriano To The Star",
         "speakable": { "@type": "SpeakableSpecification", "xpath": ["/html/head/title", "/html/head/meta[@name='description']/@content"] },
         "url": "https://adrianotothestar.com/secure-chat.html"
       }
@@ -69,6 +69,61 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="pages-styles.css">
     <link rel="stylesheet" href="stellar-ai-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      /* Keep native focus movement from shifting a touch target between pointerup and click. */
+      html:has(body[data-stellar-page="secure-chat"]) { scroll-behavior:auto; }
+      body[data-stellar-page="secure-chat"] main#main-content .page-hero {
+        min-height:0!important;padding-block:clamp(1.75rem,3.2vw,3.4rem) clamp(1.15rem,2.5vw,2rem)!important;
+      }
+      body[data-stellar-page="secure-chat"] .notebook-control-rail {
+        display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+        gap:.62rem 1.15rem;width:min(100%,59rem);padding:.75rem 1rem;
+        margin:1rem 0 0;border:1px solid #607388;border-radius:12px;
+        background:linear-gradient(118deg,#172335e6,#080f1bcf 70%);box-sizing:border-box;
+      }
+      body[data-stellar-page="secure-chat"] .notebook-state-line {
+        display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:.56rem;
+      }
+      body[data-stellar-page="secure-chat"] .notebook-state-line svg { width:24px;height:24px;color:#abdfdf;margin-top:.18rem; }
+      body[data-stellar-page="secure-chat"] .notebook-state-name {
+        color:#d4e5f1;font:580 .73rem/1.26 var(--atlas-mono,monospace);letter-spacing:.095em;
+      }
+      body[data-stellar-page="secure-chat"] #key-status { display:block;font-size:.96rem;line-height:1.36;color:#dce8ef; }
+      body[data-stellar-page="secure-chat"] .notebook-boundary {
+        grid-column:1/-1;margin:0;color:#c4d4e3;font-size:.91rem;line-height:1.45;
+      }
+      body[data-stellar-page="secure-chat"] .notebook-profile-bar { align-items:center;margin-top:.8rem;gap:.6rem; }
+      body[data-stellar-page="secure-chat"] :is(.notebook-profile-bar .login-button,.notebook-profile-bar .logout-button,#manage-keys-btn,#generate-keys-btn,#unlock-keys-btn,#send-btn) {
+        min-height:44px;background:rgba(4,9,16,.83);color:#edf4fe;border:1px solid #8399a9;border-radius:8px;
+        font:625 .92rem/1.25 var(--atlas-sans,sans-serif);padding:.5rem .77rem;
+      }
+      body[data-stellar-page="secure-chat"] :is(.notebook-profile-bar .login-button,.notebook-profile-bar .logout-button,#manage-keys-btn,#generate-keys-btn,#unlock-keys-btn,#send-btn):enabled:hover {
+        background:#102031;color:#fff;border-color:#d8edf9;
+      }
+      body[data-stellar-page="secure-chat"] :is(.notebook-profile-bar button,#manage-keys-btn,#generate-keys-btn,#unlock-keys-btn,#send-btn,.setup-input):focus-visible {
+        outline:2px solid #d9efff;outline-offset:3px;
+      }
+      body[data-stellar-page="secure-chat"] #send-btn:disabled { opacity:.55;cursor:default; }
+      body[data-stellar-page="secure-chat"] .notebook-control-label { display:block;text-align:left;margin:.36rem 0 .2rem;font-size:.93rem; }
+      @media(max-width:480px) {
+        body[data-stellar-page="secure-chat"] .notebook-control-rail { grid-template-columns:minmax(0,1fr);padding:.7rem .7rem; }
+        body[data-stellar-page="secure-chat"] #manage-keys-btn { width:100%; }
+      }
+      @media(max-width:900px) and (max-height:470px) {
+        body[data-stellar-page="secure-chat"] main#main-content .page-hero { min-height:0!important;padding-block:.9rem 1.05rem!important; }
+      }
+      @media(forced-colors:active) {
+        body[data-stellar-page="secure-chat"] .notebook-control-rail { background:Canvas;border-color:CanvasText; }
+        body[data-stellar-page="secure-chat"] :is(.notebook-state-name,#key-status,.notebook-state-line svg,.notebook-boundary) { color:CanvasText!important; }
+        body[data-stellar-page="secure-chat"] :is(.notebook-profile-bar button,#manage-keys-btn,#generate-keys-btn,#unlock-keys-btn,#send-btn) {
+          color:ButtonText!important;background:ButtonFace!important;border-color:ButtonText!important;
+        }
+        body[data-stellar-page="secure-chat"] :is(.notebook-profile-bar button,#manage-keys-btn,#generate-keys-btn,#unlock-keys-btn,#send-btn,.setup-input):is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
+        body[data-stellar-page="secure-chat"] #send-btn:disabled { color:GrayText!important;border-color:GrayText!important;opacity:1; }
+      }
+    </style>
     <link rel="stylesheet" href="loader-minimal.css">
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
@@ -105,33 +160,39 @@
             gap: 4px;
         }
 
+        .key-setup-container:not([open]) { display:none; }
         .key-setup-container {
-            display: none;
-            /* Hidden by default */
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9);
-            z-index: 15000;
-            justify-content: center;
-            align-items: center;
+            color:#edf4fe; background:#0b111c; border:1px solid #6e8395; border-radius:14px;
+            box-sizing:border-box; width:min(31.25rem,calc(100vw - 24px));
+            max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);
+            margin:auto; padding:0; overflow:auto; overscroll-behavior:contain;
+            box-shadow:0 12px 38px #000a; color-scheme:dark;
         }
-
-        .key-setup-container.active {
-            display: flex;
+        .key-setup-container::backdrop { background:rgba(1,6,13,.82); }
+        .key-setup-card { padding:clamp(.9rem,3.4vw,1.7rem); text-align:left; }
+        .key-setup-card h2 { margin:0 0 .48rem; }
+        .key-setup-card p { margin:.35rem 0 .6rem; }
+        .notebook-panel-actions { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center; }
+        .notebook-panel-actions button {
+            min-height:44px;box-sizing:border-box;border:1px solid #8399a9;border-radius:8px;
+            background:#070e18;color:#edf4fe;padding:.5rem .72rem;font:625 .91rem/1.2 var(--atlas-sans,sans-serif);
         }
-
-        .key-setup-card {
-            background: rgba(10, 10, 10, 0.95);
-            border: 1px solid rgba(103, 232, 249, 0.3);
-            padding: 2rem;
-            border-radius: 15px;
-            max-width: 500px;
-            width: 90%;
-            text-align: center;
-            box-shadow: 0 0 30px rgba(103, 232, 249, 0.2);
+        .notebook-panel-actions button:enabled:hover { background:#122334;border-color:#d8edf9; }
+        .notebook-panel-actions button:focus-visible { outline:2px solid #d9efff;outline-offset:2px; }
+        .notebook-panel-actions button:disabled { opacity:.55; }
+        main [hidden]#notebook-composer { display:none!important; }
+        @media(max-height:470px) {
+            .key-setup-card { padding:.7rem .85rem; }
+            .key-setup-card h2 { font-size:1.24rem;line-height:1.2;margin-bottom:.35rem; }
+            .key-setup-card p { margin:.22rem 0 .38rem;line-height:1.33; }
+            .key-setup-card .setup-step { margin-bottom:.46rem; }
+            .key-setup-card .notebook-control-label { margin:.16rem 0 .13rem; }
+            .key-setup-card .setup-input { margin:.17rem 0;min-height:44px;box-sizing:border-box; }
+            .key-setup-card .notebook-panel-actions { gap:.4rem; }
+        }
+        @media(forced-colors:active) {
+            .key-setup-container,.notebook-panel-actions button { color:CanvasText;background:Canvas;border-color:CanvasText; }
+            .notebook-panel-actions button:focus-visible { outline-color:Highlight; }
         }
 
         .setup-step {
@@ -264,22 +325,29 @@
 
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>Secure Chat</h1>
-            <p class="page-subtitle">Password-encrypted, browser-local mission notebook</p>
-            <div class="secure-chat-actions">
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Encrypted </span><em class="atlas-last atlas-stop">notebook</em></h1>
+            <p class="page-subtitle">Write notes that are encrypted before saving in this browser. This is not a messaging service.</p>
+            <div class="secure-chat-actions notebook-profile-bar">
                 <div class="secure-chat-user">
                     <span class="user-display" style="display: none;">Guest</span>
                 </div>
                 <div class="secure-chat-actions-buttons">
-                    <button type="button" class="login-button" onclick="showModal('login-modal')">
-                        Log In
+                    <button type="button" class="login-button" data-ita-charge onclick="showModal('login-modal')">
+                        Sign in to local profile
                     </button>
-                    <button type="button" class="logout-button" onclick="authManager.logout()" style="display: none;">
-                        Log Out
+                    <button type="button" id="notebook-sign-out" class="logout-button" data-ita-charge style="display: none;">
+                        Sign out of local profile
                     </button>
                 </div>
-                <p class="secure-chat-helper">A browser-local profile separates encrypted notebooks on this device. Nothing is sent to another person or service.</p>
             </div>
+            <section class="notebook-control-rail" aria-label="Local notebook controls">
+                <div class="notebook-state-line">
+                    <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h18v14H5zM9 10V8a5 5 0 0 1 10 0v2M10 15h8M10 19h5"/></svg>
+                    <div><span class="notebook-state-name">NOTEBOOK STATUS</span><span id="key-status" role="status">Checking this browser…</span></div>
+                </div>
+                <button id="manage-keys-btn" class="action-btn" type="button" aria-describedby="key-status" data-ita-charge>Manage notebook</button>
+                <p class="notebook-boundary">Entries are not sent, synced, or backed up. Keep your notebook password; the vault cannot recover it for you.</p>
+            </section>
         </section>
 
         <!-- Chat Container -->
@@ -305,7 +373,6 @@
                         <div class="user-avatar">👤</div>
                         <div class="user-details">
                             <div class="user-name">Guest</div>
-                            <div id="key-status" style="font-size: 0.7rem; color: #4ade80;">Locked</div>
                         </div>
                     </div>
                 </div>
@@ -316,16 +383,10 @@
                 <div class="chat-header">
                     <div class="chat-title">
                         <span class="ai-indicator">[SECURE]</span>
-                        <span id="current-chat-title">Encrypted local notebook</span>
-                        <span id="secure-indicator" class="secure-badge" style="display: none;">
-                            Unlocked on this device
-                        </span>
+                        <span id="current-chat-title">Notebook entries</span>
+                        <span id="secure-indicator" class="secure-badge" style="display:none;">Unlocked in this tab</span>
                     </div>
-                    <div class="chat-controls">
-                        <button id="manage-keys-btn" class="action-btn" type="button" aria-label="Create, unlock, or lock encrypted notebook">
-                            Manage vault
-                        </button>
-                    </div>
+
                 </div>
 
                 <div class="messages-container" id="messages-container" role="log" aria-live="polite" aria-label="Decrypted local notebook entries">
@@ -337,12 +398,12 @@
                     </div>
                 </div>
 
-                <div class="input-container">
+                <div id="notebook-composer" class="input-container" hidden>
                     <div class="input-wrapper">
                         <textarea id="message-input" class="message-input" placeholder="Write an encrypted notebook entry..."
                             rows="1" disabled></textarea>
 
-                        <button id="send-btn" class="send-btn" type="button" aria-label="Encrypt and save entry" disabled>
+                        <button id="send-btn" class="send-btn" type="button" aria-label="Encrypt and save entry" data-ita-charge disabled>
                             <span class="send-icon">➤</span>
                         </button>
                     </div>
@@ -352,6 +413,7 @@
                 </div>
             </div>
         </div>
+        <noscript><style>.notebook-profile-bar,.notebook-control-rail,#refresh-users-btn{display:none!important}</style>This browser notebook requires JavaScript for local encryption. No entries were opened.</noscript>
     </main>
 
     <footer class="site-footer">
@@ -364,7 +426,7 @@
         <div class="modal-content">
             <button type="button" class="modal-close" onclick="hideModal('login-modal')">×</button>
             <h2>Member Login</h2>
-            <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Authenticate to use Secure Chat.</p>
+            <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Sign in to the browser-local profile for this notebook.</p>
             <form id="login-form" onsubmit="handleLogin(event)">
                 <div class="form-group">
                     <label for="login-username">Username or Email</label>
@@ -388,7 +450,7 @@
         <div class="modal-content">
             <button type="button" class="modal-close" onclick="hideModal('register-modal')">×</button>
             <h2>Create Account</h2>
-            <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Create an account to exchange keys.</p>
+            <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Create a browser-local profile for this notebook. This does not create an online account.</p>
             <form id="register-form" onsubmit="handleRegister(event)">
                 <div class="form-group">
                     <label for="register-username">Username</label>
@@ -416,41 +478,63 @@
     </div>
 
     <!-- Key Setup Modal -->
-    <div id="key-setup-modal" class="key-setup-container">
-        <div class="key-setup-card">
-            <h2>🔐 Create Secure Identity</h2>
-            <p>Create a password-encrypted notebook for this browser-local profile.</p>
+    <dialog id="key-setup-modal" class="key-setup-container" aria-labelledby="key-setup-title">
+        <form class="key-setup-card" method="dialog">
+            <h2 id="key-setup-title">Create an encrypted notebook</h2>
+            <p>Choose a password for this browser-local notebook.</p>
 
             <div class="setup-step">
                 <p style="font-size: 0.9rem; color: rgba(255,255,255,0.7); margin-bottom: 1rem;">
-                    The password derives an encryption key in memory. The password and derived key are never saved. This notebook is not synchronized to other devices.
+                    The password derives a key in this tab. The notebook saves neither and does not sync to other devices.
                 </p>
 
-                <input type="password" id="key-password" class="setup-input"
-                    placeholder="Enter a strong password for your key">
-                <input type="password" id="key-password-confirm" class="setup-input" placeholder="Confirm password">
+                <label for="key-password" class="notebook-control-label">Notebook password</label>
+                <input type="password" id="key-password" class="setup-input" autocomplete="new-password"
+                    placeholder="At least 12 characters">
+                <label for="key-password-confirm" class="notebook-control-label">Confirm notebook password</label>
+                <input type="password" id="key-password-confirm" class="setup-input" autocomplete="new-password" placeholder="Confirm password">
             </div>
 
-            <button id="generate-keys-btn" class="cta-button" type="button">Create encrypted notebook</button>
-            <div id="setup-status" style="margin-top: 1rem; font-size: 0.9rem;"></div>
-        </div>
-    </div>
+            <div class="notebook-panel-actions">
+                <button id="generate-keys-btn" type="submit" data-ita-charge>Create encrypted notebook</button>
+                <button type="button" data-notebook-cancel>Cancel</button>
+            </div>
+            <div id="setup-status" role="status"></div>
+        </form>
+    </dialog>
 
-    <!-- Key Import Modal (Login on new device) -->
-    <div id="key-import-modal" class="key-setup-container">
-        <div class="key-setup-card">
-            <h2>🔓 Unlock Secure Identity</h2>
+    <!-- Unlock this browser-local notebook -->
+    <dialog id="key-import-modal" class="key-setup-container" aria-labelledby="key-import-title">
+        <form class="key-setup-card" method="dialog">
+            <h2 id="key-import-title">Unlock the encrypted notebook</h2>
             <p>We found an encrypted notebook in this browser.</p>
             <p>Enter its password to unlock it in memory.</p>
 
             <div class="setup-step">
-                <input type="password" id="import-password" class="setup-input" placeholder="Enter your key password">
+                <label for="import-password" class="notebook-control-label">Notebook password</label>
+                <input type="password" id="import-password" class="setup-input" autocomplete="off" placeholder="Enter the notebook password">
             </div>
 
-            <button id="unlock-keys-btn" class="cta-button" type="button">Unlock notebook</button>
-            <div id="unlock-status" style="margin-top: 1rem; font-size: 0.9rem;"></div>
+            <div class="notebook-panel-actions">
+                <button id="unlock-keys-btn" type="submit" data-ita-charge>Unlock notebook</button>
+                <button type="button" data-notebook-cancel>Cancel</button>
+            </div>
+            <div id="unlock-status" role="status"></div>
+        </form>
+    </dialog>
+
+    <dialog id="notebook-lock-modal" class="key-setup-container" aria-labelledby="notebook-lock-title" aria-describedby="notebook-lock-detail">
+        <div class="key-setup-card">
+            <h2 id="notebook-lock-title">Unsaved notebook draft</h2>
+            <p id="notebook-lock-detail">Choose what to do with your unsaved text. Cancel keeps it open in this tab.</p>
+            <div class="notebook-panel-actions">
+                <button type="button" id="notebook-save-and-lock" data-ita-charge>Save and Lock</button>
+                <button type="button" id="notebook-discard-and-lock" data-ita-charge>Discard and Lock</button>
+                <button type="button" id="notebook-cancel-lock" data-notebook-cancel>Cancel</button>
+            </div>
+            <p id="notebook-lock-status" role="status"></p>
         </div>
-    </div>
+    </dialog>
 
     <!-- Scripts -->
     <script src="auth-local.js" defer></script>

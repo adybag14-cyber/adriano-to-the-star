@@ -67,7 +67,7 @@ export const SITE_PAGES = [
   ['offline.html', 'Offline | Adriano To The Star', 'A resilient offline fallback for previously visited Adriano To The Star content.', { indexable: false }],
   ['projects.html', 'Advanced Browser Projects | Adriano To The Star', 'Launch tested WebGPU, procedural-graphics, local-AI, WebXR, peer-to-peer, and device-integration experiments from the Adriano To The Star flight lab.'],
   ['privacy.html', 'Privacy Centre | Adriano To The Star', 'Learn what Adriano To The Star processes, which browser-local features store data on your device, how external services are disclosed, and how to exercise your privacy rights.'],
-  ['secure-chat.html', 'Secure Chat | Adriano To The Star', 'Review the Adriano To The Star secure-chat experiment, privacy guidance, and current availability.'],
+  ['secure-chat.html', 'Encrypted Notebook | Adriano To The Star', 'Write password-encrypted notes in this browser. The encrypted notebook does not send messages, sync entries, or back them up.'],
   ['service-page/galaxy-object-trading.html', 'Galaxy Object Trading | Adriano To The Star', 'Explore the clearly labeled Galaxy Object Trading concept for celestial assets, claims, and marketplace activity.', { parent: ['Marketplace', 'marketplace.html'] }],
   ['shop.html', 'Shop | Adriano To The Star', 'Download the Law of Universe artwork from Adriano To The Star as a free PNG.'],
   ['space-dashboard.html', 'Mission Data Array | Adriano To The Star', 'Browse dated launch, mission and exoplanet snapshots with their sources and fallback status.'],
