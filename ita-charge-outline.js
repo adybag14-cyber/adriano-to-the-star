@@ -106,17 +106,31 @@
     path.setAttribute('stroke-linecap','round');
     path.setAttribute('stroke-linejoin','round');
     svg.append(path);
-    document.body.append(svg);
+    // A body-layer outline cannot paint above a native modal's top layer.
+    const dialog = el.closest('dialog[open]');
+    const modal = dialog && (!globalThis.CSS?.supports?.('selector(:modal)') || dialog.matches(':modal')) ? dialog : null;
+    if (modal) svg.style.position = 'absolute';
+    (modal || document.body).append(svg);
     const run={svg,source,pointerId:event.pointerId,timer:setTimeout(() => clear(el),lifetime+340)};
     active.set(el,run);
     const draw = b => {
       const w=Number(el.offsetWidth)||b.width, h=Number(el.offsetHeight)||b.height;
-      if (!el.isConnected || b.width<8 || b.height<8) {clear(el);return;}
-      const key=[b.left,b.top,b.width,b.height,w,h].join('/');
+      if (!el.isConnected || (modal && !modal.open) || b.width<8 || b.height<8) {clear(el);return;}
+      let left=b.left, top=b.top, width=b.width, height=b.height;
+      if (modal) {
+        const box=modal.getBoundingClientRect();
+        const sx=box.width/Math.max(1,modal.offsetWidth);
+        const sy=box.height/Math.max(1,modal.offsetHeight);
+        if (!(sx>0&&sy>0)) {clear(el);return;}
+        left=(b.left-box.left)/sx-modal.clientLeft+modal.scrollLeft;
+        top=(b.top-box.top)/sy-modal.clientTop+modal.scrollTop;
+        width=b.width/sx; height=b.height/sy;
+      }
+      const key=[left,top,width,height,w,h].join('/');
       if (run.key===key) return;
       const progressed=run.anim?.currentTime ?? 0;
       run.key=key;
-      Object.assign(svg.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
+      Object.assign(svg.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
       svg.setAttribute('viewBox','0 0 '+w+' '+h);
       path.setAttribute('d',roundedRect(el,w,h,stroke));
       const span=path.getTotalLength();
@@ -137,8 +151,14 @@
     if (typeof ResizeObserver==='function') {
       run.observer=new ResizeObserver(run.draw);
       run.observer.observe(el);
+      if (modal) run.observer.observe(modal);
     }
   }
+
+  document.addEventListener('close', event => {
+    if (!(event.target instanceof Element) || !event.target.matches('dialog')) return;
+    for (const [control,run] of active) if (run.svg?.parentElement === event.target || event.target.contains(control)) clear(control);
+  }, true);
 
   document.addEventListener('pointerdown', event => {
     if (event.defaultPrevented || !event.isPrimary || event.button !== 0) return;

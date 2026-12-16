@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Groups - Adriano To The Star</title>
+    <title>Groups Notebook | Adriano To The Star</title>
     
-    <meta name="description" content="Explore Groups on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="description" content="Browse group topics and keep notes in this browser’s static Groups notebook. This edition does not publish those notes.">
     <meta name="keywords" content="Groups, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/groups.html">
     <!-- Open Graph -->
     <meta property="og:title" content="Groups - Adriano To The Star">
-    <meta property="og:description" content="Explore Groups on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta property="og:description" content="Browse group topics and keep notes in this browser’s static Groups notebook. This edition does not publish those notes.">
     <meta property="og:url" content="https://adrianotothestar.com/groups.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Groups - Adriano To The Star">
-    <meta name="twitter:description" content="Explore Groups on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="twitter:description" content="Browse group topics and keep notes in this browser’s static Groups notebook. This edition does not publish those notes.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     
     <script type="application/ld+json">
@@ -78,6 +78,8 @@
     <script src="i18n.js" defer></script>
     <script src="auth-local.js" defer></script>
     <script src="groups-manager.js" defer></script>
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
     <!-- MASTER MEGA-ENGINE ARCHITECTURE -->
     <script src="universal-simulation-hub.js"></script>
     <script src="void-warfare-engine.js"></script>
@@ -92,21 +94,56 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+        body[data-stellar-page="groups"] #create-post-btn[hidden],body[data-stellar-page="groups"] #groups-profile-link[hidden] { display:none!important; }
+        body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login) {
+            display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:610;
+            padding:.52rem .72rem;border:1px solid #9eb3cb;border-radius:.48rem;
+            background:rgba(4,6,10,.84)!important;color:#edf7ff!important;text-decoration:none;
+        }
+        body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login):focus-visible { outline:2px solid #cfedfe;outline-offset:3px; }
+        .groups-notebook-intro { max-inline-size:52ch;color:#b9cde0; }
+        .groups-workspace-status:empty { display:none; }
+        .groups-note-dialog:not([open]) { display:none; }
+        .groups-note-dialog {
+            margin:auto;width:min(32rem,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:clamp(.85rem,3vw,1.5rem);
+            color:#f0f8ff;background:linear-gradient(129deg,#122139,#0a1424);border:1px solid #749ab0;border-radius:.67rem;
+            box-sizing:border-box;overflow:auto;
+        }
+        .groups-note-dialog::backdrop { background:rgba(3,6,13,.77); }
+        .groups-note-dialog h2 { margin:.22rem 0 .85rem;line-height:1.15; }
+        .groups-dialog-kicker { color:#b6d8ed;font-size:.77rem;letter-spacing:.09em;text-transform:uppercase;margin:0; }
+        .groups-note-dialog label { display:block;margin:.75rem 0 .3rem;font-weight:590; }
+        .groups-note-dialog :is(input,select,textarea) { display:block;width:100%;box-sizing:border-box;min-height:44px;padding:.42rem .54rem;border:1px solid #7590a9;background:#0a1222;color:#f3f8ff;border-radius:.36rem;font:inherit; }
+        .groups-note-dialog :is(input,select,textarea,button):focus-visible { outline:2px solid #d4f2ff;outline-offset:2px; }
+        .groups-note-dialog textarea { resize:vertical; }
+        .groups-note-dialog :is(#group-note-status,#groups-local-login-status) { color:#f1c5ac;font-size:.89rem;line-height:1.4; }
+        .groups-note-dialog :is(#group-note-status,#groups-local-login-status):empty { display:none; }
+        .groups-note-actions { display:flex;justify-content:flex-end;align-items:center;gap:.49rem;margin-top:.9rem; }
+        :is(#cancel-group-note,#cancel-groups-local-login) { min-height:44px;padding:.45rem .73rem;background:#132135;color:#f1f7ff;border:1px solid #627b92;border-radius:.48rem; }
+        .groups-note-dialog :is(#submit-post-btn,#cancel-group-note,#submit-groups-local-login,#cancel-groups-local-login):disabled { opacity:.65; }
+        @media(forced-colors:active) {
+            .groups-note-dialog { background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important; }
+            .groups-note-dialog :is(input,select,textarea),#cancel-group-note,#cancel-groups-local-login,body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login) { background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important; }
+            .groups-notebook-intro,.groups-dialog-kicker,.groups-note-dialog :is(#group-note-status,#groups-local-login-status) { color:CanvasText!important; }
+            body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login):is(:focus-visible,[data-ita-charge-static]) {outline-color:Highlight!important;}
+        }
+    </style>
 </head>
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>Groups</h1>
-            <p class="page-subtitle">Explore groups and local discussions. In this static edition, notes aren't shared between browsers.</p>
+            <p class="page-subtitle">Browse group topics and keep working notes in this browser’s static edition.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <div class="section-header">
-                    <h2>Available groups</h2>
+                    <h2>Group topics</h2>
                     <div class="user-info">
-                        <span class="user-display"></span>
-                        <button class="login-button" onclick="showModal('login-modal')">Login</button>
+                        <span class="user-display" data-current-user></span>
+                        <button id="groups-profile-link" class="login-button" type="button" data-ita-charge>Sign in locally</button>
                         <button class="logout-button" onclick="authManager.logout()" style="display: none;">Logout</button>
                     </div>
                 </div>
@@ -120,9 +157,11 @@
         <section class="content-section">
             <div class="content-container">
                 <div class="section-header">
-                    <h2>Group notes</h2>
-                    <button id="create-post-btn" class="create-post-btn members-only" style="display: none;">✍ Create Post</button>
+                    <h2 id="groups-note-heading" tabindex="-1">Group notes</h2>
+                    <button id="create-post-btn" class="create-post-btn members-only" type="button" hidden data-ita-charge>Write a local note</button>
                 </div>
+                <p class="groups-notebook-intro">These notes are stored by the static Groups workspace; they are not posted to a public discussion.</p>
+                <p id="groups-workspace-status" class="groups-workspace-status" role="status"></p>
                 <div class="filter-buttons">
                     <button class="filter-group-btn active" data-group-id="">All Groups</button>
                 </div>
@@ -132,6 +171,39 @@
             </div>
         </section>
     </main>
+
+    <dialog id="groups-local-login" class="groups-note-dialog" aria-labelledby="groups-local-login-title">
+        <form id="groups-local-login-form">
+            <p class="groups-dialog-kicker">Browser-local profile</p>
+            <h2 id="groups-local-login-title">Sign in to local Groups</h2>
+            <p>Use a profile already saved in this browser.</p>
+            <label for="groups-local-login-name">Username or email</label>
+            <input id="groups-local-login-name" type="text" autocomplete="username" required autofocus>
+            <label for="groups-local-login-secret">Password</label>
+            <input id="groups-local-login-secret" type="password" autocomplete="current-password" required>
+            <p id="groups-local-login-status" role="status"></p>
+            <a href="members.html">Manage local profiles in Members</a>
+            <div class="groups-note-actions">
+                <button type="button" id="cancel-groups-local-login">Cancel</button>
+                <button type="submit" id="submit-groups-local-login" data-ita-charge>Sign in</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="create-post-modal" class="groups-note-dialog" aria-labelledby="groups-note-title">
+        <form id="group-note-form">
+            <p class="groups-dialog-kicker">Local notebook</p>
+            <h2 id="groups-note-title">Write a note</h2>
+            <label for="post-group-select">Group topic</label>
+            <select id="post-group-select" required></select>
+            <label for="post-content">Note</label>
+            <textarea id="post-content" rows="6" required autofocus></textarea>
+            <p id="group-note-status" role="status"></p>
+            <div class="groups-note-actions">
+                <button type="button" id="cancel-group-note">Cancel</button>
+                <button type="submit" id="submit-post-btn" data-ita-charge>Save note</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Modals -->
     <div id="login-modal" class="modal">

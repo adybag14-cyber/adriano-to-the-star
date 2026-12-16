@@ -13,6 +13,11 @@
  * // Initialize groups manager
  * const groupsManager = new GroupsManager();
  */
+const groupsPlainText = value => String(value ?? '').replace(/[&<>"']/g, letter => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[letter]);
+const validGroupNumber = value => Number.isSafeInteger(Number(value)) ? Number(value) : 0;
+
 class GroupsManager {
     /**
      * Create a new GroupsManager instance
@@ -184,6 +189,11 @@ class GroupsManager {
         await this.loadPosts();
         this.render();
         this.setupEventListeners();
+        this.updateComposerAvailability();
+        window.addEventListener('ita:auth-changed', () => {
+            this.updateComposerAvailability();
+            this.render();
+        });
         
         // Auto-refresh every 30 seconds
         this.refreshInterval = setInterval(() => this.refresh(), 30000);
@@ -371,8 +381,10 @@ class GroupsManager {
                         this.saveGroupsToStorage(groups);
                         this.groups = groups;
                         console.log('✓ Successfully joined group');
-                        this.showSuccess('Successfully joined group!');
+                        const oldJoinFocus = document.activeElement?.id === `group-join-${groupId}`;
+                        this.setLocalWorkspaceStatus('Saved this group for your profile in this browser.');
                         this.render();
+                        if (oldJoinFocus) document.getElementById(`group-state-${groupId}`)?.focus({ preventScroll: true });
                     }
                 }
             } else {
@@ -410,7 +422,7 @@ class GroupsManager {
             if (typeof showModal === 'function') {
                 showModal('login-modal');
             }
-            return;
+            return false;
         }
 
         try {
@@ -440,10 +452,11 @@ class GroupsManager {
                 
                 posts.push(newPost);
                 this.savePostsToStorage(posts);
-                this.posts = posts;
+                this.posts = this.currentGroupFilter ? posts.filter(post => Number(post.groupId) === this.currentGroupFilter) : posts;
                 console.log('✓ Post created successfully');
-                this.showSuccess('Post created!');
+                this.setLocalWorkspaceStatus('Note saved in this browser.');
                 this.render();
+                return true;
             } else {
                 // Backend: Use API
                 const data = await this.fetchJSON(`${this.API_URL}/posts`, {
@@ -455,11 +468,14 @@ class GroupsManager {
                 console.log('✓ Post created successfully');
                 await this.refresh();
                 this.showSuccess('Post created!');
+                return true;
             }
             
         } catch (error) {
             console.error('✗ Error creating post:', error);
-            this.showError(error.message || 'Failed to create post');
+            // The local dialog already owns the draft error and focus recovery.
+            if (!this.useClientSideStorage) this.showError(error.message || 'Failed to create post');
+            return false;
         }
     }
 
@@ -545,10 +561,12 @@ class GroupsManager {
                     
                     post.comments.push(newComment);
                     this.savePostsToStorage(posts);
-                    this.posts = posts;
+                    this.posts = this.currentGroupFilter ? posts.filter(item => Number(item.groupId) === this.currentGroupFilter) : posts;
                     console.log(`💬 Comment added to post ${postId}`);
                     this.render();
+                    return true;
                 }
+                return false;
             } else {
                 // Backend: Use API
                 const data = await this.fetchJSON(`${this.API_URL}/posts/${postId}/comments`, {
@@ -563,7 +581,8 @@ class GroupsManager {
             
         } catch (error) {
             console.error('✗ Error adding comment:', error);
-            this.showError(error.message || 'Failed to add comment');
+            if (!this.useClientSideStorage) this.showError(error.message || 'Failed to add comment');
+            return false;
         }
     }
 
@@ -590,39 +609,184 @@ class GroupsManager {
      * @private
      * @returns {void}
      */
-    setupEventListeners() {
-        // Create post button
-        const createPostBtn = document.getElementById('create-post-btn');
-        if (createPostBtn) {
-            createPostBtn.addEventListener('click', () => {
-                if (!authManager.isAuthenticated()) {
-                    showModal('login-modal');
-                } else {
-                    showModal('create-post-modal');
-                }
-            });
+    updateComposerAvailability() {
+        const button = document.getElementById('create-post-btn');
+        if (button) {
+            button.hidden = !authManager?.isAuthenticated?.() || !this.groups.length;
+            button.textContent = this.useClientSideStorage ? 'Write a local note' : 'Create Post';
         }
+        const intro = document.querySelector('.groups-notebook-intro');
+        if (intro) intro.hidden = !this.useClientSideStorage;
+        const login = document.getElementById('groups-profile-link');
+        if (login) login.textContent = this.useClientSideStorage ? 'Sign in locally' : 'Login';
+        if (!authManager?.isAuthenticated?.()) {
+            const dialog = document.getElementById('create-post-modal');
+            if (dialog?.open) dialog.close();
+        }
+    }
 
-        // Submit post form
-        const submitPostBtn = document.getElementById('submit-post-btn');
-        if (submitPostBtn) {
-            submitPostBtn.addEventListener('click', async () => {
-                const groupSelect = document.getElementById('post-group-select');
-                const contentInput = document.getElementById('post-content');
-                
-                if (groupSelect && contentInput) {
-                    const groupId = parseInt(groupSelect.value, 10);
-                    const content = contentInput.value.trim();
-                    
-                    if (!content) {
-                        this.showError('Please enter post content');
-                        return;
+    setupLocalSignIn() {
+        const opener = document.getElementById('groups-profile-link');
+        const dialog = document.getElementById('groups-local-login');
+        const form = document.getElementById('groups-local-login-form');
+        const name = document.getElementById('groups-local-login-name');
+        const secret = document.getElementById('groups-local-login-secret');
+        const error = document.getElementById('groups-local-login-status');
+        const submit = document.getElementById('submit-groups-local-login');
+        const cancel = document.getElementById('cancel-groups-local-login');
+        if (!opener || !dialog || !form || !name || !secret || !error || !submit || !cancel) return;
+        const local = () => this.useClientSideStorage && authManager?.isLocalPlatform;
+        opener.addEventListener('click', () => {
+            if (!local()) {
+                showModal('login-modal');
+                return;
+            }
+            if (typeof dialog.showModal !== 'function') {
+                this.setLocalWorkspaceStatus('The local sign-in dialog is unavailable. Open Members to continue.');
+                return;
+            }
+            error.textContent = '';
+            if (!dialog.open) dialog.showModal();
+        });
+        dialog.addEventListener('close', () => {
+            secret.value = '';
+            if (!opener.hidden) opener.focus({ preventScroll: true });
+            else document.getElementById('create-post-btn')?.focus({ preventScroll: true });
+        });
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('cancel', event => {
+            if (submit.disabled) event.preventDefault();
+        });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!local() || submit.disabled) return;
+            error.textContent = '';
+            submit.disabled = true;
+            cancel.disabled = true;
+            let ok = false;
+            try {
+                const result = await authManager.login(name.value, secret.value);
+                if (!result?.success) {
+                    error.textContent = result?.error || 'This browser could not sign in.';
+                } else {
+                    const saved = JSON.parse(localStorage.getItem('ita_local_session_v1') || 'null');
+                    ok = Boolean(saved?.id && saved.id === result.user?.id);
+                    if (!ok) {
+                        authManager.logout();
+                        error.textContent = 'Browser storage did not keep this sign-in. You are not signed in.';
                     }
-                    
-                    await this.createPost(groupId, content);
-                    contentInput.value = '';
-                    hideModal('create-post-modal');
                 }
+            } catch {
+                if (authManager.isAuthenticated()) authManager.logout();
+                error.textContent = 'This browser could not read or save the local sign-in.';
+            } finally {
+                submit.disabled = false;
+                cancel.disabled = false;
+            }
+            secret.value = '';
+            if (!ok) {
+                secret.focus();
+                return;
+            }
+            this.setLocalWorkspaceStatus('Signed in to the local workspace in this browser.');
+            dialog.close();
+        });
+    }
+
+    setLocalWorkspaceStatus(message) {
+        const status = document.getElementById('groups-workspace-status');
+        if (status) status.textContent = message;
+    }
+
+    setupEventListeners() {
+        this.setupLocalSignIn();
+        const notes = document.getElementById('posts-container');
+        notes?.addEventListener('submit', async event => {
+            const form = event.target.closest('form[data-local-note-reply]');
+            if (!form || !this.useClientSideStorage) return;
+            event.preventDefault();
+            const id = validGroupNumber(form.dataset.localNoteReply);
+            const input = form.elements.reply;
+            const submit = form.querySelector('button');
+            const status = document.getElementById(`local-reply-status-${id}`);
+            if (!id || !input || !submit || submit.disabled || !status) return;
+            const text = input.value.trim();
+            if (!text) {
+                status.textContent = 'Write a reply first.';
+                input.focus();
+                return;
+            }
+            submit.disabled = true;
+            let saved = false;
+            try { saved = await this.addComment(id, text); }
+            finally { submit.disabled = false; }
+            if (!saved) {
+                status.textContent = 'The reply could not be saved. Your draft is still here.';
+                input.focus();
+                return;
+            }
+            const next = document.getElementById(`local-reply-status-${id}`);
+            if (next) next.textContent = 'Reply saved in this browser.';
+            document.getElementById(`comment-input-${id}`)?.focus({ preventScroll:true });
+        });
+        const trigger = document.getElementById('create-post-btn');
+        const dialog = document.getElementById('create-post-modal');
+        const form = document.getElementById('group-note-form');
+        const select = document.getElementById('post-group-select');
+        const note = document.getElementById('post-content');
+        const submit = document.getElementById('submit-post-btn');
+        const cancel = document.getElementById('cancel-group-note');
+        const status = document.getElementById('group-note-status');
+        if (trigger && dialog && form && select && note && submit && cancel && status) {
+            let opener = null;
+            trigger.addEventListener('click', () => {
+                if (!authManager.isAuthenticated()) {
+                    document.getElementById('groups-profile-link')?.focus();
+                    return;
+                }
+                if (typeof dialog.showModal !== 'function') {
+                    this.setLocalWorkspaceStatus('The note editor is unavailable in this browser.');
+                    return;
+                }
+                opener = trigger;
+                const preferred = select.value || String(this.currentGroupFilter || this.groups[0]?.id || '');
+                select.replaceChildren(...this.groups.filter(group => validGroupNumber(group.id)).map(group =>
+                    new Option(String(group.name || 'Local group'), String(group.id))));
+                if ([...select.options].some(o => o.value === preferred)) select.value = preferred;
+                status.textContent = '';
+                if (!dialog.open) dialog.showModal();
+            });
+            cancel.addEventListener('click', () => dialog.close());
+            dialog.addEventListener('close', () => {
+                if (opener?.isConnected && !opener.hidden) opener.focus({ preventScroll: true });
+                opener = null;
+            });
+            dialog.addEventListener('cancel', event => {
+                if (submit.disabled) event.preventDefault();
+            });
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (submit.disabled) return;
+                const groupId = validGroupNumber(select.value);
+                const content = note.value.trim();
+                if (!groupId || !this.groups.some(g => Number(g.id) === groupId) || !content) {
+                    status.textContent = 'Choose a group and write a note.';
+                    if (!content) note.focus(); else select.focus();
+                    return;
+                }
+                submit.disabled = true;
+                cancel.disabled = true;
+                let saved = false;
+                try { saved = await this.createPost(groupId, content); }
+                finally { submit.disabled = false; cancel.disabled = false; }
+                if (!saved) {
+                    status.textContent = 'The note could not be saved. Your draft is still here.';
+                    note.focus();
+                    return;
+                }
+                note.value = '';
+                status.textContent = '';
+                dialog.close();
             });
         }
 
@@ -664,23 +828,33 @@ class GroupsManager {
         const container = document.getElementById('groups-list');
         if (!container) return;
 
-        container.innerHTML = this.groups.map(group => `
+        const user = authManager?.getCurrentUser?.();
+        container.innerHTML = this.groups.map(group => {
+            const id = validGroupNumber(group.id);
+            const members = Array.isArray(group.members) ? group.members : [];
+            const joined = Boolean(id && user && (this.useClientSideStorage
+                ? members.includes(user.id) : user.groups?.includes(group.id)));
+            const posts = this.useClientSideStorage
+                ? this.getPostsFromStorage().filter(post => Number(post.groupId) === id).length
+                : Number(group.posts) || 0;
+            return `
             <div class="group-card" data-entrance="slideUp">
-                <h3>${group.name}</h3>
-                <p>${group.description}</p>
+                <h3>${groupsPlainText(group.name)}</h3>
+                <p>${groupsPlainText(group.description)}</p>
                 <div class="group-stats">
-                    <span>👥 ${group.members.length} members</span>
-                    <span>📝 ${group.posts || 0} posts</span>
+                    <span>${members.length} ${this.useClientSideStorage ? (members.length === 1 ? 'local member record' : 'local member records') : (members.length === 1 ? 'member' : 'members')}</span>
+                    <span>${posts} ${this.useClientSideStorage ? (posts === 1 ? 'local note' : 'local notes') : (posts === 1 ? 'post' : 'posts')}</span>
                 </div>
-                ${authManager.isAuthenticated() && !authManager.user.groups?.includes(group.id) ? `
-                    <button class="join-group-btn" onclick="groupsManager.joinGroup(${group.id})">
-                        Join Group
+                ${user && id && !joined ? `
+                    <button type="button" class="join-group-btn" id="group-join-${id}" onclick="groupsManager.joinGroup(${id})">
+                        ${this.useClientSideStorage ? 'Save to local profile' : 'Join Group'}
                     </button>
-                ` : authManager.user?.groups?.includes(group.id) ? `
-                    <span class="member-badge">✓ Member</span>
+                ` : joined ? `
+                    <span class="member-badge" id="group-state-${id}" tabindex="-1">${this.useClientSideStorage ? 'Saved on this browser' : 'Member'}</span>
                 ` : ''}
             </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
     /**
@@ -699,7 +873,7 @@ class GroupsManager {
         if (this.posts.length === 0) {
             container.innerHTML = `
                 <div class="no-posts">
-                    <p>No posts yet. ${authManager.isAuthenticated() ? 'Be the first to post!' : 'Login to create posts.'}</p>
+                    <p>${this.useClientSideStorage ? (authManager.isAuthenticated() ? 'No local notes yet. Write a note when you are ready.' : 'No local notes yet. Open your local profile to write a note.') : (authManager.isAuthenticated() ? 'No posts yet. Be the first to post!' : 'No posts yet. Login to create posts.')}</p>
                 </div>
             `;
             return;
@@ -714,50 +888,57 @@ class GroupsManager {
             });
 
             return `
-                <div class="post-card" data-post-id="${post.id}" data-entrance="slideUp">
+                <div class="post-card" data-post-id="${validGroupNumber(post.id)}" data-entrance="slideUp">
                     ${this.currentGroupFilter ? '' : `
-                        <p class="post-group-tag">Posted in <a href="#" onclick="groupsManager.filterByGroup(${post.groupId}); return false;">${group?.name || 'Unknown Group'}</a></p>
+                        <p class="post-group-tag">${this.useClientSideStorage ? 'Saved to' : 'Posted in'} <a href="#" onclick="groupsManager.filterByGroup(${validGroupNumber(post.groupId)}); return false;">${groupsPlainText(group?.name || 'Unknown Group')}</a></p>
                     `}
                     
                     <div class="post-header">
                         <div class="post-author">
                             <span class="author-avatar">👤</span>
                             <div>
-                                <strong>${post.authorName}</strong>
+                                <strong>${groupsPlainText(post.authorName)}</strong>
                                 <span class="post-date">${date}</span>
                             </div>
                         </div>
                     </div>
                     
                     <div class="post-content">
-                        <p>${post.content}</p>
+                        <p>${groupsPlainText(post.content)}</p>
                     </div>
                     
+                    ${this.useClientSideStorage ? '' : `
                     <div class="post-actions">
-                        <button class="like-btn" onclick="groupsManager.likePost(${post.id})">
-                            ❤️ <span class="like-count">${post.likes || 0} Likes</span>
+                        <button class="like-btn" onclick="groupsManager.likePost(${validGroupNumber(post.id)})">
+                            ❤️ <span class="like-count">${Number(post.likes) || 0} Likes</span>
                         </button>
                         <span class="comment-count">💬 ${post.comments?.length || 0} Comments</span>
-                        <span class="view-count">👁️ ${post.views || 0} Views</span>
-                    </div>
+                        <span class="view-count">👁️ ${Number(post.views) || 0} Views</span>
+                    </div>`}
                     
                     ${post.comments && post.comments.length > 0 ? `
                         <div class="comments-section">
-                            <h4>Comments</h4>
+                            <h4>${this.useClientSideStorage ? 'Local replies' : 'Comments'}</h4>
                             ${post.comments.map(comment => `
                                 <div class="comment">
-                                    <strong>${comment.authorName}</strong>
-                                    <p>${comment.content}</p>
+                                    <strong>${groupsPlainText(comment.authorName)}</strong>
+                                    <p>${groupsPlainText(comment.content)}</p>
                                     <span class="comment-date">${new Date(comment.createdAt).toLocaleDateString()}</span>
                                 </div>
                             `).join('')}
                         </div>
                     ` : ''}
                     
-                    ${authManager.isAuthenticated() ? `
+                    ${authManager.isAuthenticated() ? this.useClientSideStorage ? `
+                        <form class="add-comment" data-local-note-reply="${validGroupNumber(post.id)}">
+                            <input type="text" name="reply" aria-label="Local reply" placeholder="Write a local reply…" id="comment-input-${validGroupNumber(post.id)}" required>
+                            <button type="submit" data-ita-charge>Save reply</button>
+                        </form>
+                        <p role="status" id="local-reply-status-${validGroupNumber(post.id)}"></p>
+                    ` : `
                         <div class="add-comment">
-                            <input type="text" placeholder="Add a comment..." id="comment-input-${post.id}">
-                            <button onclick="groupsManager.handleCommentSubmit(${post.id})">Post</button>
+                            <input type="text" placeholder="Add a comment..." id="comment-input-${validGroupNumber(post.id)}">
+                            <button onclick="groupsManager.handleCommentSubmit(${validGroupNumber(post.id)})">Post</button>
                         </div>
                     ` : ''}
                 </div>
@@ -850,11 +1031,10 @@ class GroupsManager {
 
 // Initialize groups manager when DOM is ready
 let groupsManager;
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        groupsManager = new GroupsManager();
-    });
-} else {
-    const _groupsManager = new GroupsManager();
-    window.groupsManager = _groupsManager;
-}
+const bootGroupsManager = () => {
+    if (groupsManager) return;
+    groupsManager = new GroupsManager();
+    window.groupsManager = groupsManager;
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootGroupsManager, { once: true });
+else bootGroupsManager();
