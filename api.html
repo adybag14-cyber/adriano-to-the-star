@@ -71,6 +71,30 @@
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
 <style id="api-signal-port-local-style">
+body[data-stellar-page="api"] .api-signal-entry {
+  display:flex;flex-wrap:wrap;align-items:center;gap:.48rem .7rem;margin-block-start:1.15rem;
+}
+body[data-stellar-page="api"] .api-signal-entry a {
+  box-sizing:border-box;min-block-size:44px;max-inline-size:100%;display:inline-flex;
+  align-items:center;gap:.7rem;padding:.48rem .8rem;border:1px solid #6f9aa5;
+  border-radius:.35rem .35rem .35rem .12rem;color:#eef5f4;font-size:.93rem;font-weight:650;
+  text-decoration:none;line-height:1.25;background:#101c29;
+}
+body[data-stellar-page="api"] .api-signal-entry .api-signal-entry-primary {background:#b8d8db;color:#10202a}
+body[data-stellar-page="api"] .api-signal-entry .api-signal-entry-secondary {text-underline-offset:.22em;text-decoration:underline}
+body[data-stellar-page="api"] .api-signal-entry a:focus-visible,
+body[data-stellar-page="api"] :is(#api-signal-archives-title,#api-signal-console-title):focus {
+  outline:2px solid #daf0ff;outline-offset:3px;
+}
+body[data-stellar-page="api"] :is(#api-signal-archives-title,#api-signal-console-title) {
+  scroll-margin-block-start:clamp(5.2rem,11vw,8rem);
+}
+@media (forced-colors:active) {
+  body[data-stellar-page="api"] .api-signal-entry a {border-color:LinkText}
+  body[data-stellar-page="api"] .api-signal-entry a:focus-visible,
+  body[data-stellar-page="api"] :is(#api-signal-archives-title,#api-signal-console-title):focus {outline-color:Highlight}
+}
+
 /* API Signal Port: route-local static source and readout, not telemetry. */
 body[data-stellar-page="api"] .api-signal-panel {
   --signal-stone:#0c1420;
@@ -174,13 +198,17 @@ body[data-stellar-page="api"] .api-signal-panel :is(a,input,button,pre):focus-vi
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title">DEVELOPER API</h1>
             <p class="page-subtitle">Build with versioned, same-origin astronomy snapshots</p>
+            <nav class="api-signal-entry" aria-label="On this page">
+                <a class="api-signal-entry-primary" data-ita-native-fragment href="#api-signal-console-title">Search the catalogue <span aria-hidden="true">↓</span></a>
+                <a class="api-signal-entry-secondary" data-ita-native-fragment href="#api-signal-archives-title">Browse snapshot files</a>
+            </nav>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <section class="glass-panel api-signal-panel api-signal-archives" aria-labelledby="api-signal-archives-title">
                     <div class="api-signal-caption"><span aria-hidden="true">◈</span> STATIC RELEASE ASSETS</div>
-                    <h2 id="api-signal-archives-title">Astronomy snapshots</h2>
+                    <h2 id="api-signal-archives-title" tabindex="-1">Astronomy snapshots</h2>
                     <p>Read the versioned files shipped with this site. This interface provides no live REST service, account access, write endpoint or promised rate limit.</p>
                     <ul class="api-signal-ports">
                         <li><span>GET</span><a href="data/exoplanets.jsonl"><code>/data/exoplanets.jsonl</code></a></li>
@@ -192,7 +220,7 @@ body[data-stellar-page="api"] .api-signal-panel :is(a,input,button,pre):focus-vi
                 <section class="glass-panel api-signal-panel api-signal-console" aria-labelledby="api-signal-console-title">
                     <div class="api-signal-head">
                         <div><div class="api-signal-caption"><span aria-hidden="true">◈</span> BROWSER-LOCAL SEARCH</div>
-                        <h2 id="api-signal-console-title">Snapshot console</h2></div>
+                        <h2 id="api-signal-console-title" tabindex="-1">Snapshot console</h2></div>
                         <svg aria-hidden="true" focusable="false" class="api-signal-optic" viewBox="0 0 142 60">
                           <defs><linearGradient id="api-signal-lens"><stop stop-color="#375975" stop-opacity=".3"/><stop offset=".5" stop-color="#b4cdd0"/><stop offset="1" stop-color="#ca9f80" stop-opacity=".65"/></linearGradient></defs>
                           <path d="M10 32V17L26 8h91l13 11v22l-12 11H24L10 41Z" fill="#142535" stroke="#52768e" stroke-opacity=".65"/>

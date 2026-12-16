@@ -327,7 +327,7 @@ class SmoothScroll {
     }
 
     init() {
-        document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        document.querySelectorAll('a[href^="#"]:not([data-ita-native-fragment])').forEach((anchor) => {
             anchor.addEventListener('click', (e) => {
                 const href = anchor.getAttribute('href');
                 if (href === '#') return;
