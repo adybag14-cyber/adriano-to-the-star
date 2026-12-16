@@ -12,7 +12,9 @@ class AIModelPerformanceMetrics {
             responseTimes: [],
             tokenUsage: []
         };
-        this.currentRequest = null;
+        this.pendingRequests = new Map();
+        this.nextRequestId = 0;
+        this.instrumentedClients = new WeakSet();
         this.init();
     }
 
@@ -42,37 +44,27 @@ class AIModelPerformanceMetrics {
         if (window.stellarAI) {
             const stellarAI = window.stellarAI;
             
-            // Intercept getAIResponse method
-            if (stellarAI.getAIResponse && typeof stellarAI.getAIResponse === 'function') {
+            if (typeof stellarAI.getAIResponse === 'function' && !this.instrumentedClients.has(stellarAI)) {
                 const originalGetAIResponse = stellarAI.getAIResponse.bind(stellarAI);
-                
+                const metrics = this;
                 stellarAI.getAIResponse = async function(chat) {
                     const model = stellarAI.selectedModel || 'unknown';
-                    const prompt = chat.messages[chat.messages.length - 1]?.content || '';
-                    const requestId = aiModelMetricsInstance.startRequest(model, prompt);
-                    
+                    const messages = chat?.messages;
+                    const prompt = Array.isArray(messages) ? messages.at(-1)?.content : '';
+                    const requestId = metrics.startRequest(model, prompt);
                     try {
-                        const startTime = Date.now();
                         const response = await originalGetAIResponse(chat);
-                        const endTime = Date.now();
-                        
-                        // Complete tracking
-                        aiModelMetricsInstance.completeRequest(requestId, response, null);
-                        
-                        // Update dashboard if visible
-                        if (document.querySelector('.ai-metrics-dashboard')) {
-                            aiModelMetricsInstance.refresh();
-                        }
-                        
+                        metrics.finishObservedRequest(requestId, response, null, false);
                         return response;
                     } catch (error) {
-                        aiModelMetricsInstance.completeRequest(requestId, null, error);
+                        metrics.finishObservedRequest(requestId, null, error, true);
                         throw error;
                     }
                 };
+                this.instrumentedClients.add(stellarAI);
             }
         }
-        
+
         // Also set up polling to check for Stellar AI
         setTimeout(() => {
             if (!window.stellarAI && document.getElementById('stellar-ai-container')) {
@@ -106,40 +98,48 @@ class AIModelPerformanceMetrics {
     /**
      * Start tracking a request
      */
-    startRequest(model, prompt, options = {}) {
-        this.currentRequest = {
-            id: `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-            model,
-            prompt: prompt.substring(0, 100), // Store first 100 chars
-            promptLength: prompt.length,
-            startTime: Date.now(),
-            options,
-            timestamp: new Date().toISOString()
-        };
-        return this.currentRequest.id;
+    startRequest(model, prompt) {
+        const startedAt = Date.now();
+        const id = `req-${startedAt}-${++this.nextRequestId}`;
+        const input = typeof prompt === 'string' ? prompt : '';
+        this.pendingRequests.set(id, {
+            model: typeof model === 'string' ? model : 'unknown',
+            prompt: input.slice(0, 100),
+            promptLength: input.length,
+            startTime: startedAt,
+            timestamp: new Date(startedAt).toISOString()
+        });
+        return id;
+    }
+
+    finishObservedRequest(requestId, response, error, failed) {
+        // Diagnostics must not change the chat result, even if the dashboard
+        // cannot draw. An observed failure updates the same view as success.
+        try { this.completeRequest(requestId, response, error, failed); } catch { /* diagnostics are optional */ }
+        if (document.querySelector('.ai-metrics-dashboard')) {
+            try { this.refresh(); } catch { /* never replace the chat outcome */ }
+        }
     }
 
     /**
-     * Complete tracking a request
+     * Complete exactly this request once, regardless of completion order.
      */
-    completeRequest(requestId, response, error = null) {
-        if (!this.currentRequest || this.currentRequest.id !== requestId) {
-            console.warn('Request ID mismatch');
-            return;
-        }
+    completeRequest(requestId, response, error = null, failed = error != null) {
+        const request = this.pendingRequests.get(requestId);
+        if (!request) return;
+        this.pendingRequests.delete(requestId);
 
-        const request = this.currentRequest;
-        const endTime = Date.now();
-        const responseTime = endTime - request.startTime;
-
+        const responseTime = Math.max(0, Date.now() - request.startTime);
+        const errorText = failed ? (typeof error === 'string' ? error :
+            typeof error?.message === 'string' ? error.message : 'Request failed without an error message.') : null;
         const metric = {
-            ...request,
-            endTime,
+            model: request.model,
+            prompt: request.prompt,
+            timestamp: request.timestamp,
             responseTime,
-            success: !error,
-            error: error ? error.message : null,
-            responseLength: response ? response.length : 0,
-            tokens: this.estimateTokens(request.promptLength, response ? response.length : 0)
+            success: !failed,
+            error: errorText === null ? null : errorText.slice(0, 240),
+            tokens: this.estimateTokens(request.promptLength, typeof response === 'string' ? response.length : 0)
         };
 
         // Update model statistics
@@ -161,15 +161,14 @@ class AIModelPerformanceMetrics {
         });
 
         // Track errors
-        if (error) {
+        if (failed) {
             this.metrics.errors.push({
-                model: request.model,
-                error: error.message,
-                timestamp: request.timestamp
+                model: metric.model,
+                error: metric.error,
+                timestamp: metric.timestamp
             });
         }
 
-        this.currentRequest = null;
         return metric;
     }
 
@@ -292,7 +291,7 @@ class AIModelPerformanceMetrics {
                             <h2>${summary.totalRequests ? 'Model activity' : 'Awaiting the first request'}</h2>
                             <p>${summary.totalRequests ?
                               'A completion is a request that finished without an error, not an assessment of the answer. Tokens are estimated from text length.' :
-                              'No activity has been captured in this tab. When an instrument records a request here, its timing and completion status will appear. This screen does not test answer accuracy.'}</p>
+                              'No requests have been recorded on this page. This standalone dashboard does not read activity from the separate Stellar AI page or other tabs, and it does not test answer accuracy.'}</p>
                         </div>
                         ${summary.totalRequests ? '' : `<svg class="metrics-reticle" viewBox="0 0 176 112" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
                             <path class="metrics-reticle-axis" d="M7 56h162M88 7v98"/>
@@ -323,14 +322,14 @@ class AIModelPerformanceMetrics {
                     <button type="button" class="btn-refresh" onclick="window.aiModelMetrics().refresh()">
                         Refresh
                     </button>
-                    <button type="button" class="btn-export" onclick="window.aiModelMetrics().exportMetrics()">
+                    <button type="button" class="btn-export" aria-describedby="metrics-export-note" onclick="window.aiModelMetrics().exportMetrics()">
                         Export JSON
                     </button>
-                    <button type="button" class="btn-export" onclick="window.aiModelMetrics().exportMetricsCSV()">
+                    <button type="button" class="btn-export" aria-describedby="metrics-export-note" onclick="window.aiModelMetrics().exportMetricsCSV()">
                         Export CSV
                     </button>
                 </div>
-                <p class="metrics-export-note">Exports can include the first 100 characters of recorded prompts.</p>
+                <p id="metrics-export-note" class="metrics-export-note">Exports include model names, timestamps and performance figures. They can include up to 100 characters of each recorded prompt and up to 240 characters of error text. Review the file before sharing.</p>
                 </div>
 
                 ${summary.totalRequests ? `
@@ -498,9 +497,11 @@ class AIModelPerformanceMetrics {
         const data = {
             exported: new Date().toISOString(),
             summary: this.getPerformanceSummary(),
-            models: this.getAllModelStats(),
-            recentRequests: this.metrics.requests.slice(-100),
-            errors: this.metrics.errors.slice(-50),
+            models: this.getAllModelStats().map(({ name, requests, successfulRequests, failedRequests, totalResponseTime, averageResponseTime, totalTokens }) =>
+                ({ name, requests, successfulRequests, failedRequests, totalResponseTime, averageResponseTime, totalTokens })),
+            recentRequests: this.metrics.requests.slice(-100).map(({ timestamp, model, prompt, responseTime, tokens, success, error }) =>
+                ({ timestamp, model, prompt, responseTime, tokens, success, error })),
+            errors: this.metrics.errors.slice(-50).map(({ model, error, timestamp }) => ({ model, error, timestamp })),
             totalTokens: this.getTotalTokens()
         };
 
@@ -518,17 +519,17 @@ class AIModelPerformanceMetrics {
      */
     exportMetricsCSV() {
         const headers = ['Timestamp', 'Model', 'Prompt', 'Response Time (ms)', 'Tokens', 'Success', 'Error'];
+        const escapeCSV = value => {
+            const text = String(value ?? '');
+            // Keep arbitrary text literal when a spreadsheet opens this file.
+            const literal = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+            return '"' + literal.replaceAll('"', '""') + '"';
+        };
         const rows = this.metrics.requests.slice(-100).map(req => [
-            req.timestamp,
-            req.model,
-            `"${req.prompt.replace(/"/g, '""')}"`,
-            req.responseTime,
-            req.tokens,
-            req.success ? 'Yes' : 'No',
-            req.error ? `"${req.error.replace(/"/g, '""')}"` : ''
+            req.timestamp, req.model, req.prompt, req.responseTime,
+            req.tokens, req.success ? 'Yes' : 'No', req.error
         ]);
-
-        const csv = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+        const csv = [headers.join(','), ...rows.map(row => row.map(escapeCSV).join(','))].join('\n');
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
