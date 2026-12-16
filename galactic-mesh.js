@@ -24,7 +24,7 @@ class GalacticMeshNetwork {
 
     connectToSwarm() {
         this.isConnected = true;
-        this.game.notify("Connected to Galactic Mesh Network.", "success");
+        this.game.notify("Local mesh simulation active.", "success");
 
         // Generate mock peers
         const peerNames = ["Alpha-Station", "Nebula-Miner-99", "Void-Walker", "Star-Lord-X", "Deep-Space-9"];
@@ -72,7 +72,7 @@ class GalacticMeshNetwork {
         setTimeout(() => {
             if (packet.type === "CRDT_UPDATE") {
                 this.crdt.mergeRemote(packet.data);
-                this.game.notify(`Mesh: Received update from ${packet.sender}`, "info");
+                this.game.notify(`Simulated update: ${packet.sender}`, "info");
             }
         }, this.networkLatency);
     }
