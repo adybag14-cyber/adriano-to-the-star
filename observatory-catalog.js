@@ -161,6 +161,11 @@
     db.updateURLFromState?.();
     const existing=document.getElementById('observatory-evidence-dialog');existing?.close();
     const opener=document.activeElement;
+    const returnRecord=db.recordKey(planet);
+    const returnAction=opener?.closest('article[data-record-id]')?.dataset.recordId===returnRecord
+      ? (opener.matches('button.details-btn') ? 'button.details-btn'
+        : opener.matches('button.view-3d-btn') ? 'button.view-3d-btn' : null)
+      : null;
     const dialog=node('dialog',null,'observatory-evidence-dialog');dialog.id='observatory-evidence-dialog';dialog.setAttribute('aria-labelledby','observatory-evidence-title');
     const header=node('header');const heading=node('h2',planet.kepler_name);heading.id='observatory-evidence-title';
     const close=node('button','Close');close.type='button';close.className='observatory-close';close.addEventListener('click',()=>dialog.close());header.append(heading,close);dialog.append(header);
@@ -176,7 +181,16 @@
     dialog.addEventListener('close',()=>{
       dialog.remove();
       if (db.selectedPlanetKepid === db.recordKey(planet)) {db.selectedPlanetKepid=null;db.updateURLFromState?.();}
-      opener?.focus?.({preventScroll:true});
+      if (document.getElementById('observatory-evidence-dialog')?.open) return;
+      if (opener?.isConnected) {
+        opener.focus?.({preventScroll:true});
+      } else if (returnAction) {
+        // Search can redraw the results while this evidence is open.
+        const replacement=[...document.querySelectorAll('#results-container article[data-record-id]')]
+          .find(card=>card.dataset.recordId===returnRecord)?.querySelector(returnAction);
+        if (replacement) replacement.focus();
+        else document.getElementById('planet-search')?.focus();
+      }
     });
     document.body.append(dialog);dialog.showModal();
     try {
