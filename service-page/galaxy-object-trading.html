@@ -14,22 +14,254 @@
   <script src="../navigation.js" defer></script>
   <script src="../theme-toggle.js" defer></script>
   <script src="galaxy-object-trading.js" defer></script>
+  <link rel="stylesheet" href="../ita-charge-outline.css">
+  <script src="../ita-charge-outline.js" defer></script>
+  <style>
+/* Scoped to this fictional ledger. The existing ring art remains separate from the data. */
+body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger {
+    padding-block-start: clamp(1.25rem,3.3vw,3.375rem) !important;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero {
+    min-block-size: 0 !important;
+    padding-block: clamp(.85rem,2vw,1.6rem) clamp(.75rem,1.75vw,1.45rem) !important;
+    position: relative;
+    isolation: isolate;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero svg.atlas-engraving {
+    position: absolute !important;
+    inline-size: clamp(6.3rem,20vw,24rem) !important;
+    block-size: auto !important;
+    inset: .35rem .2rem auto auto !important;
+    margin: 0 !important;
+    opacity: .76;
+    z-index: -1;
+    pointer-events: none;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero h1 {
+    font-size: clamp(2.25rem,8vw,5.2rem) !important;
+    line-height: 1.02 !important;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero > p:not(.exchange-kicker) {
+    max-inline-size: 46ch;
+    margin-block: .65rem .85rem !important;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-status {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: .45rem .8rem;
+    align-items: start;
+    justify-content: start;
+    margin: 0;
+    width: min(48rem,100%);
+    padding: .64rem .83rem;
+    border: 1px solid #839db871;
+    border-inline-start: 3px solid #96abbb;
+    border-radius: .5rem;
+    background: #101b2b;
+    text-align: start;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-status .status-dot {
+    grid-row: 1;
+    grid-column: 1;
+    margin-top: .49rem;
+    background: #bad9f7;
+    box-shadow: none;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-status[data-ledger-state="unavailable"] .status-dot {
+    background: #ffd0a0;
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger #exchange-status-text {
+    margin: 0;
+    max-inline-size: none;
+    font: 420 .98rem/1.42 var(--atlas-sans, system-ui);
+    color: #e6eef8;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #exchange-retry {
+    grid-column: 2;
+    justify-self: start;
+    border-radius: .3rem;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #trading-container {
+    margin-block-start: clamp(.4rem,1.35vw,1rem);
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr));
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #exchange-catalogue-title,
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-standby {
+    grid-column: 1/-1;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #exchange-catalogue-title {
+    margin-block: 0 .12rem;
+    font-size: clamp(1.24rem,2.5vw,1.68rem);
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .object-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .52rem;
+    border: 1px solid #6a839ba1;
+    border-radius: .65rem .65rem .24rem .65rem;
+    background: linear-gradient(135deg,#192b40,#0e1a2b 62%);
+    box-shadow: none;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .object-card h3 {
+    margin: 0;
+    font-size: clamp(1.08rem,2.05vw,1.35rem);
+    text-wrap: pretty;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .object-card .card-id {
+    color: #d8b193;
+    font-weight: 550;
+    letter-spacing: .11em;
+    margin: 0;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .card-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    border-block: 1px solid #7d97b15c;
+    padding-block: .35rem;
+    gap: .28rem .5rem;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger input {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-height: 44px;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .bid-button,
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #exchange-reset {
+    min-block-size: 44px;
+    border-radius: .38rem;
+    border: 1px solid #a8bbd0;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger #exchange-reset {
+    justify-self: start;
+    padding: .55rem .9rem;
+    color: #e9eff8;
+    background: #171b25;
+    margin-top: .45rem;
+}
+body[data-stellar-page="galaxy-object-trading"] .exchange-ledger [hidden] { display: none !important; }
+@media (max-width:650px) {
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero svg.atlas-engraving {
+        inline-size: clamp(6.5rem,28vw,10.5rem) !important;
+        opacity: .58;
+    }
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero .exchange-kicker {
+        max-inline-size: 23ch;
+    }
+}
+@media (max-width:365px) {
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero svg.atlas-engraving {
+        inline-size: 5.35rem !important;
+        opacity: .34;
+    }
+}
+@media (forced-colors:active) {
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger .exchange-hero svg.atlas-engraving { display:none !important; }
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger :is(.object-card,.exchange-status,#exchange-reset) {
+        background: Canvas;
+        color: CanvasText;
+        border-color: CanvasText;
+    }
+    body[data-stellar-page="galaxy-object-trading"] .exchange-ledger :is(.status-dot, #exchange-status-text,.card-id) {
+        color: CanvasText;
+    }
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger > .exchange-hero {
+    padding-inline-end: 0 !important;
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger .bid-form {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .4rem;
+    margin: 0;
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card .bid-button[data-ita-charge] {
+    color: #f8f9ff !important;
+    background: rgba(4,6,10,.78) !important;
+    border-color: rgba(224,232,247,.49) !important;
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card .bid-button[data-ita-charge]:is(:hover,:active):not([aria-disabled="true"]) {
+    background: rgba(2,3,6,.91) !important;
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card .bid-button[data-ita-charge][aria-disabled="true"] {
+    color: #b1bbcc !important;
+    background: rgba(4,6,10,.56) !important;
+    cursor: default;
+}
+@media (forced-colors:active) {
+    body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card .bid-button[data-ita-charge]:is(:enabled,[aria-disabled="true"]) {
+        color: ButtonText !important;
+        background: ButtonFace !important;
+        border-color: ButtonText !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card .bid-button[data-ita-charge]:is(:focus-visible,[data-ita-charge-static]) {
+        outline: 2px solid Highlight !important;
+        outline-offset: 3px !important;
+    }
+}
+body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container.exchange-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr));
+    gap: clamp(.65rem,1.1vw,1.15rem);
+}
+@media (max-width: 420px) {
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger {
+        padding-block-start: .85rem !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger .exchange-hero h1 {
+        margin-block: .38rem !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container .object-card {
+        padding: .92rem;
+    }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger {
+        padding-block-start: .45rem !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger > .exchange-hero {
+        padding-block: .4rem .65rem !important;
+        margin-block-end: .2rem !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger .exchange-hero h1 {
+        font-size: clamp(1.8rem,4.7vw,2.6rem) !important;
+        margin-block: .32rem !important;
+    }
+    body[data-stellar-page="galaxy-object-trading"] #main-content.exchange-ledger .exchange-hero > p:not(.exchange-kicker) {
+        max-inline-size: 84ch;
+        margin-block: .32rem .55rem !important;
+        font-size: .98rem !important;
+    }
+}
+@media (min-width:1060px) {
+    body[data-stellar-page="galaxy-object-trading"] #main-content #trading-container.exchange-grid {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+}
+  </style>
 </head>
 <body>
-  <main id="main-content" class="exchange-shell" tabindex="-1">
+  <main id="main-content" class="exchange-shell exchange-ledger" tabindex="-1">
     <header class="exchange-hero">
-      <p class="exchange-kicker">CELESTIAL EXCHANGE // BROWSER-LOCAL SIMULATION</p>
+      <p class="exchange-kicker">FIELD LAB / FICTIONAL EXCHANGE</p>
       <h1>Galaxy Object <em>Trading</em></h1>
-      <p>Experiment with fictional catalogue bids while keeping the project’s deliberately extraordinary world-building. No wallet, blockchain, payment, title deed, legal ownership, or external write is involved.</p>
-      <div class="exchange-status" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="exchange-status-text">Simulation ready · all values stay in this browser</span><button id="exchange-reset" type="button">Reset simulation</button></div>
+      <p>Practice bids with fictional credits. Records stay in this browser; nothing is bought, transferred, or owned.</p>
+      <div class="exchange-status" data-ledger-state="standby">
+        <span class="status-dot" aria-hidden="true"></span>
+        <p id="exchange-status-text" role="status" aria-atomic="true" tabindex="-1">This ledger needs JavaScript to read or record simulated bids.</p>
+        <button id="exchange-retry" type="button" hidden>Retry browser storage</button>
+      </div>
     </header>
     <section class="exchange-grid" id="trading-container" aria-labelledby="exchange-catalogue-title">
-      <h2 id="exchange-catalogue-title" class="sr-only">Simulated celestial catalogue</h2>
+      <h2 id="exchange-catalogue-title">Fictional catalogue</h2>
+      <noscript><p class="exchange-standby">The examples are Kepler-186 f, Kepler-452 b, Kepler-62 f, TOI-700 d, TRAPPIST-1 e and Proxima Centauri b. Existing bids cannot be read or changed without JavaScript. You can still follow the astronomy links below.</p></noscript>
     </section>
     <section class="exchange-methods">
       <h2>How the simulator works</h2>
-      <ol><li>Choose a catalogue example and add a fictional-credit bid.</li><li>The newest local amount replaces the prior display for this browser.</li><li>Reset removes only this simulator’s local record.</li></ol>
+      <ol><li>Choose a catalogue example and enter a higher whole number of fictional credits.</li><li>A recorded bid updates the amount stored by this simulator in this browser.</li><li>Reset removes only this simulator’s browser record after confirmation.</li></ol>
       <p>For scientific records, use the <a href="../database.html">Kepler Database</a> and verify current values with the <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive</a>.</p>
+      <button id="exchange-reset" type="button" hidden>Reset simulation</button>
     </section>
   </main>
   <footer class="site-footer"><p>&copy; <span data-current-year></span> ADRIANO TO THE STAR</p><p><a href="../marketplace.html">Back to Celestial Exchange</a> · <a href="../index.html">Home</a></p></footer>
