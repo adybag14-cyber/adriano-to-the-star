@@ -199,3 +199,58 @@ html { scroll-behavior: smooth; }
   .privacy-page :is(h1, h2, h3, p, li, dt, dd, th, td, strong, a) { color: #111 !important; text-shadow: none !important; }
   .privacy-policy > section { padding-block: 1rem; }
 }
+
+/* A readable policy is the primary action; print and inspection are tools. */
+body.privacy-page .privacy-readout {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.55rem 1rem; margin:.8rem 0 .2rem;
+}
+body.privacy-page .privacy-readout a {
+  box-sizing:border-box; min-height:44px; display:inline-flex; align-items:center; gap:.55rem;
+  padding:.55rem .78rem; border:1px solid #405260; border-radius:.58rem;
+  background:#0a1422; color:#f3f7ff; font-size:.89rem; line-height:1.25;
+  text-decoration:underline; text-decoration-color:#a1c4d2; text-underline-offset:.25em;
+}
+body.privacy-page .privacy-readout a span {
+  color:#b1e8eb; font:600 .66rem/1 ui-monospace,monospace; letter-spacing:.08em;
+}
+body.privacy-page .privacy-readout a:hover { background:#142235; text-decoration-color:currentColor; }
+body.privacy-page .privacy-readout a:focus-visible { outline:2px solid #e8f2f8; outline-offset:3px; }
+body.privacy-page .privacy-actions { margin-top:.84rem; }
+body.privacy-page .privacy-live { margin-block:.48rem .84rem; }
+body.privacy-page .privacy-hero .privacy-hero-facts {
+  align-self:start; box-sizing:border-box; width:min(100%,50rem);
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.08fr) minmax(0,1.48fr); gap:0;
+  padding:.45rem .2rem; border:1px solid #3c4858; border-radius:.78rem;
+  background:linear-gradient(100deg,#0d192a,#0a1220);
+}
+body.privacy-page .privacy-hero .privacy-hero-facts div {
+  padding:.8rem .7rem; min-width:0; border:0; border-radius:0; background:transparent;
+  border-inline-start:1px solid #3c4858;
+}
+body.privacy-page .privacy-hero .privacy-hero-facts div:first-child { border-inline-start:0; }
+body.privacy-page .privacy-hero-facts dd { overflow-wrap:anywhere; font-size:.83rem; line-height:1.4; }
+body.privacy-page :is(#privacy-summary,#policy-contents) { scroll-margin-top:100px; scroll-margin-block-start:100px; }
+body.privacy-page :is(#privacy-summary,#policy-contents):focus-visible { outline:2px solid #b7d9e3; outline-offset:4px; }
+@media(max-width:760px) {
+  body.privacy-page[data-site-header="home"][data-stellar-page="privacy"] main .privacy-hero { padding-bottom:15px!important; }
+  body.privacy-page .privacy-actions { gap:.45rem; }
+  body.privacy-page .privacy-actions button { min-height:44px; box-sizing:border-box; padding:.45rem .64rem; white-space:nowrap; }
+  body.privacy-page main .privacy-hero .privacy-live { font-size:.82rem; line-height:1.4; }
+  body.privacy-page .privacy-hero .privacy-lead { line-height:1.54; margin-bottom:.5rem; }
+  body.privacy-page .privacy-hero .privacy-hero-facts { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); padding:.1rem .2rem; }
+  body.privacy-page .privacy-hero .privacy-hero-facts div { padding:.52rem .58rem; }
+  body.privacy-page .privacy-hero .privacy-hero-facts div:nth-child(3) { border-inline-start:0; }
+  body.privacy-page .privacy-hero .privacy-hero-facts div:nth-child(n+3) { border-block-start:1px solid #3c4858; }
+  body.privacy-page :is(#privacy-summary,#policy-contents) { scroll-margin-block-start:78px; }
+}
+@media(forced-colors:active) {
+  body.privacy-page .privacy-readout a { background:Canvas!important; color:LinkText!important; border-color:CanvasText!important; }
+  body.privacy-page .privacy-readout a span { color:CanvasText!important; }
+  body.privacy-page :is(.privacy-readout a,#privacy-summary,#policy-contents):focus-visible { outline:2px solid Highlight!important; }
+  body.privacy-page .privacy-hero .privacy-hero-facts { background:Canvas!important; border-color:CanvasText!important; }
+  body.privacy-page .privacy-hero .privacy-hero-facts div { border-color:CanvasText!important; }
+}
+@media print {
+  body.privacy-page .privacy-readout,body.privacy-page .privacy-live { display:none!important; }
+  body.privacy-page .privacy-hero .privacy-hero-facts { max-width:none; background:white!important; border-color:#bbb; }
+}

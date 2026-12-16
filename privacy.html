@@ -66,9 +66,13 @@
         <p class="privacy-kicker">DATA FLIGHT PLAN · REVISION 1.0</p>
         <h1 id="privacy-title">Privacy, without a black box.</h1>
         <p class="privacy-lead">This centre explains what stays in your browser, when a feature can contact another service, what those services may receive, and how to ask questions or exercise your rights.</p>
-        <div class="privacy-actions" aria-label="Privacy policy actions">
-          <button type="button" id="privacy-print">Print or save as PDF</button>
-          <button type="button" id="privacy-storage-check" aria-describedby="storage-check-result">Inspect browser storage</button>
+        <nav class="privacy-readout" aria-label="Read the privacy policy">
+          <a href="#privacy-summary"><span>01</span> The short version</a>
+          <a href="#policy-contents"><span>02</span> Policy sections</a>
+        </nav>
+        <div class="privacy-actions" role="group" aria-label="Privacy tools">
+          <button type="button" id="privacy-print" aria-label="Print or save as PDF">Print / save PDF</button>
+          <button type="button" id="privacy-storage-check" aria-label="Inspect browser storage" aria-describedby="storage-check-result">Inspect storage</button>
         </div>
         <p id="storage-check-result" class="privacy-live" role="status" aria-live="polite">Inspection reads counts and storage estimates only; it never displays stored values.</p>
       </div>
@@ -76,11 +80,11 @@
         <div><dt>Effective</dt><dd><time datetime="2026-08-30">30 August 2026</time></dd></div>
         <div><dt>Last reviewed</dt><dd><time datetime="2026-08-30">30 August 2026</time></dd></div>
         <div><dt>Core delivery</dt><dd>Static GitLab Pages site</dd></div>
-        <div><dt>Privacy contact</dt><dd><a href="mailto:contact@adrianotothestar.com">contact@adrianotothestar.com</a></dd></div>
+        <div><dt>Privacy contact</dt><dd><a href="mailto:contact@adrianotothestar.com">contact@<wbr>adrianotothestar.com</a></dd></div>
       </dl>
     </section>
 
-    <section class="privacy-summary" id="privacy-summary" aria-labelledby="summary-title">
+    <section class="privacy-summary" id="privacy-summary" tabindex="-1" aria-labelledby="summary-title">
       <div><p class="privacy-index">00 / AT A GLANCE</p><h2 id="summary-title">The short version</h2></div>
       <ul>
         <li><strong>Browsing:</strong> requests necessarily expose network information such as IP address, requested URL, timestamp, and browser headers to the hosting and edge providers that deliver and protect the site.</li>
@@ -92,7 +96,7 @@
     </section>
 
     <div class="privacy-layout">
-      <aside class="privacy-toc" aria-label="Privacy contents">
+      <aside class="privacy-toc" id="policy-contents" tabindex="-1" aria-label="Privacy contents">
         <p>POLICY SECTIONS</p>
         <ol>
           <li><a href="#scope">Scope and controller</a></li>
