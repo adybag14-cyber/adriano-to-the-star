@@ -17,6 +17,27 @@
     } catch { return localClaimsUnavailable(); }
   };
 
+  // A concise coverage readout, not a new calculation of disposition confidence.
+  function renderScoreCoverage(stats) {
+    const scored = stats.scoreBins.reduce((total, value) => total + value, 0);
+    const missing = stats.missingScores;
+    const invalid = stats.invalidScores;
+    const complete = stats.rows > 0 && scored + missing + invalid === stats.rows;
+    const first = complete ? 100 * scored / stats.rows : 0;
+    const second = complete ? 100 * (scored + missing) / stats.rows : 0;
+    return `
+      <div class="analytics-score-ledger">
+        <p id="analytics-score-meaning">The NASA archive score is the share of Robovetter runs that classified a signal as a candidate. It is not the probability that a planet exists.</p>
+        ${complete ? `<div class="analytics-score-strip" aria-hidden="true" style="--valid-end:${first}%;--missing-end:${second}%"></div>` : ''}
+        <dl class="analytics-score-breakdown" aria-label="Coverage of disposition scores">
+          <div><dt>Valid scores</dt><dd>${scored.toLocaleString()}</dd></div>
+          <div><dt>Missing</dt><dd>${missing.toLocaleString()}</dd></div>
+          <div><dt>Invalid or outside 0–1</dt><dd>${invalid.toLocaleString()}</dd></div>
+        </dl>
+        <p class="analytics-score-boundary">Missing and invalid scores are kept in the catalogue counts, but not plotted as zero.</p>
+      </div>`;
+  }
+
   class PlanetStatisticsDashboard {
     constructor() {
       this.container = document.getElementById('planet-statistics-dashboard');
@@ -127,7 +148,6 @@
       const browserLocal = readClaims();
       const localCount = browserLocal.status === 'available' ? browserLocal.claims.toLocaleString() : 'Unavailable';
       const localDetail = browserLocal.status === 'available' ? `${browserLocal.activeClaims} active in this browser` : 'Data on this device could not be read';
-      const scored = stats.scoreBins.reduce((total, value) => total + value, 0);
       const fraction = stats.rows ? (stats.confirmed / stats.rows * 100).toFixed(1) + '% of rows' : 'No rows';
       this.container.innerHTML = `
         <section class="database-analytics-panel">
@@ -145,7 +165,7 @@
           </header>
           <div class="database-stat-grid">
             <article><span>Catalogue rows</span><strong>${stats.rows.toLocaleString()}</strong><small>${stats.uniqueSystems.toLocaleString()} unique KEPIDs</small></article>
-            <article><span>Confirmed rows</span><strong>${stats.confirmed.toLocaleString()}</strong><small>${fraction}</small></article>
+            <article><span>Confirmed in snapshot</span><strong>${stats.confirmed.toLocaleString()}</strong><small>${fraction} · historical classifications</small></article>
             <article><span>Candidate rows</span><strong>${stats.candidates.toLocaleString()}</strong><small>Catalogue classification</small></article>
             <article><span>Rows with Kepler names</span><strong>${stats.named.toLocaleString()}</strong><small>Not a distinct-world count</small></article>
             <article class="database-stat-local"><span>Local claims</span><strong>${localCount}</strong><small>${localDetail}</small></article>
@@ -153,15 +173,15 @@
           <div class="database-chart-grid">
             <section aria-labelledby="classification-title">
               <h3 id="classification-title">Catalogue classification</h3>
-              <p>All ${stats.rows.toLocaleString()} rows, grouped by their classification in this snapshot.</p>
+              <p>All ${stats.rows.toLocaleString()} rows, grouped by their historical classification in this snapshot. These are not current catalogue dispositions.</p>
               <p class="analytics-relative-scale">Bars use the largest category in this chart as full length.</p>
               <canvas id="classification-chart" width="720" height="340" role="img" aria-label="Bar chart of confirmed, candidate, false-positive, and other catalogue rows"></canvas>
             </section>
             <section aria-labelledby="score-title">
               <h3 id="score-title">Disposition score distribution</h3>
-              <p class="score-coverage">${scored.toLocaleString()} scored rows. Missing: ${stats.missingScores.toLocaleString()}. Outside the scale or invalid: ${stats.invalidScores.toLocaleString()}. Unscored rows are not plotted as zero.</p>
+              ${renderScoreCoverage(stats)}
               <p class="analytics-relative-scale">Bars use the largest score bin in this chart as full length.</p>
-              <canvas id="score-chart" width="720" height="340" role="img" aria-label="Bar chart of catalogue score bins from zero to one"></canvas>
+              <canvas id="score-chart" width="720" height="340" role="img" aria-label="Bar chart of catalogue score bins from zero to one" aria-describedby="analytics-score-meaning"></canvas>
             </section>
           </div>
           <footer class="database-analytics-source">

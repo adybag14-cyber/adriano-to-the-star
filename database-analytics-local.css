@@ -194,3 +194,70 @@ body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .datab
     background: none;
   }
 }
+
+/* Score coverage is an instrument key, not another chart or interactive widget. */
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-ledger {
+  --score-valid: #a9d2d8;
+  --score-missing: #877ba6;
+  --score-invalid: #e3a88c;
+  display: grid;
+  gap: .66rem;
+  min-inline-size: 0;
+  margin: .75rem 0 .9rem;
+  padding: .85rem .9rem;
+  border: 1px solid #647f91;
+  border-radius: .55rem;
+  background: #0c1722;
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-ledger p {
+  margin: 0;
+  line-height: 1.47;
+  font-size: .85rem;
+  color: var(--ka-ink, #f3f2ec);
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-ledger .analytics-score-boundary {
+  color: var(--ka-muted, #afc1cb);
+  font-size: .78rem;
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-strip {
+  height: .28rem;
+  border-radius: 2rem;
+  background: linear-gradient(90deg,var(--score-valid) 0 var(--valid-end),
+    var(--score-missing) var(--valid-end) var(--missing-end),
+    var(--score-invalid) var(--missing-end) 100%);
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .45rem;
+  margin: 0;
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown > div {
+  display: flex;
+  flex-flow: column nowrap;
+  min-inline-size: 0;
+  justify-content: space-between;
+  gap: .2rem;
+  border-block-start: 1px solid var(--score-valid);
+  padding: .35rem .05rem 0;
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown > div:nth-child(2) {border-block-start-color: var(--score-missing);}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown > div:nth-child(3) {border-block-start-color: var(--score-invalid);}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown dt {
+  color: var(--ka-muted, #afc1cb);
+  font-size: .75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown dd {
+  margin: 0;
+  color: var(--ka-ink, #f3f2ec);
+  font: 620 clamp(.96rem,2vw,1.23rem)/1.1 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-ledger { background: Canvas; border-color: CanvasText; }
+  body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-strip { display:none; }
+  body[data-stellar-page="database-analytics"] #planet-statistics-dashboard .analytics-score-breakdown > div { border-block-start-color:CanvasText; }
+}
