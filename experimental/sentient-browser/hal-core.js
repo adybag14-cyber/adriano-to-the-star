@@ -376,8 +376,14 @@ class HALComputer {
                 return;
             }
 
-            // 2. RAG: Retrieve Data
-            const context = this.retrieveContext(text);
+            // 2. Resolve an explicit catalogue question before supplying context.
+            const about = text.match(/\babout(?:\s+(.+))?$/i);
+            const subject = about ? this.resolvePlanet(about[1] || "") : null;
+            if (subject && !subject.planet && this.initialized === "mock") {
+                await this.respond(this.catalogueMiss(subject));
+                return;
+            }
+            const context = this.retrieveContext(subject?.planet);
             let systemPrompt = "You are HAL 9000, the sentient computer of the spaceship 'Discovery One'. You are helpful, precise, but slightly eerie and calm. You control the ship's systems. Your responses should be concise. If asked about the mission, be evasive.";
 
             if (context) {
@@ -570,55 +576,58 @@ class HALComputer {
     }
 
     checkCommands(text) {
-        const lower = text.toLowerCase();
-        if (lower.includes("warp to") || lower.includes("navigate to")) {
-            const match = text.match(/to\s+(.+)/i);
-            if (match) {
-                const target = match[1].replace(/[.,!?]/g, "").trim();
-                const planet = this.findPlanet(target);
-                if (planet) {
-                    this.executeWarp(planet);
-                    return `Initiating warp sequence to ${planet.kepler_name || planet.kepoi_name}. Coordinates locked.`;
-                } else {
-                    return `I'm unable to locate celestial body "${target}" in my database.`;
-                }
-            }
-        }
-        return null;
+        // An explicit demo command, not a mention in an ordinary question.
+        const target = text.match(/^(?:please\s+)?(?:warp|navigate)\s+to\b(?:\s+(.+))?$/i);
+        if (!target) return null;
+
+        const result = this.resolvePlanet(target[1] || "");
+        if (!result.planet) return this.catalogueMiss(result);
+
+        const planet = result.planet;
+        this.executeWarp(planet);
+        return `Simulated warp to saved Kepler entry: ${planet.kepler_name || planet.kepoi_name}. ${this.archiveClassification(planet.status)}`;
     }
 
-    findPlanet(name) {
-        if (!this.database || !this.database.allPlanets) return null;
-        const lowerName = name.toLowerCase();
-        return this.database.allPlanets.find(p => {
-            const kName = (p.kepler_name || "").toLowerCase();
-            const koiName = (p.kepoi_name || "").toLowerCase();
-            return kName.includes(lowerName) || koiName.includes(lowerName);
-        });
-    }
+    resolvePlanet(name) {
+        // A final question mark or full stop is prose; the dot in a KOI is not.
+        const target = name.trim().replace(/[.,!?]+$/, "").trim();
+        const lower = target.toLowerCase();
+        if (!/[a-z0-9]/i.test(lower)) return { target: "", matches: [] };
 
-    retrieveContext(text) {
-        if (!this.database) return null;
-
-        let context = "";
-
-        // Simple entity extraction: Look for planet name
-        // Fallback: If "tell me about X", extract X.
-        const aboutMatch = text.match(/about\s+(.+)/i);
-        if (aboutMatch) {
-            const target = aboutMatch[1].replace(/[.,!?]/g, "").trim();
-            const planet = this.findPlanet(target); // Try to match
-            if (planet) {
-                context += `Planet: ${planet.kepler_name || planet.kepoi_name}\n`;
-                context += `Status: ${planet.status}\n`;
-                context += `Radius: ${planet.radius || planet.koi_prad || "Unknown"} Earth Radii\n`;
-                context += `Mass: ${planet.mass || "Unknown"} Earth Masses\n`;
-                context += `Temp: ${planet.temp || planet.koi_teq || "Unknown"} K\n`;
-                context += `Distance: ${planet.distance || "Unknown"} light years\n`;
-            }
+        const exact = [];
+        const partial = [];
+        for (const p of this.database?.allPlanets || []) {
+            const aliases = [p.kepler_name, p.kepoi_name].filter(Boolean).map(s => s.toLowerCase());
+            if (aliases.includes(lower)) exact.push(p);
+            else if (aliases.some(s => s.includes(lower))) partial.push(p);
         }
 
-        return context;
+        const matches = exact.length ? exact : partial;
+        return { target, matches, planet: matches.length === 1 ? matches[0] : null };
+    }
+
+    catalogueMiss({ target, matches }) {
+        if (!target) return "Enter a Kepler name or KOI, for example K00571.05.";
+        if (!matches.length) return `No matching entry for "${target}" in the saved Kepler sample.`;
+
+        const names = matches.slice(0, 3).map(p => p.kepler_name || p.kepoi_name);
+        const more = matches.length > names.length ? ` (and ${matches.length - names.length} more)` : "";
+        return `Which entry? ${names.join(", ")}${more}. Enter its full name or KOI.`;
+    }
+
+    retrieveContext(planet) {
+        if (!planet) return null;
+        return `Planet: ${planet.kepler_name || planet.kepoi_name}\n` +
+            `Status: ${planet.status}\n` +
+            `Radius: ${planet.radius || planet.koi_prad || "Unknown"} Earth Radii\n` +
+            `Mass: ${planet.mass || "Unknown"} Earth Masses\n` +
+            `Temp: ${planet.temp || planet.koi_teq || "Unknown"} K\n` +
+            `Distance: ${planet.distance || "Unknown"} light years\n`;
+    }
+
+    archiveClassification(archived) {
+        const known = ['Confirmed Planet', 'CANDIDATE', 'FALSE POSITIVE'].includes(archived);
+        return `Archived classification: ${known ? archived : 'not recorded in this sample'}. This classification does not establish habitability.`;
     }
 
     executeWarp(planet) {
@@ -633,8 +642,7 @@ class HALComputer {
             const [entry, classification] = context.trim().split('\n');
             const object = entry?.slice('Planet: '.length).trim() || 'Name not in snapshot';
             const archived = classification?.slice('Status: '.length).trim();
-            const known = ['Confirmed Planet', 'CANDIDATE', 'FALSE POSITIVE'].includes(archived);
-            return `Saved Kepler entry: ${object}. Archived classification: ${known ? archived : 'not recorded in this sample'}. This classification does not establish habitability.`;
+            return `Saved Kepler entry: ${object}. ${this.archiveClassification(archived)}`;
         }
         const t = text.toLowerCase();
         if (t.includes("hello")) return "Greetings. I am HAL 9000.";
