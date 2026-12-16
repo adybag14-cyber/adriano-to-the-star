@@ -63,7 +63,7 @@ export const SITE_PAGES = [
   ['members.html', 'Member Directory | Adriano To The Star', 'Explore the Adriano To The Star member community and access member account tools.'],
   ['messaging.html', 'Direct Messages | Adriano To The Star', 'Access direct community messaging and conversation tools on Adriano To The Star.'],
   ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
-  ['newsletter.html', 'Space Newsletter | Adriano To The Star', 'Subscribe for Adriano To The Star updates about exoplanets, astronomy, interactive projects, and future missions.'],
+  ['newsletter.html', 'Local Space Update Planner | Adriano To The Star', 'Choose astronomy topics and save a reading plan in your browser. This is not a mailing-list subscription; no email is sent.'],
   ['offline.html', 'Offline | Adriano To The Star', 'A resilient offline fallback for previously visited Adriano To The Star content.', { indexable: false }],
   ['projects.html', 'Advanced Browser Projects | Adriano To The Star', 'Launch tested WebGPU, procedural-graphics, local-AI, WebXR, peer-to-peer, and device-integration experiments from the Adriano To The Star flight lab.'],
   ['privacy.html', 'Privacy Centre | Adriano To The Star', 'Learn what Adriano To The Star processes, which browser-local features store data on your device, how external services are disclosed, and how to exercise your privacy rights.'],
