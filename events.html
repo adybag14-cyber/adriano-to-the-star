@@ -88,6 +88,24 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+<style id="ita-event-exhibit-css">main .event-card.ita-event-exhibit{--ex-bg:#10141b;--ex-fg:#f4ece2;--ex-soft:#d7caba;--ex-key:#ffd5aa;--ex-edge:#827465;--ex-inset:#1d1c20;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:start;gap:clamp(1rem,3vw,2rem);margin-block-start:1.4rem;padding:clamp(.8rem,2.5vw,1.75rem);border:1px solid var(--ex-edge);border-radius:.65rem;background:var(--ex-bg);color:var(--ex-fg)}
+:where(html[data-theme="dark"]) main .event-card.ita-event-exhibit{--ex-bg:#07090d;--ex-fg:#fff;--ex-soft:#ede3da;--ex-edge:#ad9e90;--ex-inset:#111418}
+main .ita-event-exhibit .ita-event-image{margin:0;min-width:0}
+main .ita-event-exhibit picture{display:block}
+main .ita-event-exhibit .ita-event-image img{display:block;width:100%;height:auto;max-width:none;margin:0;box-shadow:0 0 0 1px var(--ex-edge);border-radius:.38rem}
+main .ita-event-exhibit figcaption{color:var(--ex-key);font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;margin-block-start:.58rem}
+main .ita-event-exhibit .ita-event-copy{min-width:0}
+main .ita-event-exhibit .ita-event-copy h3{margin:0 0 .72rem;color:var(--ex-fg);font-size:clamp(1.28rem,2.5vw,1.88rem);font-weight:600;line-height:1.19;letter-spacing:.012em;text-transform:none}
+main .ita-event-exhibit .event-details{margin:0}
+main .ita-event-exhibit :is(.event-details,#event-more-panel) p{margin:.5rem 0;color:var(--ex-soft);line-height:1.55;font-weight:400;font-size:.96rem}
+main .ita-event-exhibit .event-details time{font-variant-numeric:tabular-nums}
+main .ita-event-exhibit :is(#event-more-info,#event-more-panel a){box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;max-width:100%;min-height:44px;margin:.6rem 0 0;padding:.45rem .78rem;border:1px solid var(--ex-key);border-radius:.33rem;background:transparent;color:var(--ex-key);font-size:.89rem;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:center;text-transform:none;white-space:normal;opacity:1;transition:none}
+main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):hover{background:var(--ex-key);color:var(--ex-bg)}
+main .ita-event-exhibit #event-more-panel{margin-top:.74rem;padding:.66rem;border-inline-start:2px solid var(--ex-edge);border-radius:.25rem;background:var(--ex-inset)}
+main .ita-event-exhibit #event-more-panel[hidden]{display:none}
+main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{outline:2px solid var(--ex-key);outline-offset:3px}
+@media(max-width:715px){main .event-card.ita-event-exhibit{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){main .event-card.ita-event-exhibit{--ex-bg:Canvas;--ex-fg:CanvasText;--ex-soft:CanvasText;--ex-key:LinkText;--ex-edge:CanvasText;--ex-inset:Canvas}main .ita-event-exhibit .ita-event-image img{box-shadow:none;outline:1px solid CanvasText}main .ita-event-exhibit #event-more-info{border-color:ButtonText;color:ButtonText}main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{outline-color:Highlight}}</style>
 </head>
 <body>
     <main>
@@ -99,20 +117,17 @@
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <h2>Event Archive</h2>
-                <div class="event-card" style="border: 1px solid rgba(255, 255, 255, 0.1); padding: 2rem; margin-top: 2rem; border-radius: 8px; background: rgba(0, 0, 0, 0.3);">
-                    <img src="images/event-opening.png" alt="Andromeda Star Kepler Object Opening Ceremony" style="width: 100%; max-width: 400px; margin-bottom: 1.5rem; border-radius: 8px;">
-                    <h3>Andromeda Star Kepler Object Opening Ceremony</h3>
-                    <div class="event-details" style="margin-top: 1.5rem;">
-                        <p><strong>Date:</strong> Friday, 31 January 2025</p>
+                <article class="event-card ita-event-exhibit" aria-labelledby="ita-event-title"><figure class="ita-event-image"><picture><img src="images/event-opening.png" alt="Andromeda Star Kepler Object Opening Ceremony" width="1344" height="768" decoding="async"></picture><figcaption>Original event artwork</figcaption></figure><div class="ita-event-copy"><h3 id="ita-event-title">Andromeda Star Kepler Object Opening Ceremony</h3>
+                    <div class="event-details">
+                        <p><strong>Date:</strong> <time datetime="2025-01-31">Friday, 31 January 2025</time></p>
                         <p><strong>Location:</strong> Online</p>
-                        <p style="margin-top: 1rem; opacity: 0.8;">Archived programme record for the Andromeda Star Kepler Object opening ceremony.</p>
+                        <p>Archived programme record for the Andromeda Star Kepler Object opening ceremony.</p>
                     </div>
-                    <button type="button" id="event-more-info" class="cta-button" aria-expanded="false" aria-controls="event-more-panel" style="margin-top: 2rem; padding: 0.75rem 2rem;">Show archive details</button>
-                    <div id="event-more-panel" hidden style="margin-top:1rem;padding:1rem;border:1px solid rgba(103,232,249,.24);border-radius:.75rem;background:rgba(8,47,73,.2);">
+                    <button type="button" id="event-more-info" class="cta-button" aria-expanded="false" aria-controls="event-more-panel">Show archive details</button>
+                    <div id="event-more-panel" hidden>
                         <p>This event took place on 31 January 2025. For current launch and astronomy signals, open the build-cached mission calendar.</p>
                         <a class="cta-button" href="event-calendar.html">Open mission event array</a>
-                    </div>
-                </div>
+                    </div></div></article>
             </div>
         </section>
     </main>
