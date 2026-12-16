@@ -6,6 +6,47 @@
   <title>P2P Data Mesh | Connected Cosmos</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
   <script type="module" src="relay-desk.js"></script>
+  <link rel="stylesheet" href="../../ita-charge-outline.css">
+  <script src="../../ita-charge-outline.js" defer></script>
+  <style>
+    .signal-map .mesh-command {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+      gap:.56rem 1.3rem; padding:.65rem clamp(.75rem,1.9vw,1.3rem);
+      margin:0 0 1.05rem; border:1px solid var(--rule); border-radius:12px;
+      background:linear-gradient(111deg,#152131 0%,#0a131f 68%);
+    }
+    .signal-map .mesh-command-copy { display:grid; gap:.18rem; }
+    .signal-map .mesh-kicker { color:#ffd0b6; font:520 .72rem/1.29 var(--mono); letter-spacing:.115em; }
+    .signal-map .mesh-command #channel-note { margin:0; font-size:.88rem; max-width:63ch; line-height:1.42; }
+    .signal-map .mesh-command #broadcast-btn {
+      min-height:44px; padding:.56rem .78rem; background:rgba(3,8,15,.76);
+      border:1px solid #8494a5; color:#eff6ff; border-radius:.54rem; text-align:center;
+      font:610 .9rem/1.23 var(--sans);
+    }
+    .signal-map .mesh-command #broadcast-btn:enabled:is(:hover,:focus-visible) { background:#0e1825; color:#fff; border-color:#e6f4ff; }
+    .signal-map .mesh-command #broadcast-btn:focus-visible { outline:2px solid #d8efff;outline-offset:3px; }
+    .signal-map .mesh-command #broadcast-btn:disabled { color:#bbc9d4; border-color:#596675; opacity:.76; }
+    .signal-map .mesh-caution { margin:.75rem 0 0; color:var(--annotation); font-size:.91rem; text-wrap:pretty; }
+    .signal-map .mesh-arrow { display:inline-block; width:13px; height:13px; margin-inline-start:.25rem; color:#ffb697; }
+    @media (max-width:480px) {
+      .signal-map .mesh-command { grid-template-columns:minmax(0,1fr); }
+      .signal-map .mesh-command #broadcast-btn { justify-self:stretch; }
+    }
+    @media (max-width:920px) and (max-height:475px) {
+      .signal-map .signal-intro { margin-block:1rem .9rem; gap:.5rem; }
+      .signal-map .signal-intro h1 { margin-top:.55rem; font-size:clamp(2.5rem,9vw,4.25rem); }
+      .signal-map .signal-intro > p { font-size:.96rem; }
+    }
+    @media (forced-colors:active) {
+      .signal-map .mesh-command { border:1px solid CanvasText; }
+      .signal-map .mesh-command #broadcast-btn:enabled:is(:hover,:focus-visible),.signal-map .mesh-command #broadcast-btn {
+        color:ButtonText; background:ButtonFace; border-color:ButtonText;
+      }
+      .signal-map .mesh-command #broadcast-btn:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
+      .signal-map .mesh-command #broadcast-btn:disabled { color:GrayText; border-color:GrayText; opacity:1; }
+      .signal-map .mesh-arrow { color:LinkText; background:transparent; }
+    }
+  </style>
 </head>
 <body class="signal-deck signal-map">
   <header class="signal-mast">
@@ -17,7 +58,7 @@
       </svg>
     </a>
     <a href="../../projects.html">Projects</a>
-    <a href="cosmic-radio.html">Cosmic radio <span aria-hidden="true">↗</span></a>
+    <a href="cosmic-radio.html">Cosmic radio <svg class="mesh-arrow" aria-hidden="true" focusable="false" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </header>
   <main class="signal-main">
     <div class="signal-intro">
@@ -25,12 +66,19 @@
         <p class="signal-key">02 / 05 <span aria-hidden="true"></span> Signal studies</p>
         <h1>Tab <em>mesh</em><span aria-hidden="true">.</span></h1>
       </div>
-      <p>Open this page twice in the same browser. Send a fictional planet between tabs and check which node received it. No external network is involved.</p>
+      <p>Send a fictional planet sample between tabs of this browser. This is a local demonstration, not an external network.</p>
     </div>
+    <section class="mesh-command" aria-label="Practice packet">
+      <div class="mesh-command-copy">
+        <span class="mesh-kicker">PRACTICE PACKET</span>
+        <p id="channel-note">Open Tab mesh in a second tab to see whether it receives the sample.</p>
+      </div>
+      <button type="button" id="broadcast-btn" aria-describedby="channel-note" disabled data-ita-charge>Send practice planet</button>
+    </section>
     <section class="relay-desk" aria-label="Tab-to-tab demonstration">
       <figure class="scope">
-        <figcaption><span id="self-label">Starting local channel</span><span id="peer-count">0 neighbours</span></figcaption>
-        <svg id="mesh-diagram" role="img" aria-label="This tab is at the centre. Nearby tabs are listed beside the diagram." viewBox="0 0 512 334">
+        <figcaption><span id="self-label">Starting local channel</span><span id="peer-count" role="status">0 neighbours</span></figcaption>
+        <svg id="mesh-diagram" role="img" aria-label="This tab is at the centre. Other tabs on this site are listed with the diagram." viewBox="0 0 512 334">
           <defs>
             <radialGradient id="relay-halo">
               <stop stop-color="#ffbd96" stop-opacity=".65"/>
@@ -65,11 +113,8 @@
         </section>
       </div>
     </section>
-    <div class="packet-actions">
-      <button type="button" id="broadcast-btn" disabled>Broadcast Planet Data Chunk</button>
-      <p id="channel-note" class="signal-note">The rings are a diagram, not distances. Neighbours drop from the next check after 18 seconds of silence. A sent count is not a delivery receipt.</p>
-    </div>
+    <p class="mesh-caution">The rings do not show distance. A sent count is not a delivery receipt. Neighbours leave the diagram after 18 seconds of silence and the next check.</p>
   </main>
-  <noscript>Use a browser with JavaScript enabled to run this local experiment.</noscript>
+  <noscript>Practice packets need JavaScript. The project and Cosmic Radio links above still work.</noscript>
 </body>
 </html>
