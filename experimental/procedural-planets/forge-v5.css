@@ -213,3 +213,68 @@ summary {
         transition: none !important;
     }
 }
+
+/* The first decision stays visible independently of scrollable terrain tuning. */
+body[data-stellar-page="procedural-planets"] .forge-controls {
+    display:flex; flex-direction:column; min-block-size:0; overflow:hidden; padding:0;
+}
+.forge-flight-deck {
+    flex:0 0 auto; min-inline-size:0; padding:12px 14px 9px;
+    border-block-end:1px solid #3b495d;
+    background:radial-gradient(ellipse at 100% 0%,#1d2d3d,transparent 74%),linear-gradient(112deg,#0d1626,#111a2a);
+}
+body[data-stellar-page="procedural-planets"] .forge-flight-deck > .back-link {
+    display:inline-flex; align-items:center; min-block-size:27px; color:#b9d0e2;
+    text-decoration:underline; text-underline-offset:.2em;
+}
+body[data-stellar-page="procedural-planets"] .forge-flight-deck h1 {
+    margin:.16rem 0 .53rem; font-size:clamp(1.08rem,3.3vw,1.42rem); line-height:1.18;
+}
+.forge-primary-controls { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+body[data-stellar-page="procedural-planets"] .forge-primary-controls button {
+    min-inline-size:0; min-block-size:44px; margin:0; padding:.44rem .35rem;
+    color:#f2f7ff!important; border-color:#738695!important; background:rgba(3,6,11,.82)!important;
+    font-size:.77rem; line-height:1.25;
+}
+body[data-stellar-page="procedural-planets"] .forge-primary-controls #generate-btn { border-color:#a0b3c2!important; }
+body[data-stellar-page="procedural-planets"] .forge-primary-controls button:hover { background:rgba(3,6,11,.95)!important; }
+body[data-stellar-page="procedural-planets"] .forge-primary-controls button:focus-visible {
+    outline:2px solid #d2f4ff!important; outline-offset:2px!important;
+}
+body[data-stellar-page="procedural-planets"] .forge-primary-controls #pause-forge[aria-pressed="true"]:not(:disabled) {
+    text-decoration:underline; text-underline-offset:.22em;
+}
+body[data-stellar-page="procedural-planets"] .forge-primary-controls button:disabled { opacity:.65; cursor:not-allowed; }
+.forge-stage-label { margin:.55rem 0 0; color:#c7d5e6; font-size:.72rem; line-height:1.35; }
+.forge-stage-label :is(.forge-stage-cpu,.forge-stage-gpu,.forge-stage-poster) { display:none; }
+body:has(#canvas-container[data-renderer="cpu-preview-v5"]) .forge-stage-cpu,
+body:has(#canvas-container[data-renderer="webgl2-v5"]) .forge-stage-gpu,
+body:has(#canvas-container[data-renderer="poster"]) .forge-stage-poster { display:inline; }
+body:has(#canvas-container[data-renderer]) .forge-stage-base { display:none; }
+.forge-tuning-body { min-block-size:0; overflow:auto; overscroll-behavior:contain; padding:11px 14px 15px; scroll-padding:10px; }
+.forge-tuning-body:focus-visible { outline:2px solid #cde9f5; outline-offset:-3px; }
+.forge-tuning-body > label { display:block; font-size:12px; color:#c2d2dc; margin:16px 0 7px; }
+.forge-tuning-body > .forge-intro { margin:0 0 12px; }
+.forge-tuning-body > label[for="planet-type"] { margin-block-start:.25rem; }
+.forge-daylight { grid-template-columns:1fr; }
+.forge-tuning-body :is(button,select) { min-block-size:44px; }
+@media(max-width:360px) {
+    .forge-flight-deck { padding-block:7px 6px; }
+    .forge-tuning-body { padding-block-start:7px; }
+    body[data-stellar-page="procedural-planets"] .forge-tuning-body > .forge-intro { margin-block-end:7px; }
+}
+@media(max-height:465px) {
+    .forge-flight-deck { padding-block:7px; }
+    .forge-tuning-body > .forge-intro { margin-block-end:6px; }
+}
+@media(forced-colors:active) {
+    .forge-flight-deck { background:Canvas!important; border-color:CanvasText!important; }
+    .forge-flight-deck .back-link { color:LinkText!important; }
+    .forge-stage-label,.forge-tuning-body > label { color:CanvasText!important; }
+    body[data-stellar-page="procedural-planets"] .forge-primary-controls button,
+    body[data-stellar-page="procedural-planets"] .forge-primary-controls #generate-btn {
+        background:ButtonFace!important; color:ButtonText!important; border-color:ButtonText!important;
+    }
+    body[data-stellar-page="procedural-planets"] .forge-primary-controls button:is(:focus-visible,[data-ita-charge-static]),
+    .forge-tuning-body:focus-visible { outline-color:Highlight!important; }
+}

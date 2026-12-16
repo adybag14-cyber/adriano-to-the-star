@@ -4,16 +4,26 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Planetary Forge v5 | Realistic Procedural Worlds</title>
+        <link rel="stylesheet" href="../../ita-charge-outline.css" />
         <link rel="stylesheet" href="forge-v5.css" />
+        <script src="../../ita-charge-outline.js" defer></script>
     </head>
     <body>
         <main id="canvas-container" aria-label="Procedural planet rendering"></main>
         <div id="loading" role="status">Building Planetary Forge v5…</div>
         <aside class="forge-controls" aria-labelledby="forge-title">
-            <a class="back-link" href="../../projects.html">← Back to Projects</a>
-            <h1 id="forge-title">Planetary Forge <span>V5</span></h1>
+            <header class="forge-flight-deck">
+                <a class="back-link" href="../../projects.html">← Back to Projects</a>
+                <h1 id="forge-title">Planetary Forge <span>V5</span></h1>
+                <div class="forge-primary-controls">
+                    <button id="generate-btn" type="button" data-ita-charge>Generate world</button>
+                    <button id="pause-forge" type="button" aria-pressed="false" data-ita-charge>Pause rotation</button>
+                </div>
+                <p class="forge-stage-label" id="forge-tuning-guide"><span class="forge-stage-base">Fictional world lab</span><span class="forge-stage-cpu">Fictional CPU preview</span><span class="forge-stage-gpu">Fictional WebGL2 world</span><span class="forge-stage-poster">Illustration only</span> <span aria-hidden="true">·</span> Scroll for tuning <span aria-hidden="true">↓</span></p>
+            </header>
+            <div class="forge-tuning-body" role="region" aria-label="World tuning" aria-describedby="forge-tuning-guide" tabindex="0">
             <p class="forge-intro">
-                Paint a fictional world, from the ocean floor to the upper atmosphere.
+                Tune a fictional world's terrain, air and clouds.
             </p>
             <label for="planet-type">Planet type</label
             ><select id="planet-type">
@@ -52,11 +62,8 @@
                 ><input id="enable-city-lights" type="checkbox" /> Fictional settlement
                 lights</label
             >
-            <button id="generate-btn" type="button">Generate new world</button>
-            <div class="secondary-actions">
-                <button id="day-mode-btn" type="button" aria-pressed="false">
-                    Face the daylight</button
-                ><button id="pause-forge" type="button" aria-pressed="false">Pause rotation</button>
+            <div class="secondary-actions forge-daylight">
+                <button id="day-mode-btn" type="button" aria-pressed="false">Face the daylight</button>
             </div>
             <button id="reset-camera-btn" class="quiet" type="button">Reset camera</button>
             <p id="forge-status" role="status" aria-live="polite">
@@ -75,6 +82,7 @@
                     Earth detail.
                 </p>
             </details>
+            </div>
         </aside>
         <div id="forge-telemetry" aria-live="off"></div>
         <script src="../../three.min.js"></script>
