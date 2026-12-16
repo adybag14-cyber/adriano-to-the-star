@@ -43,7 +43,16 @@
     ['Track 19: Was Ist Dein Lieblingsfach', 'was-ist-dein-lieblingsfach.mp3', 'German educational track']
   ];
 
+  const DEFAULT_VOLUME = 0.7;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  // Both the storage getter and an individual access can fail in private or
+  // restricted contexts. Persistence never gates the live player.
+  const readPreference = (area, key) => {
+    try { return window[area].getItem(key); } catch { return null; }
+  };
+  const writePreference = (area, key, value) => {
+    try { window[area].setItem(key, value); } catch { /* Live playback is unchanged. */ }
+  };
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -69,12 +78,12 @@
       this.audio = new Audio();
       this.audio.preload = 'metadata';
       this.isPlaying = false;
-      this.loop = localStorage.getItem(STORAGE.loop) === 'true';
+      this.loop = readPreference('localStorage', STORAGE.loop) === 'true';
       this.restoreTime = 0;
       this.pendingAutoplay = false;
       this.lastSavedSecond = -1;
 
-      const savedMinimized = localStorage.getItem(STORAGE.minimized);
+      const savedMinimized = readPreference('localStorage', STORAGE.minimized);
       // Start compact so a first-time visitor sees the world, not an expanded
       // playlist over it. An explicitly saved preference always wins.
       this.isMinimized = savedMinimized == null ? true : savedMinimized === 'true';
@@ -113,31 +122,29 @@
     }
 
     restoreSession() {
+      // Volume is a local preference, not a condition on a tab playback state.
+      // Use a quiet, deterministic default if no valid preference is accessible.
+      const savedVolume = readPreference('localStorage', STORAGE.volume);
+      const volume = /^[0-9]{1,3}(?:\.[0-9]+)?$/.test(savedVolume?.trim() ?? '') ? Number(savedVolume) : NaN;
+      this.audio.volume = Number.isFinite(volume) && volume >= 0 && volume <= 100 ? volume / 100 : DEFAULT_VOLUME;
+
+      const stored = readPreference('sessionStorage', STORAGE.session);
+      if (stored == null) return;
       try {
-        const state = JSON.parse(sessionStorage.getItem(STORAGE.session) || 'null');
+        const state = JSON.parse(stored);
         if (!state || typeof state !== 'object') return;
         if (Number.isInteger(state.trackIndex)) this.currentTrackIndex = Math.max(0, state.trackIndex);
         if (Number.isFinite(state.currentTime)) this.restoreTime = Math.max(0, state.currentTime);
-        this.pendingAutoplay = Boolean(state.playing);
-      } catch {
-        sessionStorage.removeItem(STORAGE.session);
-      }
-
-      const volume = Number(localStorage.getItem(STORAGE.volume));
-      this.audio.volume = Number.isFinite(volume) ? clamp(volume / 100, 0, 1) : 0.7;
+        this.pendingAutoplay = state.playing === true;
+      } catch { /* Ignore an unreadable snapshot; do not erase it during startup. */ }
     }
 
     saveSession() {
-      try {
-        sessionStorage.setItem(STORAGE.session, JSON.stringify({
-          trackIndex: this.currentTrackIndex,
-          currentTime: Number.isFinite(this.audio.currentTime) ? this.audio.currentTime : 0,
-          playing: !this.audio.paused && !this.audio.ended
-        }));
-      } catch {
-        // Storage can be disabled in strict/privacy browsing modes. Playback
-        // remains fully functional for the current document in that case.
-      }
+      writePreference('sessionStorage', STORAGE.session, JSON.stringify({
+        trackIndex: this.currentTrackIndex,
+        currentTime: Number.isFinite(this.audio.currentTime) ? this.audio.currentTime : 0,
+        playing: !this.audio.paused && !this.audio.ended
+      }));
     }
 
     injectPlayer() {
@@ -201,7 +208,7 @@
       this.$('track-progress')?.addEventListener('input', event => this.seekTo(Number(event.target.value) / 1000));
       this.$('loop-toggle')?.addEventListener('change', event => {
         this.loop = event.target.checked;
-        localStorage.setItem(STORAGE.loop, String(this.loop));
+        writePreference('localStorage', STORAGE.loop, String(this.loop));
       });
       this.$('download-track')?.addEventListener('click', () => this.downloadTrack());
     }
@@ -346,7 +353,7 @@
       const volume = clamp(Number(value) || 0, 0, 100);
       this.audio.volume = volume / 100;
       if (this.$('volume-display')) this.$('volume-display').textContent = `${Math.round(volume)}%`;
-      localStorage.setItem(STORAGE.volume, String(Math.round(volume)));
+      writePreference('localStorage', STORAGE.volume, String(Math.round(volume)));
     }
 
     seekTo(ratio) {
@@ -356,8 +363,8 @@
 
     toggleMinimize() {
       this.isMinimized = !this.isMinimized;
-      localStorage.setItem(STORAGE.minimized, String(this.isMinimized));
       this.updateMinimizedUi();
+      writePreference('localStorage', STORAGE.minimized, String(this.isMinimized));
     }
 
     ensureChargeControls() {
