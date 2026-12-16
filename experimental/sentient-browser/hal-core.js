@@ -630,7 +630,11 @@ class HALComputer {
 
     mockResponse(text, context) {
         if (context) {
-            return "Accessing database... " + context.split('\n')[0] + " is a confirmed celestial object. My data indicates it is " + (context.includes("Confirmed") ? "habitable" : "uninhabitable") + ".";
+            const [entry, classification] = context.trim().split('\n');
+            const object = entry?.slice('Planet: '.length).trim() || 'Name not in snapshot';
+            const archived = classification?.slice('Status: '.length).trim();
+            const known = ['Confirmed Planet', 'CANDIDATE', 'FALSE POSITIVE'].includes(archived);
+            return `Saved Kepler entry: ${object}. Archived classification: ${known ? archived : 'not recorded in this sample'}. This classification does not establish habitability.`;
         }
         const t = text.toLowerCase();
         if (t.includes("hello")) return "Greetings. I am HAL 9000.";
