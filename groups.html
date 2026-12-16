@@ -102,6 +102,18 @@
             background:rgba(4,6,10,.84)!important;color:#edf7ff!important;text-decoration:none;
         }
         body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login):focus-visible { outline:2px solid #cfedfe;outline-offset:3px; }
+        .groups-storage-notice { margin:.55rem 0 1rem; padding:.72rem .86rem;border:1px solid #879daf;border-radius:.55rem;background:#111b28;color:#eff5fc; }
+        .groups-storage-notice[hidden], body[data-stellar-page="groups"] #groups-profile-link:disabled { display:none!important; }
+        .groups-storage-notice strong { display:block;font-size:1.03rem; }
+        .groups-storage-notice p { margin:.25rem 0 .56rem;color:#d0dbe6;line-height:1.4; }
+        .groups-storage-notice button { min-height:44px;padding:.45rem .7rem;border:1px solid #a2b6c6;border-radius:.45rem;background:#080e16;color:#f3f7fe;font-weight:600; }
+        .groups-storage-notice button:focus-visible { outline:2px solid #d8efff;outline-offset:3px; }
+        @media(forced-colors:active) {
+            .groups-storage-notice { border-color:CanvasText;background:Canvas;color:CanvasText; }
+            .groups-storage-notice p { color:CanvasText; }
+            .groups-storage-notice button { border-color:ButtonText;background:ButtonFace;color:ButtonText; }
+            .groups-storage-notice button:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
+        }
         .groups-notebook-intro { max-inline-size:52ch;color:#b9cde0; }
         .groups-workspace-status:empty { display:none; }
         .groups-note-dialog:not([open]) { display:none; }
@@ -140,7 +152,7 @@
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <div class="section-header">
-                    <h2>Group topics</h2>
+                    <h2 id="groups-topics-heading" tabindex="-1">Group topics</h2>
                     <div class="user-info">
                         <span class="user-display" data-current-user></span>
                         <button id="groups-profile-link" class="login-button" type="button" data-ita-charge>Sign in locally</button>
@@ -148,6 +160,11 @@
                     </div>
                 </div>
                 
+                <section id="groups-storage-notice" class="groups-storage-notice" aria-labelledby="groups-storage-heading" hidden>
+                    <strong id="groups-storage-heading" role="status">Read-only Groups</strong>
+                    <p id="groups-storage-help">Browser storage is unavailable. You can browse what this browser could read, but joining groups, writing notes and replying are turned off.</p>
+                    <button id="retry-groups-storage" type="button" aria-describedby="groups-storage-help" data-ita-charge>Retry local storage</button>
+                </section>
                 <div id="groups-list" class="groups-grid">
                     <div class="loading">Loading groups...</div>
                 </div>

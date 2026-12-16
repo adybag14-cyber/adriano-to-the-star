@@ -46,7 +46,6 @@ class GroupsManager {
             this.useClientSideStorage = true;
             this.groupsStorageKey = 'adriano_groups';
             this.postsStorageKey = 'adriano_posts';
-            this.initClientStorage();
         } else {
             console.log('💻 Localhost detected - Using backend API for groups');
             this.API_URL = 'http://localhost:3000/api';
@@ -55,6 +54,11 @@ class GroupsManager {
         
         this.groups = [];
         this.posts = [];
+        this.localPosts = [];
+        this.workspaceReadOnly = false;
+        this.lastReadableWorkspace = null;
+        this.workspaceGroupRecordsReadable = true;
+        this.workspaceNoteRecordsReadable = true;
         this.currentGroupFilter = null;
         this.init();
     }
@@ -100,33 +104,77 @@ class GroupsManager {
         }
     }
 
-    /**
-     * Initialize client-side storage for groups and posts
-     * 
-     * Creates default groups and empty posts storage if not exists.
-     * 
-     * @private
-     * @returns {void}
-     */
-    initClientStorage() {
-        // Initialize default groups if not exists
-        if (!localStorage.getItem(this.groupsStorageKey)) {
-            const defaultGroups = [
-                {
-                    id: 1,
-                    name: 'Cosmic Explorers',
-                    description: 'Main community for all space enthusiasts',
-                    members: [],
-                    posts: []
+    starterTopics() {
+        return [{ id: 1, name: 'Cosmic Explorers', description: 'Main community for all space enthusiasts', members: [], posts: [] }];
+    }
+
+    readWorkspaceRecord(key, accepts) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return { ok: true, missing: true };
+            const rows = JSON.parse(raw);
+            if (!Array.isArray(rows) || !rows.every(accepts)) return { ok: false };
+            return { ok: true, missing: false, rows };
+        } catch {
+            return { ok: false };
+        }
+    }
+
+    loadClientWorkspace() {
+        // Read both existing keys before writing any defaults. Blocked or unreadable data is never replaced.
+        const group = this.readWorkspaceRecord(this.groupsStorageKey, row => row && validGroupNumber(row.id) > 0);
+        const note = this.readWorkspaceRecord(this.postsStorageKey, row => row && validGroupNumber(row.id) > 0 &&
+            validGroupNumber(row.groupId) > 0 && (!row.comments || Array.isArray(row.comments) && row.comments.every(Boolean)));
+        const pending = [];
+        let ready = group.ok && note.ok;
+        if (ready) {
+            if (group.missing) pending.push([this.groupsStorageKey, JSON.stringify(this.starterTopics())]);
+            if (note.missing) pending.push([this.postsStorageKey, JSON.stringify([])]);
+            const created = [];
+            try {
+                for (const [key, value] of pending) {
+                    // Another tab may have supplied a record between the initial read and this write.
+                    if (localStorage.getItem(key) !== null) throw new Error('Groups storage changed during initialization');
+                    localStorage.setItem(key, value);
+                    created.push([key, value]);
                 }
-            ];
-            localStorage.setItem(this.groupsStorageKey, JSON.stringify(defaultGroups));
+            } catch {
+                ready = false;
+                for (const [key, value] of created.reverse()) {
+                    // Only undo the exact default just written here, never an existing or changed record.
+                    try { if (localStorage.getItem(key) === value) localStorage.removeItem(key); } catch { /* read-only until retried */ }
+                }
+            }
         }
-        
-        // Initialize posts storage if not exists
-        if (!localStorage.getItem(this.postsStorageKey)) {
-            localStorage.setItem(this.postsStorageKey, JSON.stringify([]));
+        this.workspaceReadOnly = !ready;
+        if (ready) {
+            this.groups = group.missing ? this.starterTopics() : group.rows;
+            this.localPosts = note.missing ? [] : note.rows;
+            this.workspaceGroupRecordsReadable = true;
+            this.workspaceNoteRecordsReadable = true;
+            this.rememberReadableWorkspace();
+        } else {
+            const last = this.lastReadableWorkspace;
+            this.workspaceGroupRecordsReadable = group.ok && !group.missing || Boolean(last);
+            this.workspaceNoteRecordsReadable = note.ok && !note.missing || Boolean(last);
+            this.groups = group.rows ?? last?.groups ?? this.starterTopics();
+            this.localPosts = note.rows ?? last?.posts ?? [];
         }
+        this.setLocalPostView(this.currentGroupFilter);
+        const warning = document.getElementById('groups-storage-notice');
+        if (warning) warning.hidden = !this.workspaceReadOnly;
+    }
+
+    rememberReadableWorkspace() {
+        this.lastReadableWorkspace = { groups: this.groups, posts: this.localPosts };
+    }
+
+    setLocalPostView(groupId) {
+        this.posts = groupId ? this.localPosts.filter(post => Number(post.groupId) === groupId) : this.localPosts;
+    }
+
+    canUpdateLocalWorkspace() {
+        return !this.useClientSideStorage || !this.workspaceReadOnly;
     }
 
     /**
@@ -217,7 +265,7 @@ class GroupsManager {
         this.useClientSideStorage = true;
         this.groupsStorageKey = 'adriano_groups';
         this.postsStorageKey = 'adriano_posts';
-        this.initClientStorage();
+        this.loadClientWorkspace();
     }
 
     /**
@@ -252,8 +300,8 @@ class GroupsManager {
             
             if (this.useClientSideStorage) {
                 // Load from localStorage
-                this.groups = this.getGroupsFromStorage();
-                console.log(`✓ Loaded ${this.groups.length} groups from localStorage`);
+                this.loadClientWorkspace();
+                console.log(`✓ Loaded ${this.groups.length} local topics`);
             } else {
                 // Load from backend
                 this.groups = await this.fetchJSON(`${this.API_URL}/groups`);
@@ -263,8 +311,7 @@ class GroupsManager {
             if (!this.useClientSideStorage) {
                 try {
                     this.enableClientSideStorageFallback();
-                    this.groups = this.getGroupsFromStorage();
-                    console.log(`✓ Loaded ${this.groups.length} groups from localStorage`);
+                    console.log(`✓ Loaded ${this.groups.length} local topics`);
                     return;
                 } catch (fallbackError) {
                     console.warn('✗ Backend unavailable and fallback failed:', fallbackError);
@@ -302,9 +349,8 @@ class GroupsManager {
             console.log(`📰 Loading posts${groupId ? ` for group ${groupId}` : ''}...`);
 
             if (this.useClientSideStorage) {
-                const allPosts = this.getPostsFromStorage();
-                this.posts = groupId ? allPosts.filter(p => p.groupId === groupId) : allPosts;
-                console.log(`✓ Loaded ${this.posts.length} posts from localStorage`);
+                this.setLocalPostView(groupId);
+                console.log(`✓ Loaded ${this.posts.length} local notes`);
                 return;
             }
 
@@ -318,9 +364,8 @@ class GroupsManager {
             if (!this.useClientSideStorage) {
                 try {
                     this.enableClientSideStorageFallback();
-                    const allPosts = this.getPostsFromStorage();
-                    this.posts = groupId ? allPosts.filter(p => p.groupId === groupId) : allPosts;
-                    console.log(`✓ Loaded ${this.posts.length} posts from localStorage`);
+                    this.setLocalPostView(groupId);
+                    console.log(`✓ Loaded ${this.posts.length} local notes`);
                     return;
                 } catch (fallbackError) {
                     console.warn('✗ Backend unavailable and fallback failed:', fallbackError);
@@ -341,11 +386,20 @@ class GroupsManager {
      * @async
      * @returns {Promise<void>}
      */
-    async refresh() {
+    async refresh(retryStorage = false) {
+        const wasReadOnly = this.workspaceReadOnly;
+        // Do not repeatedly attempt denied writes on the normal background timer.
+        if (wasReadOnly && !retryStorage) return;
+        const restore = retryStorage && document.activeElement?.id === 'retry-groups-storage';
         console.log('🔄 Refreshing data...');
         await this.loadGroups();
         await this.loadPosts(this.currentGroupFilter);
+        if (this.useClientSideStorage && (retryStorage || wasReadOnly !== this.workspaceReadOnly)) {
+            this.renderGroups();
+            this.updateComposerAvailability();
+        }
         this.renderPosts();
+        if (restore && !this.workspaceReadOnly) document.getElementById('groups-topics-heading')?.focus({ preventScroll: true });
     }
 
     /**
@@ -360,6 +414,7 @@ class GroupsManager {
      * @returns {Promise<void>}
      */
     async joinGroup(groupId) {
+        if (!this.canUpdateLocalWorkspace()) return false;
         if (!authManager || !authManager.isAuthenticated()) {
             if (typeof showModal === 'function') {
                 showModal('login-modal');
@@ -380,6 +435,7 @@ class GroupsManager {
                         group.members.push(currentUser.id);
                         this.saveGroupsToStorage(groups);
                         this.groups = groups;
+                        this.rememberReadableWorkspace();
                         console.log('✓ Successfully joined group');
                         const oldJoinFocus = document.activeElement?.id === `group-join-${groupId}`;
                         this.setLocalWorkspaceStatus('Saved this group for your profile in this browser.');
@@ -418,6 +474,7 @@ class GroupsManager {
      * @returns {Promise<void>}
      */
     async createPost(groupId, content) {
+        if (!this.canUpdateLocalWorkspace()) return false;
         if (!authManager || !authManager.isAuthenticated()) {
             if (typeof showModal === 'function') {
                 showModal('login-modal');
@@ -452,7 +509,9 @@ class GroupsManager {
                 
                 posts.push(newPost);
                 this.savePostsToStorage(posts);
-                this.posts = this.currentGroupFilter ? posts.filter(post => Number(post.groupId) === this.currentGroupFilter) : posts;
+                this.localPosts = posts;
+                this.setLocalPostView(this.currentGroupFilter);
+                this.rememberReadableWorkspace();
                 console.log('✓ Post created successfully');
                 this.setLocalWorkspaceStatus('Note saved in this browser.');
                 this.render();
@@ -528,6 +587,7 @@ class GroupsManager {
      * @returns {Promise<void>}
      */
     async addComment(postId, content) {
+        if (!this.canUpdateLocalWorkspace()) return false;
         if (!authManager || !authManager.isAuthenticated()) {
             if (typeof showModal === 'function') {
                 showModal('login-modal');
@@ -561,7 +621,9 @@ class GroupsManager {
                     
                     post.comments.push(newComment);
                     this.savePostsToStorage(posts);
-                    this.posts = this.currentGroupFilter ? posts.filter(item => Number(item.groupId) === this.currentGroupFilter) : posts;
+                    this.localPosts = posts;
+                    this.setLocalPostView(this.currentGroupFilter);
+                    this.rememberReadableWorkspace();
                     console.log(`💬 Comment added to post ${postId}`);
                     this.render();
                     return true;
@@ -597,8 +659,12 @@ class GroupsManager {
      */
     filterByGroup(groupId) {
         this.currentGroupFilter = groupId;
-        this.loadPosts(groupId);
-        setTimeout(() => this.renderPosts(), 100);
+        if (this.useClientSideStorage) {
+            this.setLocalPostView(groupId);
+            this.renderPosts();
+        } else {
+            this.loadPosts(groupId).then(() => this.renderPosts());
+        }
     }
 
     /**
@@ -612,14 +678,17 @@ class GroupsManager {
     updateComposerAvailability() {
         const button = document.getElementById('create-post-btn');
         if (button) {
-            button.hidden = !authManager?.isAuthenticated?.() || !this.groups.length;
+            button.hidden = !this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.() || !this.groups.length;
             button.textContent = this.useClientSideStorage ? 'Write a local note' : 'Create Post';
         }
         const intro = document.querySelector('.groups-notebook-intro');
         if (intro) intro.hidden = !this.useClientSideStorage;
         const login = document.getElementById('groups-profile-link');
-        if (login) login.textContent = this.useClientSideStorage ? 'Sign in locally' : 'Login';
-        if (!authManager?.isAuthenticated?.()) {
+        if (login) {
+            login.disabled = !this.canUpdateLocalWorkspace();
+            login.textContent = this.useClientSideStorage ? 'Sign in locally' : 'Login';
+        }
+        if (!this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.()) {
             const dialog = document.getElementById('create-post-modal');
             if (dialog?.open) dialog.close();
         }
@@ -637,6 +706,7 @@ class GroupsManager {
         if (!opener || !dialog || !form || !name || !secret || !error || !submit || !cancel) return;
         const local = () => this.useClientSideStorage && authManager?.isLocalPlatform;
         opener.addEventListener('click', () => {
+            if (!this.canUpdateLocalWorkspace()) return;
             if (!local()) {
                 showModal('login-modal');
                 return;
@@ -659,7 +729,7 @@ class GroupsManager {
         });
         form.addEventListener('submit', async event => {
             event.preventDefault();
-            if (!local() || submit.disabled) return;
+            if (!local() || !this.canUpdateLocalWorkspace() || submit.disabled) return;
             error.textContent = '';
             submit.disabled = true;
             cancel.disabled = true;
@@ -700,11 +770,13 @@ class GroupsManager {
 
     setupEventListeners() {
         this.setupLocalSignIn();
+        document.getElementById('retry-groups-storage')?.addEventListener('click', () => this.refresh(true));
         const notes = document.getElementById('posts-container');
         notes?.addEventListener('submit', async event => {
             const form = event.target.closest('form[data-local-note-reply]');
             if (!form || !this.useClientSideStorage) return;
             event.preventDefault();
+            if (!this.canUpdateLocalWorkspace()) return;
             const id = validGroupNumber(form.dataset.localNoteReply);
             const input = form.elements.reply;
             const submit = form.querySelector('button');
@@ -740,6 +812,7 @@ class GroupsManager {
         if (trigger && dialog && form && select && note && submit && cancel && status) {
             let opener = null;
             trigger.addEventListener('click', () => {
+                if (!this.canUpdateLocalWorkspace()) return;
                 if (!authManager.isAuthenticated()) {
                     document.getElementById('groups-profile-link')?.focus();
                     return;
@@ -835,21 +908,21 @@ class GroupsManager {
             const joined = Boolean(id && user && (this.useClientSideStorage
                 ? members.includes(user.id) : user.groups?.includes(group.id)));
             const posts = this.useClientSideStorage
-                ? this.getPostsFromStorage().filter(post => Number(post.groupId) === id).length
+                ? this.localPosts.filter(post => Number(post.groupId) === id).length
                 : Number(group.posts) || 0;
             return `
             <div class="group-card" data-entrance="slideUp">
                 <h3>${groupsPlainText(group.name)}</h3>
                 <p>${groupsPlainText(group.description)}</p>
                 <div class="group-stats">
-                    <span>${members.length} ${this.useClientSideStorage ? (members.length === 1 ? 'local member record' : 'local member records') : (members.length === 1 ? 'member' : 'members')}</span>
-                    <span>${posts} ${this.useClientSideStorage ? (posts === 1 ? 'local note' : 'local notes') : (posts === 1 ? 'post' : 'posts')}</span>
+                    ${!this.workspaceGroupRecordsReadable ? '<span>Preview topic</span>' : `<span>${members.length} ${this.useClientSideStorage ? (members.length === 1 ? 'local member record' : 'local member records') : (members.length === 1 ? 'member' : 'members')}</span>`}
+                    ${!this.workspaceNoteRecordsReadable ? '<span>Saved notes unavailable</span>' : `<span>${posts} ${this.useClientSideStorage ? (posts === 1 ? 'local note' : 'local notes') : (posts === 1 ? 'post' : 'posts')}</span>`}
                 </div>
-                ${user && id && !joined ? `
+                ${user && id && !joined && this.canUpdateLocalWorkspace() ? `
                     <button type="button" class="join-group-btn" id="group-join-${id}" onclick="groupsManager.joinGroup(${id})">
                         ${this.useClientSideStorage ? 'Save to local profile' : 'Join Group'}
                     </button>
-                ` : joined ? `
+                ` : joined && this.workspaceGroupRecordsReadable ? `
                     <span class="member-badge" id="group-state-${id}" tabindex="-1">${this.useClientSideStorage ? 'Saved on this browser' : 'Member'}</span>
                 ` : ''}
             </div>
@@ -873,7 +946,7 @@ class GroupsManager {
         if (this.posts.length === 0) {
             container.innerHTML = `
                 <div class="no-posts">
-                    <p>${this.useClientSideStorage ? (authManager.isAuthenticated() ? 'No local notes yet. Write a note when you are ready.' : 'No local notes yet. Open your local profile to write a note.') : (authManager.isAuthenticated() ? 'No posts yet. Be the first to post!' : 'No posts yet. Login to create posts.')}</p>
+                    <p>${this.workspaceReadOnly ? 'No saved notes could be shown here. Retry local storage to check again.' : this.useClientSideStorage ? (authManager.isAuthenticated() ? 'No local notes yet. Write a note when you are ready.' : 'No local notes yet. Open your local profile to write a note.') : (authManager.isAuthenticated() ? 'No posts yet. Be the first to post!' : 'No posts yet. Login to create posts.')}</p>
                 </div>
             `;
             return;
@@ -929,7 +1002,7 @@ class GroupsManager {
                         </div>
                     ` : ''}
                     
-                    ${authManager.isAuthenticated() ? this.useClientSideStorage ? `
+                    ${authManager.isAuthenticated() && this.canUpdateLocalWorkspace() ? this.useClientSideStorage ? `
                         <form class="add-comment" data-local-note-reply="${validGroupNumber(post.id)}">
                             <input type="text" name="reply" aria-label="Local reply" placeholder="Write a local reply…" id="comment-input-${validGroupNumber(post.id)}" required>
                             <button type="submit" data-ita-charge>Save reply</button>
