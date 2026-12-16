@@ -38,7 +38,7 @@ export const SITE_PAGES = [
   ['analytics-dashboard.html', 'Space Platform Analytics | Adriano To The Star', 'Explore high-level activity, discovery, engagement, and platform metrics across Adriano To The Star.'],
   ['api.html', 'Developer API | Adriano To The Star', 'Review the Adriano To The Star developer API concept, its exoplanet data capabilities, integration guidance, and current availability.'],
   ['badges.html', 'Badges and Achievements | Adriano To The Star', 'Explore the discovery, learning, and community achievements available to Adriano To The Star members.'],
-  ['blog.html', 'Space Exploration Blog | Adriano To The Star', 'Read Adriano To The Star articles about exoplanets, astronomy, interactive technology, and the future of space exploration.'],
+  ['blog.html', 'Field Notes | Adriano To The Star', 'Read dated excerpts from the Adriano To The Star archive and their original illustrations.'],
   ['book-online.html', 'Mission Session Planner | Adriano To The Star', 'Build a free, browser-local observing itinerary. Save the plan on this browser or download a calendar file. No account, payment or reservation.'],
   ['broadband-checker.html', 'Broadband Deal Checker | Adriano To The Star', 'Compare broadband deal information with the Adriano To The Star experimental broadband checker and review its availability guidance.'],
   ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler | Adriano To The Star', 'Inspect Brotli2 compression memory scenarios with an interactive profiling utility from the Adriano To The Star engineering lab.'],
