@@ -10,9 +10,10 @@ const guidance = document.getElementById('xr-guidance');
 const live = document.getElementById('xr-live');
 const bearing = document.getElementById('xr-bearing');
 const study = document.getElementById('xr-study');
-const still = document.getElementById('xr-surface-image');
-const controls = document.getElementById('xr-surface-controls');
-const stillNote = document.getElementById('xr-surface-note');
+const chartStill = document.getElementById('xr-chart-image');
+const still = chartStill || document.getElementById('xr-surface-image');
+const controls = document.getElementById(chartStill ? 'xr-chart-controls' : 'xr-surface-controls');
+const stillNote = document.getElementById(chartStill ? 'xr-chart-note' : 'xr-surface-note');
 let makeManager, current;
 let painted;
 if (still) {
@@ -35,10 +36,14 @@ if (still && controls && stillNote) {
         text.textContent = 'The interactive canvas is unavailable. A fictional still at 0° is available instead.';
         still.addEventListener('load', () => {
             still.hidden = false;
-            document.querySelector('.xr-key').textContent = 'Fictional terrain · still at 0°';
+            document.querySelector('.xr-key').textContent = chartStill
+                ? 'Synthetic star field · still at 0°'
+                : 'Fictional terrain · still at 0°';
         }, { once:true });
         still.addEventListener('error', () => {
-            text.textContent = 'This browser could not show the interactive preview or load the still. The terrain is fictional.';
+            text.textContent = chartStill
+                ? 'This browser could not show the interactive chart or load the still. The chart is fictional.'
+                : 'This browser could not show the interactive preview or load the still. The terrain is fictional.';
         }, { once:true });
         still.src = still.dataset.stillSrc;
     }

@@ -21,6 +21,147 @@
     <script src="/procedural-content-engine.js"></script>
     <script src="/galactic-commerce-engine.js"></script>
     <script src="/metaphysics-apotheosis-engine.js"></script>
+    <style>
+/* Engraved chart panel: synthetic coordinates only, with an equally legible still. */
+body[data-xr-mode="AR"] .xr-chart-optic {
+    align-items: start;
+}
+.xr-chart-optic .xr-plate {
+    border: 1px solid #728eab99;
+    border-radius: .72rem .72rem .55rem .55rem;
+    isolation: isolate;
+}
+.xr-chart-optic .xr-plate img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: static;
+}
+.xr-chart-optic .xr-plate .xr-key {
+    margin: 0;
+    background: rgb(3 9 19 / 89%);
+    border-inline-end: 1px solid #a2c0de73;
+    border-block-start: 1px solid #a2c0de73;
+    border-radius: 0 .42rem 0 0;
+}
+.xr-chart-optic figcaption {
+    display: block;
+    padding-block-start: .61rem;
+}
+.xr-chart-optic #xr-chart-controls, .xr-chart-optic #xr-chart-note {
+    box-sizing: border-box;
+    padding: clamp(.59rem,1.15vw,.94rem);
+    border: 1px solid #6989a1;
+    border-inline-start: 3px solid #b7d8f1;
+    border-radius: .38rem .55rem .55rem .38rem;
+    background: #101d2c;
+}
+.xr-chart-optic #xr-chart-controls {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 0 .7rem;
+}
+.xr-chart-optic #xr-chart-controls label {
+    font-weight: 600;
+    color: #f1f7fc;
+}
+.xr-chart-optic #xr-chart-controls output {
+    font: 600 .91rem/1.3 var(--atlas-mono, monospace);
+    color: #d7efff;
+    font-variant-numeric: tabular-nums;
+}
+.xr-chart-optic #xr-chart-controls input {
+    display: block;
+    margin: .13rem 0 0;
+    accent-color: #baddf7;
+}
+.xr-chart-optic #xr-chart-controls :focus-visible,
+.xr-chart-optic #xr-chart-note a:focus-visible {
+    outline: 2px solid #dfedff;
+    outline-offset: 3px;
+}
+.xr-chart-optic .chart-scale {
+    display: flex;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    border-block-start: 1px solid #8da7c087;
+    color: #bed1e5;
+    font: .7rem/1.8 var(--atlas-mono, monospace);
+    font-variant-numeric: tabular-nums;
+}
+.xr-chart-optic #xr-chart-note p, .xr-chart-optic #xr-guidance {
+    margin: 0;
+    font: 420 .95rem/1.46 var(--atlas-sans, system-ui);
+}
+.xr-chart-optic #xr-chart-note a {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
+    color: #d5ebff;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.xr-chart-optic .xr-launch:has(button:not([hidden])) #xr-guidance {
+    margin-block-start: .55rem;
+}
+.xr-chart-optic .xr-launch:not(:has(button:not([hidden]))) {
+    border-block-start: 1px solid #8297aa63;
+    padding-block-start: .58rem;
+}
+@media (max-width:840px) {
+    body[data-xr-mode="AR"] .xr-chart-optic {
+        gap: .9rem;
+        padding-block-start: 1.1rem;
+    }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+    body[data-xr-mode="AR"] .xr-chart-optic {
+        grid-template-columns: minmax(0,.87fr) minmax(0,1.13fr);
+        grid-template-areas: "title study" "launch study";
+        gap: 1.1rem 1.6rem;
+        padding-block-start: .9rem;
+    }
+    body[data-xr-mode="AR"] .xr-chart-optic h1 {
+        font-size: clamp(2.05rem,5.8vw,3.1rem);
+    }
+    body[data-xr-mode="AR"] .xr-chart-optic .xr-plate {
+        block-size: 34svh;
+        aspect-ratio: auto;
+        background: #050b16;
+    }
+    body[data-xr-mode="AR"] .xr-chart-optic .xr-plate :is(canvas,img) {
+        object-fit: contain;
+    }
+    .xr-chart-optic figure { align-self: start; }
+}
+@media (forced-colors: active) {
+    .xr-chart-optic :is(.xr-plate,#xr-chart-controls,#xr-chart-note,.chart-scale,.xr-key) {
+        border-color: CanvasText;
+    }
+    .xr-chart-optic :is(#xr-chart-controls,#xr-chart-note,.xr-key) {
+        color: CanvasText;
+        background: Canvas;
+    }
+    .xr-chart-optic #xr-chart-controls :is(label,output), .xr-chart-optic .chart-scale {
+        color: CanvasText;
+    }
+    .xr-chart-optic #xr-chart-note a { color: LinkText; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+    .xr-chart-optic .xr-plate .xr-key {
+        inset-inline-start: .23rem;
+        inset-block-end: .23rem;
+        max-inline-size: 4rem;
+        padding: .3rem .28rem;
+        border: 1px solid #a2c0de73;
+        border-radius: .28rem;
+        font-size: .58rem;
+        line-height: 1.35;
+    }
+}
+    </style>
 </head>
 
 <body data-xr-mode="AR">
@@ -28,27 +169,36 @@
         <a href="../../projects.html" class="back-btn">← Projects</a>
         <a href="../../index.html" aria-label="Return home"><img src="../../images/ita_logo.png" alt="" width="44" height="44"></a>
     </nav>
-    <main id="info" class="xr-brief">
+    <main id="info" class="xr-brief xr-chart-optic">
         <header>
-            <p class="xr-number">Immersive / 06 · AR</p>
+            <p class="xr-number">Optical lab / 06 · optional AR</p>
             <h1>Star <em>chart</em></h1>
-            <p>Rotate the illustrated sky here. In augmented reality, point at a clear surface and tap the ring to place a model star.</p>
+            <p>Turn a synthetic star field. The points are fictional, not a navigation chart. This preview does not use the camera.</p>
         </header>
         <figure>
             <div class="xr-plate">
-                <canvas id="xr-study" width="1080" height="900" aria-hidden="true"></canvas>
+                <canvas id="xr-study" width="1080" height="900" aria-hidden="true" hidden></canvas>
+                <img id="xr-chart-image" width="768" height="640" alt="Fictional star chart: seven bright points joined across a circular blue grid." data-still-src="./chart-bearing-zero.webp" hidden>
+                <noscript><img width="768" height="640" alt="Fictional star chart: seven bright points joined across a circular blue grid." src="./chart-bearing-zero.webp"></noscript>
                 <p class="xr-key">Synthetic star field · 2D</p>
             </div>
             <figcaption>
-                <label for="xr-bearing">Sky rotation</label>
-                <output for="xr-bearing">0°</output>
-                <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                <div id="xr-chart-controls" hidden>
+                    <label for="xr-bearing">Sky rotation</label>
+                    <output for="xr-bearing">0°</output>
+                    <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                    <div class="chart-scale" aria-hidden="true"><span>−180°</span><span>0°</span><span>180°</span></div>
+                </div>
+                <div id="xr-chart-note">
+                    <p>Fictional still at 0°. Turning the chart requires the interactive preview.</p>
+                    <a href="./chart-bearing-zero.webp">Open the fictional star chart still</a>
+                </div>
             </figcaption>
         </figure>
         <section class="xr-launch" aria-label="AR session">
-            <button type="button" id="xr-prepare">Check AR support</button>
+            <button type="button" id="xr-prepare" hidden>Check AR support</button>
             <button type="button" id="xr-enter" hidden>Enter AR</button>
-            <p id="xr-guidance" role="status">A supported phone and camera permission are required for AR. The preview works without either.</p>
+            <p id="xr-guidance" role="status">Checking support does not start the camera. Enter AR is optional and asks for permission before placing a model star.</p>
         </section>
     </main>
     <div id="container"></div>
