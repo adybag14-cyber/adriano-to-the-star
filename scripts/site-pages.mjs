@@ -64,7 +64,7 @@ export const SITE_PAGES = [
   ['messaging.html', 'Local Draft Desk | Adriano To The Star', 'Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.'],
   ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
   ['newsletter.html', 'Local Space Update Planner | Adriano To The Star', 'Choose astronomy topics and save a reading plan in your browser. This is not a mailing-list subscription; no email is sent.'],
-  ['offline.html', 'Offline | Adriano To The Star', 'A resilient offline fallback for previously visited Adriano To The Star content.', { indexable: false }],
+  ['offline.html', 'Offline | Adriano To The Star', 'Recovery options for a page that could not load: retry the current address or open the observatory home.', { indexable: false }],
   ['projects.html', 'Advanced Browser Projects | Adriano To The Star', 'Launch tested WebGPU, procedural-graphics, local-AI, WebXR, peer-to-peer, and device-integration experiments from the Adriano To The Star flight lab.'],
   ['privacy.html', 'Privacy Centre | Adriano To The Star', 'Learn what Adriano To The Star processes, which browser-local features store data on your device, how external services are disclosed, and how to exercise your privacy rights.'],
   ['secure-chat.html', 'Encrypted Notebook | Adriano To The Star', 'Write password-encrypted notes in this browser. The encrypted notebook does not send messages, sync entries, or back them up.'],

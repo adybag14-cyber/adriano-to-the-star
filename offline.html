@@ -6,13 +6,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Offline - Adriano To The Star</title>
     <style>
-        /* Remain legible if even the shared style sheets are unavailable. */
-        body { margin: 0; background: #060913; color: #f8f4ec; font-family: system-ui,sans-serif; }
-        .stellar-rail { display: none; }
-        .ita-breadcrumb a, .ita-skip-link { color: #ffb69b; }
-        main.offline-orbit { min-height: 75vh; display: grid; place-content: center; justify-items: center; padding: 2rem 1rem; text-align: center; }
-        main.offline-orbit svg { width: min(280px, 72vw); height: auto; }
-        main.offline-orbit a { display: inline-block; padding: 1rem 1.5rem; background: #ff7d50; color: #100900; }
+/* This page must work when no shared asset can be fetched. */
+body { margin:0;min-height:100vh;background:#060a14;color:#f5f7fb;font-family:system-ui,sans-serif; }
+.stellar-rail {display:none}
+.ita-skip-link {color:#f0f7fe}
+body .ita-breadcrumb {margin:.75rem auto 0;width:min(960px,calc(100% - 30px));color:#c8d7e5;font:520 .82rem/1.4 system-ui,sans-serif}
+body .ita-breadcrumb ol {display:flex;flex-wrap:wrap;gap:.3rem .62rem;list-style:none;margin:0;padding:0}
+body .ita-breadcrumb a {color:#c3edfc}
+body.ita-site-standard main.signal-recovery,
+main.signal-recovery {
+  --orbit-ink:#f4f6fa;--orbit-muted:#cedae5;--orbit-signal:#b6dce9;--orbit-line:#7691a1;
+  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(175px,.75fr) minmax(0,1.45fr);
+  align-items:center;gap:clamp(1rem,3vw,2rem);width:min(960px,calc(100% - 30px));box-sizing:border-box;
+  min-height:min(420px,60vh);margin:clamp(1rem,5vh,4.5rem) auto clamp(1.1rem,6vh,4rem);
+  padding:clamp(1.1rem,4vw,2.65rem);border:1px solid var(--orbit-line);border-radius:22px;
+  background:radial-gradient(ellipse at 16% 47%,#234055 0%,#101e2c 38%,#0d1725 76%);color:var(--orbit-ink);
+  text-align:left;box-shadow:inset 0 1px rgba(255,255,255,.04),0 28px 78px #0007;
+}
+.signal-recovery .recovery-art {display:grid;place-items:center;min-width:0;position:relative}
+.signal-recovery .recovery-art::before {
+  content:"";position:absolute;inset:3% 0;pointer-events:none;
+  background:radial-gradient(circle at 24% 11%,#c2e1f8 0 1px,transparent 1.7px),
+    radial-gradient(circle at 86% 19%,#c2e1f8 0 .75px,transparent 1.5px),
+    radial-gradient(circle at 92% 64%,#c2e1f8 0 1px,transparent 1.8px),
+    radial-gradient(circle at 10% 70%,#c2e1f8 0 .9px,transparent 1.6px);
+  opacity:.74;
+}
+.signal-recovery .recovery-art svg {width:100%;max-width:310px;height:auto}
+.signal-recovery .recovery-text {min-width:0}
+.signal-recovery .recovery-kicker {margin:0 0 .52rem;color:var(--orbit-signal);font:700 .74rem/1.4 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
+body .signal-recovery .recovery-title {color:var(--orbit-ink);font:680 clamp(2.02rem,5vw,3.8rem)/1.03 system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance;margin:0 0 .62rem;text-shadow:none !important}
+.signal-recovery .recovery-title em {font-family:Georgia,serif;font-weight:500}
+body .signal-recovery .recovery-copy {color:var(--orbit-muted);margin:0 0 .92rem;font:480 clamp(.91rem,1.35vw,1.03rem)/1.55 system-ui,sans-serif;max-width:50ch}
+.signal-recovery .recovery-actions {display:flex;align-items:stretch;flex-wrap:wrap;gap:.52rem;margin:0}
+html body .signal-recovery .recovery-actions a {display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:.53rem .78rem;
+  border:1px solid #a8bdcc;border-radius:9px;background:rgba(3,6,10,.83);color:#f5f9ff;font:640 .88rem/1.3 system-ui,sans-serif;text-decoration:none;text-align:center}
+html body .signal-recovery .recovery-actions a:is(:hover,:active) {background:#02070d;border-color:#f5f9ff}
+html body .signal-recovery .recovery-actions a:is(:focus-visible,:active) {outline:2px solid #fff;outline-offset:3px}
+.signal-recovery a[hidden] {display:none !important}
+body .signal-recovery .recovery-tip {margin:.75rem 0 0;color:var(--orbit-muted);font:490 .79rem/1.44 system-ui,sans-serif;max-width:52ch}
+body .signal-recovery .recovery-tip strong {color:var(--orbit-ink)}
+.signal-recovery .recovery-tip[hidden] {display:none}
+@media(max-width:610px) {
+  body.ita-site-standard main.signal-recovery,main.signal-recovery {grid-template-columns:minmax(0,1fr);gap:.65rem;min-height:0;margin-block:.85rem 1.5rem;padding:1rem}
+  .signal-recovery .recovery-art {justify-self:start;width:min(225px,91%)}
+}
+@media(max-width:390px) {
+  .signal-recovery .recovery-actions {display:grid;grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:450px) and (min-width:550px) {
+  body.ita-site-standard main.signal-recovery,main.signal-recovery {min-height:0;margin-block:.58rem 1rem;padding:.75rem 1rem;grid-template-columns:minmax(110px,.52fr) minmax(0,1.48fr);gap:.85rem}
+  body .signal-recovery .recovery-title {font-size:clamp(1.78rem,4.6vw,2.48rem);margin-bottom:.42rem}
+  .signal-recovery .recovery-kicker {margin-bottom:.32rem}
+  body .signal-recovery .recovery-copy {line-height:1.42;margin-bottom:.58rem}
+  body .signal-recovery .recovery-tip {margin-top:.42rem}
+}
+@media(forced-colors:active) {
+  body.ita-site-standard main.signal-recovery,main.signal-recovery {color:CanvasText;background:Canvas;border-color:CanvasText;box-shadow:none}
+  .signal-recovery .recovery-art {display:none}
+  body.ita-site-standard main.signal-recovery,main.signal-recovery {grid-template-columns:minmax(0,1fr)}
+  body .signal-recovery :is(.recovery-title,.recovery-kicker,.recovery-copy,.recovery-tip,.recovery-tip strong) {color:CanvasText}
+  html body .signal-recovery .recovery-actions a {color:ButtonText;background:ButtonFace;border-color:ButtonText}
+  html body .signal-recovery .recovery-actions a:is(:focus-visible,:active) {outline-color:Highlight}
+}
+
+/* These navigation affordances also need to work with no shared CSS. */
+body .ita-skip-link:not(:focus) {
+  position:fixed !important;inline-size:1px !important;block-size:1px !important;
+  clip-path:inset(50%) !important;overflow:hidden !important;
+}
+body .ita-skip-link:focus {
+  position:fixed !important;z-index:100000;inset:.5rem auto auto .5rem !important;
+  clip-path:none !important;transform:none !important;opacity:1 !important;
+  display:inline-flex;align-items:center;min-height:44px;padding:.38rem .64rem;
+  border:2px solid #eff9ff;border-radius:8px;background:#081521;color:#eff9ff;
+}
+body .ita-breadcrumb [aria-hidden="true"] {margin-inline:.45rem .06rem}
+body .ita-policy-links {margin:.65rem auto 1.5rem;width:min(960px,calc(100% - 30px));text-align:start}
+body .ita-policy-links a,
+body .ita-policy-links a:visited {color:#c3edfc;font:520 .83rem/1.4 system-ui,sans-serif;padding:.46rem 0;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+body .ita-policy-links a:focus-visible {outline:2px solid #fff;outline-offset:3px}
+@media(forced-colors:active) {
+  body .ita-policy-links a,body .ita-policy-links a:visited {color:LinkText}
+  body :is(.ita-skip-link,.ita-policy-links a):focus-visible {outline:2px solid Highlight;outline-offset:3px}
+}
     </style>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="loader-minimal.css">
@@ -39,8 +116,9 @@
 </head>
 
 <body>
-    <main class="offline-orbit">
-        <svg viewBox="0 0 320 146" fill="none" aria-hidden="true" focusable="false">
+    <main class="signal-recovery" aria-labelledby="recovery-title">
+        <div class="recovery-art" aria-hidden="true">
+            <svg viewBox="0 0 320 146" fill="none" aria-hidden="true" focusable="false">
             <g stroke="#a4b6d0" stroke-width="1" transform="rotate(-16 160 74)">
                 <ellipse cx="160" cy="74" rx="149" ry="35" opacity=".36"/>
                 <path d="M16 83C37 110 193 119 272 97M297 88C344 51 195 27 77 45" stroke="#ff9874"/>
@@ -51,15 +129,42 @@
                 <circle cx="272" cy="97" r="2.7" fill="#ff7d50" stroke="none"/>
             </g>
         </svg>
-        <h1>You are <em>offline.</em></h1>
-        <p>Check your internet connection, then try loading the page again.</p>
-        <a href="" class="cta-button" onclick="event.preventDefault(); window.location.reload()">Retry connection</a>
+        </div>
+        <div class="recovery-text">
+            <p class="recovery-kicker">Orbit relay / Recovery screen</p>
+            <h1 class="recovery-title" id="recovery-title">Connection <em>recovery.</em></h1>
+            <p class="recovery-copy" id="recovery-copy">If a page could not load, retry this address or open the observatory home. If this browser saved the homepage, it can open even without a connection.</p>
+            <div class="recovery-actions">
+                <a id="recovery-retry" href="">Retry this address</a>
+                <a id="recovery-home" href="/">Open observatory home</a>
+            </div>
+            <p class="recovery-tip" id="recovery-tip"><strong>Returning to a specific section?</strong> Your browser’s Reload button keeps the exact address, including its section.</p>
+        </div>
     </main>
+    <script>
+        // The link still retries the current path and query if this script never runs.
+        (() => {
+            const retry = document.getElementById('recovery-retry');
+            const direct = /^\/(?:service-page\/)?offline(?:\.html)?\/?$/.test(location.pathname);
+            if (direct) {
+                document.getElementById('recovery-copy').textContent = 'You opened the recovery screen directly. Open the observatory home, or go back and retry the page you wanted.';
+                retry.hidden = true;
+                document.getElementById('recovery-tip').hidden = true;
+                return;
+            }
+            retry.addEventListener('click', event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                location.reload();
+            });
+        })();
+    </script>
     <script src="cosmic-music-player.js" defer></script>
     <script src="pwa-loader.js"></script>
     <script src="i18n.js" defer></script>
     <script src="theme-toggle.js" defer></script>
     <script src="accessibility.js" defer></script>
+    <nav class="ita-policy-links" aria-label="Site policies"><a href="/privacy.html">Privacy notice</a></nav>
 </body>
 
 </html>
