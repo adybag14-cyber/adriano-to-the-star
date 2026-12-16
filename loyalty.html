@@ -43,13 +43,13 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://adrianotothestar.com/index.html" }
-          , { "@type": "ListItem", "position": 2, "name": "Loyalty Program", "item": "https://adrianotothestar.com/loyalty.html" }
+          , { "@type": "ListItem", "position": 2, "name": "Local Learning Badges", "item": "https://adrianotothestar.com/loyalty.html" }
         ]
       },
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Loyalty Program - Adriano To The Star",
+        "name": "Local Learning Badges - Adriano To The Star",
         "speakable": { "@type": "SpeakableSpecification", "xpath": ["/html/head/title", "/html/head/meta[@name=\"description\"]/@content"] },
         "url": "https://adrianotothestar.com/loyalty.html"
       }
@@ -58,6 +58,69 @@
 
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="pages-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      body[data-stellar-page="loyalty"] main#main-content .page-hero {
+        min-height:0!important; padding-block:clamp(1.8rem,2.7vw,3.25rem) clamp(.95rem,1.8vw,1.85rem)!important;
+      }
+      body[data-stellar-page="loyalty"] .milestone-board {
+        position:relative; border:1px solid #506278; border-radius:14px;
+        padding:clamp(.9rem,2.5vw,1.65rem); margin-top:.6rem;
+        background:linear-gradient(118deg,#142136cc,#070c14e0 71%);
+      }
+      body[data-stellar-page="loyalty"] .milestone-inset {
+        display:grid; grid-template-columns:minmax(0,1fr) minmax(0,11rem); align-items:center;
+        gap:.6rem 1rem; padding-block:0 .9rem;
+      }
+      body[data-stellar-page="loyalty"] .milestone-tag {
+        color:#aee5d6; font:550 .73rem/1.24 var(--atlas-mono,monospace);
+        letter-spacing:.11em; margin:0 0 .35rem;
+      }
+      body[data-stellar-page="loyalty"] .milestone-inset h2 { margin:0; text-align:left!important; font:630 clamp(1.34rem,2.35vw,1.98rem)/1.14 var(--atlas-sans,sans-serif)!important; letter-spacing:-.028em; }
+      body[data-stellar-page="loyalty"] .milestone-inset p:last-child {
+        color:#cbd9e8; font-size:.97rem; line-height:1.43; max-width:45ch; margin:.5rem 0 0;
+      }
+      body[data-stellar-page="loyalty"] .milestone-seal { width:100%;max-width:11rem;max-height:92px;color:#9ad4ef; }
+      body[data-stellar-page="loyalty"] .milestone-links {
+        display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem;
+      }
+      body[data-stellar-page="loyalty"] .milestone-links a {
+        display:grid; align-content:center; gap:.2rem; color:#f1f7ff; min-height:54px;
+        background:rgba(3,8,15,.83); border:1px solid #7b8f9e; border-radius:8px; padding:.55rem .72rem;
+        text-decoration:none;
+      }
+      body[data-stellar-page="loyalty"] .milestone-links a b { font-size:1rem; line-height:1.29; }
+      body[data-stellar-page="loyalty"] .milestone-links a small { color:#b9ccdf; font-size:.84rem; line-height:1.38; }
+      body[data-stellar-page="loyalty"] .milestone-links a:hover { border-color:#d2efff; background:#101e2d; }
+      body[data-stellar-page="loyalty"] .milestone-links a:focus-visible,
+      body[data-stellar-page="loyalty"] .milestone-history summary:focus-visible { outline:2px solid #d8efff;outline-offset:3px; }
+      body[data-stellar-page="loyalty"] .milestone-history {
+        margin:1rem 0 0; border-top:1px solid #526578; padding:.3rem 0 0;
+      }
+      body[data-stellar-page="loyalty"] .milestone-history summary {
+        color:#d1e4f4; cursor:pointer; width:fit-content; min-height:44px; padding:.55rem .37rem;
+      }
+      body[data-stellar-page="loyalty"] .milestone-history p { margin:0; max-width:58ch; color:#cbd9e8; }
+      @media(max-width:640px) {
+        body[data-stellar-page="loyalty"] .milestone-inset { grid-template-columns:1fr; padding-bottom:.7rem; }
+        body[data-stellar-page="loyalty"] .milestone-seal { display:none; }
+      }
+      @media(max-width:460px) {
+        body[data-stellar-page="loyalty"] .milestone-links { grid-template-columns:1fr; }
+      }
+      @media(max-width:900px) and (max-height:460px) {
+        body[data-stellar-page="loyalty"] main#main-content .page-hero { padding-block:.85rem .8rem!important; }
+        body[data-stellar-page="loyalty"] .milestone-inset { padding-bottom:.48rem; }
+      }
+      @media (forced-colors:active) {
+        body[data-stellar-page="loyalty"] .milestone-board { background:Canvas; border-color:CanvasText; }
+        body[data-stellar-page="loyalty"] .milestone-links a { background:Canvas; border-color:LinkText; color:LinkText; }
+        body[data-stellar-page="loyalty"] .milestone-links a small { color:CanvasText; }
+        body[data-stellar-page="loyalty"] :is(.milestone-links a,.milestone-history summary):is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
+        body[data-stellar-page="loyalty"] .milestone-seal { display:none; }
+      }
+    </style>
     <link rel="stylesheet" href="loader-minimal.css">
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
@@ -92,20 +155,36 @@
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>Loyalty & Rewards</h1>
-            <p class="page-subtitle">Benefits for Our Cosmic Community</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Local learning </span><em class="atlas-last atlas-stop">badges</em></h1>
+            <p class="page-subtitle">See what you have explored in this browser. There are no points or purchasable rewards here.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <article class="atlas-notebook">
-                    <p class="notebook-label">Programme notes</p>
-                    <h2>Learning milestones</h2>
-                    <p>The original plan for a rewards programme listed Q1 2025. This edition offers progress badges instead. Your progress stays in this browser.</p>
-                    <nav aria-label="Check your progress">
-                        <a href="badges.html">View badges</a>
-                        <a href="dashboard.html">Open your dashboard</a>
+                <article class="milestone-board">
+                    <div class="milestone-inset">
+                        <div>
+                            <p class="milestone-tag">I.T.A. / LEARNING LOG</p>
+                            <h2>Continue exploring</h2>
+                            <p>Badges and activity belong to this browser’s workspace. They are not a public score or something you can redeem.</p>
+                        </div>
+                        <svg class="milestone-seal" viewBox="0 0 184 96" aria-hidden="true" focusable="false" fill="none">
+                            <path d="M13 18h158M13 37h158M13 56h158M13 75h158M31 9v78M67 9v78M103 9v78M139 9v78" stroke="currentColor" stroke-opacity=".2" stroke-width=".7"/>
+                            <ellipse cx="92" cy="48" rx="61" ry="23" transform="rotate(-16 92 48)" stroke="currentColor" stroke-opacity=".74"/>
+                            <ellipse cx="92" cy="48" rx="42" ry="16" transform="rotate(-16 92 48)" stroke="currentColor" stroke-opacity=".45"/>
+                            <path d="m92 32 12 8v16l-12 8-12-8V40Z" fill="#132635" stroke="#9ed5df" stroke-width="1.3"/>
+                            <path d="m88 48 3 4 7-8M101 64l12 12h31" stroke="#b1e5c6" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="139" cy="25" r="2.5" fill="#e8aa82"/><circle cx="42" cy="64" r="1.75" fill="#a9dbfe"/>
+                        </svg>
+                    </div>
+                    <nav aria-label="Check your progress" class="milestone-links">
+                        <a id="loyalty-badges-link" href="badges.html" data-ita-charge><b>View badges</b><small>See the learning milestones.</small></a>
+                        <a id="loyalty-workspace-link" href="dashboard.html" data-ita-charge><b>Open mission workspace</b><small>Return to your local activity.</small></a>
                     </nav>
+                    <details class="milestone-history">
+                        <summary data-ita-charge>Archived rewards proposal</summary>
+                        <p>The original plan listed Q1 2025 for a rewards programme. The current site offers browser-local learning badges instead.</p>
+                    </details>
                 </article>
             </div>
         </section>
