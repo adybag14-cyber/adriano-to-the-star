@@ -90,6 +90,25 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+<style>
+        .marketplace-features-bar .marketplace-tab[aria-selected="true"] {
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: .25em;
+        }
+        @media (max-width: 34rem) {
+            body[data-stellar-page="marketplace"] .marketplace-features-bar[role="tablist"] {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .5rem !important;
+            }
+            .marketplace-features-bar .marketplace-tab {
+                min-width: 0;
+                padding: .55rem .42rem !important;
+                line-height: 1.2;
+            }
+        }
+    </style>
 </head>
 <body>
     <main>
@@ -100,27 +119,26 @@
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <div class="marketplace-features-bar" role="tablist" aria-label="Marketplace views"
+                <p id="marketplace-purpose" class="marketplace-boundary" role="note"><strong>Teaching simulations only.</strong> No real ownership, payments, investments or donations.</p>
+                <div class="marketplace-features-bar" role="tablist" aria-label="Teaching models" aria-describedby="marketplace-purpose"
                     style="display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
                     <button type="button" id="view-all-listings" class="marketplace-tab active" role="tab" aria-selected="true" aria-controls="marketplace-container"
                         style="padding: 0.75rem 1.5rem; background: rgba(103, 232, 249, 0.2); border: 2px solid rgba(103, 232, 249, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600;">
-                        📋 All Listings
+                        All models
                     </button>
                     <button type="button" id="view-rentals" class="marketplace-tab" role="tab" aria-selected="false" aria-controls="rentals-container"
                         style="padding: 0.75rem 1.5rem; background: rgba(74, 144, 226, 0.2); border: 2px solid rgba(74, 144, 226, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600;">
-                        🏠 Rentals
+                        Rental models
                     </button>
                     <button type="button" id="view-investments" class="marketplace-tab" role="tab" aria-selected="false" aria-controls="investments-container"
                         style="padding: 0.75rem 1.5rem; background: rgba(139, 92, 246, 0.2); border: 2px solid rgba(139, 92, 246, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600;">
-                        📊 Investments
+                        Portfolio models
                     </button>
                     <button type="button" id="view-crowdfunding" class="marketplace-tab" role="tab" aria-selected="false" aria-controls="crowdfunding-container"
                         style="padding: 0.75rem 1.5rem; background: rgba(74, 222, 128, 0.2); border: 2px solid rgba(74, 222, 128, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600;">
-                        🚀 Crowdfunding
+                        Funding models
                     </button>
                 </div>
-
-                <p class="marketplace-boundary" role="note"><strong>Experimental registry:</strong> listings are conceptual account records, not legal title to astronomical objects. Nothing is purchased merely by browsing these panels.</p>
 
                 <div id="marketplace-container" role="tabpanel" aria-labelledby="view-all-listings"></div>
                 <div id="rentals-container" role="tabpanel" aria-labelledby="view-rentals" hidden></div>
