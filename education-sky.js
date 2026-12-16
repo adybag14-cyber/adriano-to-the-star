@@ -44,6 +44,13 @@
       this.labelMetrics=new Map();
       this.canvas=node('canvas');this.canvas.id='education-sky';this.canvas.setAttribute('aria-hidden','true');
       viewer.container.prepend(this.canvas);this.context=this.canvas.getContext('2d',{alpha:true});
+      this.forcedColors=matchMedia('(forced-colors: active)');
+      this.applySystemInk=()=>{
+        this.canvas.style.color=this.forcedColors.matches?'CanvasText':'';
+        this.requestDraw();
+      };
+      this.canvas.style.color=this.forcedColors.matches?'CanvasText':'';
+      this.forcedColors.addEventListener('change',this.applySystemInk);
       this.status=node('aside',null,'education-sky-status');this.status.id='education-sky-status';this.status.setAttribute('aria-label','Sky observer and evidence');
       this.statusHeading=node('strong','CATALOGUE SKY');this.statusText=node('span','Loading measured star positions…');this.statusText.setAttribute('role','status');
       this.status.append(this.statusHeading,this.statusText);document.body.append(this.status);
@@ -174,11 +181,14 @@
       if(!this.result || !this.viewer.camera)return;
       const camera=this.viewer.camera;camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
       const matrix=camera.matrixWorldInverse.elements;const focal=this.height/(2*Math.tan(camera.fov*math.DEG/2));
+      const systemInk=this.forcedColors.matches?getComputedStyle(this.canvas).color:null;
       if(this.grid){
-        context.strokeStyle='rgba(98,205,226,.14)';context.lineWidth=.65;
+        context.strokeStyle=systemInk || 'rgba(98,205,226,.14)';context.lineWidth=.65;
+        if(systemInk)context.globalAlpha=.42;
         const line=points=>{context.beginPath();let previous=null;for(const vector of points){const p=this.project(vector,matrix,focal);if(p && p[0]>-100 && p[0]<this.width+100 && p[1]>-100 && p[1]<this.height+100){if(previous && Math.hypot(p[0]-previous[0],p[1]-previous[1])<this.width/3)context.lineTo(...p);else context.moveTo(...p);previous=p;}else previous=null;}context.stroke();};
         for(let dec=-60;dec<=60;dec+=30)line(Array.from({length:181},(_,i)=>math.equatorial(i*2%360,dec)));
         for(let ra=0;ra<360;ra+=30)line(Array.from({length:91},(_,i)=>math.equatorial(ra,i*2-90)));
+        if(systemInk)context.globalAlpha=1;
       }
       let drawn=0;const labelCells=new Set(),occupiedLabels=[];
       context.font='11px system-ui,sans-serif';context.textAlign='left';context.textBaseline='alphabetic';
@@ -186,7 +196,7 @@
         const p=this.project(star.direction,matrix,focal);if(!p || p[0]<-8 || p[0]>this.width+8 || p[1]<-8 || p[1]>this.height+8)continue;
         const size=Math.max(.45,Math.min(3.4,2.8-(star.magnitude+1)*.35));
         context.globalAlpha=Math.max(.22,Math.min(1,1-(star.magnitude+1)*.095));
-        context.fillStyle=star.bv==null?'#dbe8f5':star.bv<.1?'#c1dbff':star.bv>.9?'#ffd9b2':'#edf1e5';
+        context.fillStyle=systemInk || (star.bv==null?'#dbe8f5':star.bv<.1?'#c1dbff':star.bv>.9?'#ffd9b2':'#edf1e5');
         context.beginPath();context.arc(p[0],p[1],size,0,Math.PI*2);context.fill();
         if(star.magnitude<1.5){context.globalAlpha=.14;context.beginPath();context.arc(p[0],p[1],size*2.8,0,Math.PI*2);context.fill();}
         drawn++;
@@ -203,7 +213,7 @@
           const fit=fitCatalogueLabel(p[0],p[1],size,metrics,this.width,this.height,occupiedLabels);
           if(fit){
             labelCells.add(cell);occupiedLabels.push(fit);
-            context.globalAlpha=.75;context.fillStyle='#b2d4e6';context.fillText(star.name,fit.x,fit.y);
+            context.globalAlpha=systemInk?1:.75;context.fillStyle=systemInk || '#b2d4e6';context.fillText(star.name,fit.x,fit.y);
           }
         }
       }
