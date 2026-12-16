@@ -75,6 +75,79 @@
     <script src="navigation.js" defer></script>
     <script src="universal-graphics.js" defer></script>
     <script src="auth-local.js" defer></script>
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      html:has(body[data-stellar-page="members"]) { scroll-behavior:auto; }
+      body[data-stellar-page="members"] main#main-content .page-hero {
+        min-height:0!important;padding-block:clamp(1.7rem,3.7vw,3.65rem) clamp(1.06rem,2.4vw,2.35rem)!important;
+      }
+      body[data-stellar-page="members"] .page-title::after { content:none!important;display:none!important; }
+      body[data-stellar-page="members"] .member-profile-section { padding-block:clamp(.65rem,1.9vw,1.5rem)!important; }
+      body[data-stellar-page="members"] main [hidden] { display:none!important; }
+      .member-profile-deck {
+        width:min(100%,60rem);margin:0;padding:clamp(.9rem,2.65vw,1.65rem);box-sizing:border-box;
+        border:1px solid #768a9c;border-radius:14px;color:#edf5fc;
+        background:linear-gradient(121deg,#112137f3,#070d17f3 72%);box-shadow:0 14px 40px #0005;
+      }
+      .member-profile-guest { display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,.56fr);align-items:center;gap:1rem; }
+      .member-profile-deck p { color:#c1d2e2;line-height:1.48;margin:.4rem 0;overflow-wrap:anywhere; }
+      .member-profile-deck .member-profile-index {
+        color:#e4ba96;font:570 .73rem/1.37 var(--atlas-mono,monospace);letter-spacing:.1em;margin:0 0 .4rem;
+      }
+      body[data-stellar-page="members"] main .member-profile-deck :is(h2,h3) {
+        text-align:left;margin:.45rem 0 .58rem;line-height:1.18;overflow-wrap:anywhere;
+      }
+      .member-profile-deck h2 { font-size:clamp(1.25rem,2.62vw,2rem); }
+      .member-profile-deck .profile-stamp { width:min(100%,15rem);height:auto;justify-self:center; }
+      .member-profile-header { display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap; }
+      .member-profile-state { color:#cfede4!important; }
+      #member-view-status { color:#c7ede8;margin:0 0 .5rem; }
+      #member-view-status:empty { display:none; }
+      .member-profile-actions { display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.69rem 0 .2rem; }
+      .member-profile-deck .member-action,body[data-stellar-page="members"] .member-dialog button[type=submit] {
+        min-width:44px;min-height:44px;max-width:100%;display:inline-flex;align-items:center;padding:.46rem .68rem;box-sizing:border-box;
+        background:#080f1bd9;color:#edf6ff;border:1px solid #859cae;border-radius:8px;text-decoration:none;
+        font:620 .93rem/1.24 var(--atlas-sans,sans-serif);overflow-wrap:anywhere;white-space:normal;
+      }
+      .member-profile-deck .member-action:hover,body[data-stellar-page="members"] .member-dialog button[type=submit]:hover {
+        background:#14263a;color:#fff;border-color:#e7f5fb;
+      }
+      .member-profile-deck .member-action:focus-visible,body[data-stellar-page="members"] .member-dialog button[type=submit]:focus-visible {
+        outline:2px solid #e9f9ff;outline-offset:3px;
+      }
+      .member-workspace-links { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.52rem;margin:.82rem 0; }
+      .member-workspace-links .member-action { display:grid;gap:.22rem;align-content:center;padding:.63rem .68rem;text-align:left; }
+      .member-workspace-links small { color:#bccddd;font-weight:430;line-height:1.37;font-size:.8rem; }
+      .member-profile-deck .member-privacy-link { color:#d0f3ed;text-underline-offset:.21em; }
+      @media(max-width:660px) {
+        .member-profile-guest { grid-template-columns:minmax(0,1fr); }
+        .member-profile-deck .profile-stamp { width:min(100%,10.6rem);margin-top:.12rem;justify-self:center; }
+        .member-workspace-links { grid-template-columns:minmax(0,1fr); }
+      }
+      @media(max-width:900px) and (max-height:470px) {
+        body[data-stellar-page="members"] main#main-content .page-hero { padding-block:.85rem 1rem!important; }
+      }
+      @media(min-width:600px) and (max-height:470px) {
+        body[data-stellar-page="members"] .member-dialog { width:min(38rem,calc(100vw - 24px));padding:.74rem .85rem; }
+        body[data-stellar-page="members"] .member-dialog .member-dialog-top { padding-bottom:.45rem;margin-bottom:.51rem; }
+        body[data-stellar-page="members"] .member-dialog .member-dialog-top h2 { margin-bottom:.28rem;font-size:1.46rem;line-height:1.12; }
+        body[data-stellar-page="members"] .member-dialog .member-dialog-index { margin-bottom:.29rem; }
+        body[data-stellar-page="members"] .member-dialog form { grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.37rem .65rem; }
+        body[data-stellar-page="members"] .member-dialog form .member-field { gap:.15rem; }
+        body[data-stellar-page="members"] .member-dialog input { box-sizing:border-box; }
+        body[data-stellar-page="members"] .member-dialog button[type=submit] { grid-column:1/-1; }
+        body[data-stellar-page="members"] .member-dialog .member-dialog-switch { margin-top:.24rem; }
+      }
+      @media(forced-colors:active) {
+        .member-profile-deck,.member-profile-deck .member-action,body[data-stellar-page="members"] .member-dialog button[type=submit] {
+          color:CanvasText;background:Canvas;border-color:CanvasText;box-shadow:none;
+        }
+        .member-profile-deck p,.member-profile-deck .member-profile-index,.member-profile-deck .member-profile-state,
+        .member-workspace-links small,#member-view-status { color:CanvasText!important; }
+        .member-profile-deck .member-action:focus-visible,body[data-stellar-page="members"] .member-dialog button[type=submit]:focus-visible { outline-color:Highlight; }
+      }
+    </style>
     <script src="csrf-protection.js" defer></script>
     <script src="security-audit-logging.js" defer></script>
     <script src="cosmic-music-player.js" defer></script>
@@ -96,164 +169,58 @@
     </button>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>Members</h1>
-            <p class="page-subtitle">Manage the member profile saved in this browser.</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Local </span><em class="atlas-last atlas-stop">profile</em></h1>
+            <p class="page-subtitle">Open the profile saved in this browser. This is not a shared account or public member directory.</p>
         </section>
-
-        <section class="content-section" data-entrance="slideUp">
+        <section class="content-section member-profile-section" aria-label="Browser-local profile and tools">
             <div class="content-container">
-                <div class="section-header" style="margin-bottom: 2rem;">
-                    <h2>🌟 Member Portal</h2>
-                    <div class="user-info">
-                        <span class="user-display"></span>
-                        <button class="login-button" type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal">Login</button>
-                        <button class="logout-button" onclick="authManager.logout()"
-                            style="display: none;">Logout</button>
+                <p id="member-view-status" role="status"></p>
+                <div id="logged-out-view" class="member-profile-deck member-profile-guest">
+                    <div>
+                        <p class="member-profile-index">I.T.A. / PROFILE CHECKPOINT</p>
+                        <h2>Use a profile on this browser</h2>
+                        <p>Use an existing profile or make one here to open the local workspace and learning tools.</p>
+                        <div class="member-profile-actions">
+                            <button type="button" id="member-login-control" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal" class="member-action" data-ita-charge>Sign in</button>
+                            <button type="button" data-member-view="register" aria-haspopup="dialog" aria-controls="register-modal" class="member-action" data-ita-charge>Create local profile</button>
+                        </div>
+                        <noscript><style>.member-profile-actions{display:none!important}</style>JavaScript is required to open a browser-local profile.</noscript>
                     </div>
+                    <svg class="profile-stamp" viewBox="0 0 226 150" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="profile-desk-light"><stop stop-color="#c7e9dc" stop-opacity=".52"/><stop offset=".3" stop-color="#70cbb7" stop-opacity=".16"/><stop offset="1" stop-color="#70cbb7" stop-opacity="0"/></radialGradient>
+                        </defs>
+                        <circle cx="114" cy="68" r="62" fill="url(#profile-desk-light)"/>
+                        <g fill="none" stroke="#aac5d9" stroke-width="1.1">
+                            <path d="M31 42h15m-15 0v15m164-15h-15m15 0v15M31 111h15m-15 0V96m164 15h-15m15 0V96" opacity=".66"/>
+                            <path d="M53 76h120M113 29v98" opacity=".3" stroke-dasharray="2 4"/>
+                            <ellipse cx="113" cy="77" rx="59" ry="22" transform="rotate(-21 113 77)" opacity=".52"/>
+                            <rect x="77" y="52" width="71" height="49" rx="5" fill="#111c2d"/>
+                            <circle cx="97" cy="69" r="6.4"/><path d="M86 91c1-10 20-10 22 0m7-23h21m-21 9h21m-21 9h13"/>
+                        </g>
+                        <path d="m148 87 7 6 12-12" fill="none" stroke="#ffd6af" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M83 121h61" fill="none" stroke="#d9ad88" stroke-width="1" stroke-dasharray="4 4"/>
+                    </svg>
                 </div>
 
-                <!-- Logged Out View -->
-                <div id="logged-out-view">
-                    <div class="login-container" data-entrance="fadeIn">
-                        <!-- Animated Background Graphics -->
-                        <div class="login-graphics">
-                            <div class="floating-star star-1"></div>
-                            <div class="floating-star star-2"></div>
-                            <div class="floating-star star-3"></div>
-                            <div class="floating-star star-4"></div>
-                            <div class="floating-star star-5"></div>
-                            <div class="cosmic-ring ring-1"></div>
-                            <div class="cosmic-ring ring-2"></div>
-                            <div class="particle-burst"></div>
+                <div id="logged-in-view" class="member-profile-deck" hidden>
+                    <header class="member-profile-header">
+                        <div>
+                            <p class="member-profile-index">I.T.A. / LOCAL WORKSPACE</p>
+                            <h2>Your local workspace</h2>
+                            <p class="member-profile-state" id="member-local-name"></p>
                         </div>
-
-                        <!-- Content -->
-                        <div class="login-content">
-                            <div class="login-icon">
-                                <div class="icon-glow"></div>
-                                <svg class="commons-lock-icon" viewBox="0 0 94 94" fill="none" aria-hidden="true" focusable="false">
-                                    <circle cx="47" cy="47" r="43" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="2 4" />
-                                    <ellipse cx="47" cy="47" rx="44" ry="11" transform="rotate(-28 47 47)" stroke="currentColor" stroke-opacity=".8" />
-                                    <circle cx="47" cy="47" r="30" fill="#0b1526" stroke="currentColor" stroke-opacity=".6" />
-                                    <path d="M36 43V35a11 11 0 0 1 22 0v8m-24 0h26a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H34a3 3 0 0 1-3-3V46a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="1.9" />
-                                    <circle cx="47" cy="54" r="2.8" fill="currentColor" />
-                                    <path d="M47 57v4" stroke="currentColor" stroke-width="1.9" />
-                                    <circle cx="80" cy="26" r="3.1" fill="#f7e1d0" />
-                                </svg>
-                            </div>
-
-                            <h2 class="login-title">Member Portal</h2>
-                            <p class="login-subtitle">Sign in to the profile on this device to open your dashboard and
-                                local learning tools. This is not a shared online account.</p>
-
-                            <div class="login-button-wrapper">
-                                <button type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal" class="cosmic-login-button"
-                                    data-hover="lift">
-                                    <span class="button-glow"></span>
-                                    <span class="button-text">
-                                        <span class="button-icon">✨</span>
-                                        Log In
-                                        <span class="button-arrow">→</span>
-                                    </span>
-                                </button>
-                            </div>
-
-                            <div class="login-divider">
-                                <span class="divider-line"></span>
-                                <span class="divider-text">or</span>
-                                <span class="divider-line"></span>
-                            </div>
-
-                            <p class="login-footer">
-                                Don't have an account?
-                                <button type="button" data-member-view="register" class="register-link" aria-haspopup="dialog" aria-controls="register-modal">
-                                    <span>Create one now</span>
-                                    <span class="link-underline"></span>
-                                </button>
-                            </p>
-                        </div>
+                        <button id="member-logout-control" class="logout-button member-action" type="button" onclick="authManager.logout()" data-ita-charge>Sign out</button>
+                    </header>
+                    <div class="member-profile-actions">
+                        <a class="member-action" href="dashboard.html" data-ita-charge>Open local dashboard</a>
                     </div>
-                </div>
-
-                <!-- Logged In View -->
-                <div id="logged-in-view" style="display: none;">
-                    <div class="section-header">
-                        <h2>🎖️ Member Dashboard</h2>
-                        <div class="user-info">
-                            <span class="user-display"></span>
-                            <button class="login-button" type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal"
-                                style="display: none;">Login</button>
-                            <button class="logout-button" onclick="authManager.logout()">Logout</button>
-                        </div>
-                    </div>
-
-                    <!-- Member Stats -->
-                    <div class="stats-grid"
-                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0;">
-                        <div class="stat-card" data-entrance="fadeIn"
-                            style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
-                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌟</div>
-                            <div style="font-size: 2rem; font-weight: bold; color: #67e8f9;">0</div>
-                            <div style="opacity: 0.8; margin-top: 0.5rem;">Planets Claimed</div>
-                        </div>
-
-                        <div class="stat-card" data-entrance="fadeIn"
-                            style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
-                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👥</div>
-                            <div style="font-size: 2rem; font-weight: bold; color: #67e8f9;">0</div>
-                            <div style="opacity: 0.8; margin-top: 0.5rem;">Followers</div>
-                        </div>
-
-                        <div class="stat-card" data-entrance="fadeIn"
-                            style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
-                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📝</div>
-                            <div style="font-size: 2rem; font-weight: bold; color: #67e8f9;">0</div>
-                            <div style="opacity: 0.8; margin-top: 0.5rem;">Posts</div>
-                        </div>
-
-                        <div class="stat-card" data-entrance="fadeIn"
-                            style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
-                            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎖️</div>
-                            <div style="font-size: 2rem; font-weight: bold; color: #67e8f9;">New</div>
-                            <div style="opacity: 0.8; margin-top: 0.5rem;">Member Status</div>
-                        </div>
-                    </div>
-
-                    <!-- Quick Actions -->
-                    <div style="margin-top: 3rem;">
-                        <h3 style="color: #67e8f9; margin-bottom: 1.5rem;">Quick Actions</h3>
-                        <div
-                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
-                            <a href="database.html"
-                                style="text-decoration: none; background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; display: block; transition: all 0.3s ease;">
-                                <div style="font-size: 2rem; margin-bottom: 0.5rem;">🌍</div>
-                                <h4 style="color: #67e8f9; margin: 0.5rem 0;">Browse Database</h4>
-                                <p style="opacity: 0.8; margin: 0;">Explore available exoplanets</p>
-                            </a>
-
-                            <a href="groups.html"
-                                style="text-decoration: none; background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; display: block; transition: all 0.3s ease;">
-                                <div style="font-size: 2rem; margin-bottom: 0.5rem;">👥</div>
-                                <h4 style="color: #67e8f9; margin: 0.5rem 0;">Join Groups</h4>
-                                <p style="opacity: 0.8; margin: 0;">Connect with community</p>
-                            </a>
-
-                            <a href="followers.html"
-                                style="text-decoration: none; background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; display: block; transition: all 0.3s ease;">
-                                <div style="font-size: 2rem; margin-bottom: 0.5rem;">🌟</div>
-                                <h4 style="color: #67e8f9; margin: 0.5rem 0;">My Followers</h4>
-                                <p style="opacity: 0.8; margin: 0;">View your followers</p>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Other local workspaces -->
-                    <div
-                        style="margin-top: 3rem; padding: 2rem; background: rgba(103, 232, 249, 0.1); border-radius: 12px; border: 2px solid rgba(103, 232, 249, 0.3); text-align: center;">
-                        <h3>Your local workspaces</h3>
-                        <p>See saved worlds and learning progress in the <a href="dashboard.html">local dashboard</a>.
-                            Read what these tools store in the <a href="privacy.html">privacy notice</a>.</p>
-                    </div>
+                    <nav class="member-workspace-links" aria-label="Local workspace routes">
+                        <a class="member-action" href="database.html" data-ita-charge><strong>World Database</strong><small>Browse documented exoplanet records.</small></a>
+                        <a class="member-action" href="groups.html" data-ita-charge><strong>Groups Notebook</strong><small>Read topics and keep notes in this browser.</small></a>
+                        <a class="member-action" href="followers.html" data-ita-charge><strong>Connections Preview</strong><small>See the local profile waypoint. No public follower list or count.</small></a>
+                    </nav>
+                    <p>Read what the tools store in the <a class="member-privacy-link" href="privacy.html">privacy notice</a>.</p>
                 </div>
             </div>
         </section>
@@ -262,9 +229,9 @@
         <dialog id="login-modal" class="member-dialog" aria-labelledby="member-login-title" aria-describedby="member-login-note">
             <header class="member-dialog-top">
                 <p class="member-dialog-index">MISSION COMMONS / 01</p>
-                <h2 id="member-login-title">Member sign-in</h2>
+                <h2 id="member-login-title">Local profile sign-in</h2>
                 <p id="member-login-note">Use the profile already saved in this browser.</p>
-                <button type="button" data-member-close aria-label="Close member sign-in"><span aria-hidden="true">×</span></button>
+                <button type="button" data-member-close aria-label="Close local profile sign-in"><span aria-hidden="true">×</span></button>
             </header>
             <form id="login-form" method="dialog" onsubmit="handleLogin(event)">
                 <div class="member-field">
@@ -275,7 +242,7 @@
                     <label for="login-password">Password</label>
                     <input type="password" id="login-password" autocomplete="current-password" required>
                 </div>
-                <button type="submit" class="member-dialog-submit">Sign in</button>
+                <button type="submit" data-ita-charge class="member-dialog-submit">Sign in</button>
             </form>
             <p class="member-dialog-switch">New here?
                 <button type="button" data-member-view="register" aria-haspopup="dialog" aria-controls="register-modal">Create a profile</button>
@@ -306,7 +273,7 @@
                     <label for="register-password">Password</label>
                     <input type="password" id="register-password" autocomplete="new-password" required minlength="8">
                 </div>
-                <button type="submit" class="member-dialog-submit">Create profile</button>
+                <button type="submit" data-ita-charge class="member-dialog-submit">Create profile</button>
             </form>
             <p class="member-dialog-switch">Already have a local profile?
                 <button type="button" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal">Go to sign-in</button>
@@ -371,28 +338,33 @@
             else openMemberDialog(trigger.dataset.memberView, trigger);
         });
 
-        // Check auth status on page load
+        function presentLocalProfile(user) {
+            const guest = document.getElementById('logged-out-view');
+            const signedIn = document.getElementById('logged-in-view');
+            guest.hidden = Boolean(user);
+            signedIn.hidden = !user;
+            document.getElementById('member-local-name').textContent =
+                user ? 'Signed in locally as ' + (user.fullName || user.username || 'Explorer') : '';
+        }
+
+        window.addEventListener('ita:auth-changed', () => {
+            const user = authManager.getCurrentUser();
+            presentLocalProfile(user);
+            document.getElementById('member-view-status').textContent = user ? '' : 'Signed out of this browser-local profile.';
+            if (!user) {
+                closeMemberDialog(activeMemberDialog);
+                document.querySelectorAll('.member-dialog input[type="password"]').forEach(input => { input.value = ''; });
+                document.getElementById('member-login-control').focus();
+            }
+        });
+
+        // Auth and the established claim-return flow retain their original behavior.
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof authManager !== 'undefined') {
-                // Wait for auth manager to initialize
                 setTimeout(() => {
                     const user = authManager.getCurrentUser();
-                    const loggedOutView = document.getElementById('logged-out-view');
-                    const loggedInView = document.getElementById('logged-in-view');
-                    const loginButton = document.querySelector('.login-button');
-                    const logoutButton = document.querySelector('.logout-button');
-
+                    presentLocalProfile(user);
                     if (user) {
-                        if (loggedOutView) loggedOutView.style.display = 'none';
-                        if (loggedInView) loggedInView.style.display = 'block';
-                        if (loginButton) loginButton.style.display = 'none';
-                        if (logoutButton) logoutButton.style.display = 'block';
-
-                        const userDisplay = document.querySelector('.user-display');
-                        if (userDisplay) {
-                            userDisplay.textContent = `Welcome, ${user.username || user.fullName || 'Explorer'}!`;
-                        }
-
                         // Check if there's a redirect after login
                         const urlParams = new URLSearchParams(window.location.search);
                         const redirect = urlParams.get('redirect');
@@ -404,11 +376,6 @@
                             window.location.href = 'database.html?claim=' + claimKepid;
                         }
                     } else {
-                        if (loggedOutView) loggedOutView.style.display = 'block';
-                        if (loggedInView) loggedInView.style.display = 'none';
-                        if (loginButton) loginButton.style.display = 'block';
-                        if (logoutButton) logoutButton.style.display = 'none';
-
                         // Check if we need to show login modal for redirect
                         const urlParams = new URLSearchParams(window.location.search);
                         const redirect = urlParams.get('redirect');

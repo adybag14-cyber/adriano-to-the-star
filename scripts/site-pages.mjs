@@ -60,7 +60,7 @@ export const SITE_PAGES = [
   ['loyalty.html', 'Local Learning Badges | Adriano To The Star', 'See browser-local learning badges and open your mission workspace. This page does not offer redeemable rewards.'],
   ['marketplace.html', 'Planet Marketplace | Adriano To The Star', 'Explore clearly described experimental exoplanet claims, rentals, collectibles, and space-project crowdfunding concepts.'],
   ['mechgen.html', 'MechGen AI Reaction Design Studio | Adriano To The Star', 'Explore organic reaction mechanisms with AI-assisted chemical analysis and molecular rendering in the experimental MechGen studio.'],
-  ['members.html', 'Member Directory | Adriano To The Star', 'Explore the Adriano To The Star member community and access member account tools.'],
+  ['members.html', 'Local Profile | Adriano To The Star', 'Open or create a browser-local profile and use your local workspace. This is not a public member directory or online account.'],
   ['messaging.html', 'Local Draft Desk | Adriano To The Star', 'Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.'],
   ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
   ['newsletter.html', 'Local Space Update Planner | Adriano To The Star', 'Choose astronomy topics and save a reading plan in your browser. This is not a mailing-list subscription; no email is sent.'],
