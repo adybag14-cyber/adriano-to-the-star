@@ -44,6 +44,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../ita-charge-outline.css">
+  <script src="../../ita-charge-outline.js" defer></script>
 </head>
 <body class="signal-deck signal-serial">
   <header class="signal-mast">
@@ -67,7 +69,7 @@
     </div>
     <section class="signal-tools" aria-label="Telemetry controls">
       <span id="connection-status" role="status">DISCONNECTED</span>
-      <button type="button" id="simulate-btn" disabled>START SIMULATION</button>
+      <button type="button" id="simulate-btn" data-ita-charge disabled>START SIMULATION</button>
       <button type="button" id="connect-btn" aria-describedby="telemetry-mode-note" disabled>CONNECT DEVICE</button>
     </section>
     <section class="relay-desk" aria-label="Simulation plots and terminal">
