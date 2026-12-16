@@ -20,6 +20,29 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://adrianotothestar.com/projects.html#page","url":"https://adrianotothestar.com/projects.html","name":"Advanced Browser Projects","description":"A collection of experimental browser technology demonstrations.","isPartOf":{"@id":"https://adrianotothestar.com/#website"}},{"@type":"ItemList","name":"Adriano To The Star browser experiments","numberOfItems":11,"itemListOrder":"https://schema.org/ItemListUnordered"}]}</script>
   <link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="projects.css"><link rel="stylesheet" href="theme-styles.css"><link rel="stylesheet" href="i18n-styles.css">
   <script src="i18n.js" defer></script><script src="theme-toggle.js" defer></script><script src="projects.js" defer></script>
+  <link rel="stylesheet" href="ita-charge-outline.css">
+  <script src="ita-charge-outline.js" defer></script>
+  <style>
+    body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary[data-ita-charge],
+    body[data-stellar-page="projects"] #main-content .filter-row button.filter-chip[data-ita-charge] {
+      color:#f8f9ff !important;background:rgba(4,6,10,.78) !important;border-color:#8e9aad !important;
+    }
+    body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary[data-ita-charge]:is(:hover,:active),
+    body[data-stellar-page="projects"] #main-content .filter-row button.filter-chip[data-ita-charge]:is(:hover,:active) {
+      background:rgba(2,3,6,.91) !important;
+    }
+    body[data-stellar-page="projects"] #main-content .filter-row button.filter-chip[data-ita-charge][aria-pressed="true"] {
+      border-color:#fff !important;text-decoration:underline;text-underline-offset:.24em;
+    }
+    @media (forced-colors:active) {
+      body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary[data-ita-charge],
+      body[data-stellar-page="projects"] #main-content .filter-row button.filter-chip[data-ita-charge],
+      body[data-stellar-page="projects"] #main-content .projects-hero-actions a.button-primary[data-ita-charge]:is(:hover,:active),
+      body[data-stellar-page="projects"] #main-content .filter-row button.filter-chip[data-ita-charge]:is(:hover,:active) {
+        color:ButtonText !important;background:ButtonFace !important;border-color:ButtonText !important;
+      }
+    }
+  </style>
 </head>
 <body class="projects-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -33,7 +56,7 @@
     <section class="projects-hero section-shell" aria-labelledby="projects-title"><div class="projects-hero-copy">
       <p class="section-index">ADVANCED PROJECTS / 2026 FLIGHT LAB</p><h1 id="projects-title" class="page-title">The browser is the spacecraft.</h1>
       <p class="page-subtitle">Eleven working experiments, presented with honest capability checks, runtime boundaries, and fallbacks before launch.</p>
-      <div class="projects-hero-actions"><a class="button button-primary" href="#project-catalog">Open project catalog</a><a class="button button-ghost" href="education.html">Visit Galactic Education</a></div>
+      <div class="projects-hero-actions"><a data-ita-charge class="button button-primary" href="#project-catalog">Open project catalog</a><a class="button button-ghost" href="education.html">Visit Galactic Education</a></div>
     </div><div class="readiness-console" aria-label="Browser capability preflight">
       <div class="console-heading"><span>LOCAL PREFLIGHT</span><strong id="readiness-summary">Checking…</strong></div>
       <ul id="capability-list"><li data-capability="webgpu"><span>WebGPU</span><b>Checking</b></li><li data-capability="webxr"><span>WebXR</span><b>Checking</b></li><li data-capability="webrtc"><span>WebRTC</span><b>Checking</b></li><li data-capability="filesystem"><span>File access</span><b>Checking</b></li><li data-capability="webserial"><span>WebSerial</span><b>Checking</b></li></ul>
@@ -45,7 +68,7 @@
     <section id="project-catalog" class="project-catalog section-shell" aria-labelledby="catalog-title">
       <div class="catalog-heading"><div><p class="section-index">01 / CAPABILITY CATALOG</p><h2 id="catalog-title">Choose a flight system.</h2><p>Each entry states what is live, what is simulated, and what your device must support.</p></div><div class="catalog-tools">
         <label for="project-search">Search projects</label><input id="project-search" type="search" placeholder="Search graphics, AI, XR…" autocomplete="off">
-        <div class="filter-row" aria-label="Filter projects"><button type="button" class="filter-chip is-active" data-filter="all" aria-pressed="true">All</button><button type="button" class="filter-chip" data-filter="graphics" aria-pressed="false">Graphics</button><button type="button" class="filter-chip" data-filter="ai" aria-pressed="false">AI</button><button type="button" class="filter-chip" data-filter="immersive" aria-pressed="false">XR</button><button type="button" class="filter-chip" data-filter="connectivity" aria-pressed="false">P2P</button><button type="button" class="filter-chip" data-filter="device" aria-pressed="false">Device</button></div>
+        <div class="filter-row" aria-label="Filter projects"><button type="button" class="filter-chip is-active" data-ita-charge data-filter="all" aria-pressed="true">All</button><button type="button" class="filter-chip" data-ita-charge data-filter="graphics" aria-pressed="false">Graphics</button><button type="button" class="filter-chip" data-ita-charge data-filter="ai" aria-pressed="false">AI</button><button type="button" class="filter-chip" data-ita-charge data-filter="immersive" aria-pressed="false">XR</button><button type="button" class="filter-chip" data-ita-charge data-filter="connectivity" aria-pressed="false">P2P</button><button type="button" class="filter-chip" data-ita-charge data-filter="device" aria-pressed="false">Device</button></div>
       </div></div>
       <p class="project-plate-qualifier">Graphics plates are illustrations, not lab output.</p><p id="project-result-count" class="result-count" aria-live="polite">Showing all 11 projects</p><div class="project-grid">
 
