@@ -39,15 +39,39 @@
     <script src="navigation.js" defer></script>
     <script src="theme-toggle.js" defer></script>
     <script src="cosmic-music-player.js" defer></script>
-<style id="ita-about-rail-css">main ul.ita-about-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:1.1rem 0 0;padding:0;list-style:none}
-main ul.ita-about-rail>li{min-inline-size:0;margin:0;padding:0;position:static}main ul.ita-about-rail>li::before{content:none}
-main ul.ita-about-rail a{display:flex;align-items:center;box-sizing:border-box;min-block-size:44px;height:100%;padding:.54rem .65rem .54rem .71rem;border:1px solid #758292;border-inline-start:2px solid #8198ac;border-radius:.29rem;background:#101a28;color:#eaf1f7;font-size:.94rem;line-height:1.3;text-decoration:underline;text-underline-offset:.21em;overflow-wrap:anywhere}
-main ul.ita-about-rail li:first-child a{background:#231e20;border-color:#9e7665;border-inline-start-color:#f2b19b;color:#fff1e5}
-main ul.ita-about-rail a:focus-visible{outline:2px solid #ffd0b7;outline-offset:3px}
-@media(max-width:620px){main ul.ita-about-rail{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-start:.84rem}main ul.ita-about-rail li:first-child{grid-column:1/-1}}
-@media(max-width:345px){main ul.ita-about-rail{grid-template-columns:minmax(0,1fr)}}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){main ul.ita-about-rail a{transition:background-color 180ms ease}main ul.ita-about-rail a:hover{background:#203244}main ul.ita-about-rail li:first-child a:hover{background:#392b2d}}
-@media(forced-colors:active){main ul.ita-about-rail a,main ul.ita-about-rail li:first-child a{color:LinkText;background:Canvas;border-color:LinkText}main ul.ita-about-rail a:focus-visible{outline-color:Highlight}}
+<link rel="stylesheet" href="ita-charge-outline.css">
+<script src="ita-charge-outline.js" defer></script>
+<style id="ita-about-rail-css">body[data-stellar-page="about"] main ul.ita-about-rail {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.57rem;
+    margin:1.02rem 0 1rem; padding:0; list-style:none;
+}
+body[data-stellar-page="about"] main ul.ita-about-rail > li {
+    min-inline-size:0; margin:0; padding:0; position:static;
+}
+body[data-stellar-page="about"] main ul.ita-about-rail > li::before { content:none; }
+body[data-stellar-page="about"] main ul.ita-about-rail a {
+    display:flex; align-items:center; gap:.59rem; box-sizing:border-box; min-block-size:45px; height:100%;
+    padding:.53rem .66rem; border:1px solid #79899d; border-radius:.42rem;
+    background:rgba(4,6,10,.79)!important; color:#edf4fc!important;
+    font-size:.94rem; line-height:1.27; text-decoration:underline; text-underline-offset:.23em;
+    overflow-wrap:anywhere;
+}
+body[data-stellar-page="about"] main ul.ita-about-rail li:first-child a {
+    border-color:#bfcede; color:#fbfdff!important;
+}
+body[data-stellar-page="about"] main ul.ita-about-rail a > svg {
+    flex:0 0 auto; width:18px; height:18px; color:#a9d6e6; margin-inline-start:.03rem;
+}
+body[data-stellar-page="about"] main ul.ita-about-rail a:focus-visible { outline:2px solid #d0f3ff; outline-offset:3px; }
+@media(max-width:620px) { body[data-stellar-page="about"] main ul.ita-about-rail { grid-template-columns:repeat(2,minmax(0,1fr)); } body[data-stellar-page="about"] main ul.ita-about-rail li:first-child {grid-column:1/-1;} }
+@media(max-width:440px) { body[data-stellar-page="about"] main ul.ita-about-rail { grid-template-columns:minmax(0,1fr); gap:.46rem; margin-block:.77rem .95rem; } }
+@media(hover:hover) and (pointer:fine) { body[data-stellar-page="about"] main ul.ita-about-rail a:hover { background:rgba(6,10,17,.95)!important; border-color:#e2edf9; } }
+@media(forced-colors:active) {
+    body[data-stellar-page="about"] main ul.ita-about-rail a,
+    body[data-stellar-page="about"] main ul.ita-about-rail li:first-child a { color:LinkText!important; background:Canvas!important; border-color:LinkText!important; }
+    body[data-stellar-page="about"] main ul.ita-about-rail a > svg { color:LinkText!important; }
+    body[data-stellar-page="about"] main ul.ita-about-rail a:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight!important; }
+}
 </style>
 </head>
 <body>
@@ -75,9 +99,13 @@ main ul.ita-about-rail a:focus-visible{outline:2px solid #ffd0b7;outline-offset:
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container" style="max-width:760px">
                 <h2 data-i18n="pages.aboutExperience.heading">Explore, learn, experiment.</h2>
+                <ul class="ita-about-rail" role="list">
+                    <li><a href="database.html" data-ita-charge><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none"><path d="M4 6.5c0-1.3 3.6-2.4 8-2.4s8 1.1 8 2.4v11c0 1.4-3.6 2.4-8 2.4s-8-1-8-2.4v-11Zm0 0c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pages.aboutExperience.databaseCta">Explore the database</span></a></li>
+                    <li><a href="tracker.html" data-ita-charge><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none"><path d="M20 12c0 4.4-3.6 8-8 8s-8-3.6-8-8 3.6-8 8-8m0 8 6-6m-5 6-1 1m-4-1H4m8 4v4m7-13 2-2m-2 2h2m-2 0V5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pages.aboutExperience.trackerCta">Open the stellar tracker</span></a></li>
+                    <li><a href="privacy.html" data-ita-charge><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none"><path d="M5 6.8 12 3l7 3.8V12c0 3.4-2.9 6.3-7 8.5C7.9 18.3 5 15.4 5 12v-5.2Zm4 5.2 2 2 4-4" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="pages.aboutExperience.privacyCta">Read the privacy notice</span></a></li>
+                </ul>
                 <p data-i18n="pages.aboutExperience.body1">Adriano To The Star brings together public astronomy data, interactive maps, educational simulations, and browser technology.</p>
                 <p data-i18n="pages.aboutExperience.body2">Features are experimental. Relevant pages identify their sources, limitations, and privacy boundaries.</p>
-                <ul class="ita-about-rail" role="list"><li><a href="database.html" data-i18n="pages.aboutExperience.databaseCta">Explore the database</a></li><li><a href="tracker.html" data-i18n="pages.aboutExperience.trackerCta">Open the stellar tracker</a></li><li><a href="privacy.html" data-i18n="pages.aboutExperience.privacyCta">Read the privacy notice</a></li></ul>
             </div>
         </section>
     </main>
