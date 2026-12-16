@@ -94,7 +94,7 @@
       const status = byId('upload-progress');
       for (const file of files) {
         if (!file.size || file.size > MAX_FILE_SIZE) {
-          status.textContent = `${file.name}: file must be between 1 byte and 100 MB.`;
+          status.textContent = `${file.name}: file must be between 1 byte and 100 MiB.`;
           continue;
         }
         const id = crypto.randomUUID();
@@ -123,9 +123,12 @@
         request.onerror = () => reject(request.error);
       });
       this.usage = this.files.reduce((sum, file) => sum + (file.size || 0), 0);
-      if (navigator.storage?.estimate) {
-        const estimate = await navigator.storage.estimate();
-        this.quota = estimate.quota || 0;
+      this.quota = 0;
+      try {
+        const estimate = await navigator.storage?.estimate?.();
+        if (Number.isFinite(estimate?.quota) && estimate.quota > 0) this.quota = estimate.quota;
+      } catch {
+        // The site-wide estimate is optional. It must not block the local vault.
       }
       this.renderStats();
       this.renderFiles();
@@ -134,15 +137,20 @@
     renderStats() {
       const percentage = this.quota ? Math.min(100, (this.usage / this.quota) * 100) : 0;
       byId('storage-used').textContent = formatBytes(this.usage);
-      byId('storage-limit').textContent = this.quota ? formatBytes(this.quota) : 'Browser managed';
+      byId('storage-limit').textContent = this.quota ? formatBytes(this.quota) : 'Not reported';
       byId('file-count').textContent = String(this.files.length);
       byId('storage-percentage').textContent = `${percentage.toFixed(1)}%`;
       byId('progress-text').textContent = this.quota
-        ? `${formatBytes(this.usage)} of approximately ${formatBytes(this.quota)} browser quota`
-        : `${formatBytes(this.usage)} stored on this device`;
+        ? `${formatBytes(this.usage)} in this vault out of the estimated ${formatBytes(this.quota)} site limit`
+        : `${formatBytes(this.usage)} in this vault`;
       byId('progress-fill').style.width = `${percentage}%`;
       const progressbar = document.querySelector('.progress-bar[role="progressbar"]');
       progressbar?.setAttribute('aria-valuenow', percentage.toFixed(1));
+      progressbar?.setAttribute('aria-valuetext', byId('progress-text').textContent);
+      const meter = byId('vault-storage-meter');
+      if (meter) meter.hidden = !this.quota;
+      byId('browse-btn').disabled = false;
+      byId('clear-vault').disabled = this.files.length === 0;
     }
 
     renderFiles() {
@@ -228,7 +236,22 @@
     }
 
     renderFatal(message) {
-      byId('files-list').innerHTML = `<div class="error-state"><h2>Local vault unavailable</h2><p>${String(message)}</p></div>`;
+      byId('browse-btn').disabled = true;
+      byId('clear-vault').disabled = true;
+      byId('storage-used').textContent = '—';
+      byId('storage-limit').textContent = 'Not available';
+      byId('file-count').textContent = '—';
+      const meter = byId('vault-storage-meter');
+      if (meter) meter.hidden = true;
+      const error = document.createElement('div');
+      error.className = 'error-state';
+      const title = document.createElement('h2');
+      title.textContent = 'Local vault unavailable';
+      const detail = document.createElement('p');
+      detail.textContent = message || 'This browser could not open the local storage.';
+      error.append(title, detail);
+      byId('files-list').replaceChildren(error);
+      byId('upload-progress').textContent = 'Local vault unavailable. No files can be added here.';
     }
   }
 

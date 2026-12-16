@@ -63,6 +63,49 @@
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="i18n-styles.css">
     <link rel="stylesheet" href="file-storage-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      .storage-page #vault-storage-meter[hidden] { display:none!important; }
+      .storage-page .vault-boundary {
+        display:grid; grid-template-columns:auto minmax(0,1fr); gap:.75rem 1rem;
+        align-items:start; padding:1.05rem clamp(.8rem,2vw,1.3rem);
+        margin-block:0 .85rem; border:1px solid #40536a; border-radius:13px;
+        background:linear-gradient(125deg,#16243aaa,#0b1520a6 68%);
+      }
+      .storage-page .vault-boundary h2 { margin:0 0 .25rem; font-size:1.05rem; letter-spacing:.005em; }
+      .storage-page .vault-boundary p { margin:0; color:#d4deea; font-size:.94rem; line-height:1.41; max-width:70ch; }
+      .storage-page .vault-cassette { margin-block:.06rem 0; width:30px; height:30px; color:#a4d9eb; }
+      .storage-page .vault-upload { margin-block:.6rem 1.25rem; }
+      .storage-page .vault-upload h2 { color:#ecf2fc; margin:0 0 .47rem; }
+      .storage-page .vault-upload #upload-area {
+        display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+        gap:.78rem 1.05rem; text-align:left; padding:clamp(.72rem,2vw,1.22rem);
+        min-height:0; border:1px dashed #678298; background:#0b1525ad; border-radius:10px;
+      }
+      .storage-page .vault-file-instructions { min-width:0; margin:0; }
+      .storage-page .vault-file-instructions p { margin:0; }
+      .storage-page .vault-file-instructions #upload-help { margin-top:.24rem; color:#becedf; line-height:1.44; }
+      .storage-page .vault-upload #browse-btn {
+        min-height:44px; border:1px solid #899bac; border-radius:.52rem; background:rgba(4,8,15,.83);
+        color:#f1f6fc; font-weight:630; padding:.55rem .9rem; white-space:nowrap;
+      }
+      .storage-page .vault-upload #browse-btn:enabled:hover { border-color:#e3eff7; background:#111e2d; }
+      .storage-page .vault-upload #browse-btn:focus-visible { outline:2px solid #d8efff;outline-offset:3px; }
+      .storage-page :is(#browse-btn,#clear-vault):disabled { cursor:default;opacity:.66; }
+      .storage-page .vault-quota-note { color:#c2d1e1; font-size:.9rem; max-width:68ch; margin:0 0 .78rem; }
+      @media(max-width:440px) {
+        .storage-page .vault-upload #upload-area { grid-template-columns:1fr; row-gap:.55rem; }
+        .storage-page .vault-upload #browse-btn { width:100%; }
+      }
+      @media(forced-colors:active) {
+        .storage-page .vault-boundary,.storage-page .vault-upload #upload-area { background:Canvas;color:CanvasText;border-color:CanvasText; }
+        .storage-page :is(.vault-cassette,.vault-boundary p,.vault-quota-note) { color:CanvasText; }
+        .storage-page .vault-upload #browse-btn { background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important; }
+        .storage-page .vault-upload #browse-btn:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
+        .storage-page :is(#browse-btn,#clear-vault):disabled { color:GrayText!important;opacity:1; }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/x-icon" href="images/ita_logo.png">
@@ -96,47 +139,54 @@
         <header class="storage-header">
             <div class="container">
                 <h1>Local Mission Vault</h1>
-                <p class="subtitle">Private, on-device file storage. Files never leave this browser.</p>
+                <p class="subtitle">Files you add go to this browser’s local vault, not a cloud drive.</p>
             </div>
         </header>
 
         <div id="storage-dashboard" class="storage-dashboard">
             <div class="container">
-                <aside class="storage-privacy-note" aria-labelledby="vault-privacy-title">
-                    <h2 id="vault-privacy-title">Private by design</h2>
-                    <p>Files are stored with IndexedDB on this device only. They are not uploaded, synchronized, analyzed, or shared. Browser data removal can permanently erase them, so keep your own backups.</p>
+                <aside class="storage-privacy-note vault-boundary" aria-labelledby="vault-privacy-title">
+                    <svg class="vault-cassette" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 10 16 4l12 6v12l-12 6L4 22zM4 10l12 6 12-6M16 16v12M10 7l12 6M22 18l3-1.5M22 21l3-1.5"/>
+                    </svg>
+                    <div>
+                        <h2 id="vault-privacy-title">Stored in this browser</h2>
+                        <p>The vault does not upload or sync files. Clearing this site’s browser data can erase it, so keep a separate backup.</p>
+                    </div>
                 </aside>
+                <section class="upload-section vault-upload" aria-labelledby="vault-upload-title">
+                    <h2 id="vault-upload-title">Add a file</h2>
+                    <div class="upload-area" id="upload-area" role="region" aria-label="Local file drop area" aria-describedby="upload-help">
+                        <input type="file" id="file-input" multiple hidden aria-label="Choose files for the local vault">
+                        <button id="browse-btn" class="cta-button" type="button" aria-describedby="upload-help" disabled data-ita-charge>Browse files</button>
+                        <div class="vault-file-instructions">
+                            <p>Or drop files here.</p>
+                            <p id="upload-help">Up to 100 MiB per file. The browser controls available space.</p>
+                        </div>
+                    </div>
+                    <div id="upload-progress" class="upload-progress" role="status" aria-live="polite"></div>
+                </section>
                 <div class="storage-stats">
                     <div class="stat-card">
                         <div class="stat-icon">💾</div>
-                        <div class="stat-info"><div class="stat-label">Used</div><div class="stat-value" id="storage-used">0 MB</div></div>
+                        <div class="stat-info"><div class="stat-label">Vault size</div><div class="stat-value" id="storage-used">0 MB</div></div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon">📊</div>
-                        <div class="stat-info"><div class="stat-label">Browser quota</div><div class="stat-value" id="storage-limit">Checking…</div></div>
+                        <div class="stat-info"><div class="stat-label">Estimated site limit</div><div class="stat-value" id="storage-limit">Checking…</div></div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon" aria-hidden="true">🗂️</div>
-                        <div class="stat-info"><div class="stat-label">Files</div><div class="stat-value" id="file-count">0</div></div>
+                        <div class="stat-info"><div class="stat-label">File count</div><div class="stat-value" id="file-count">0</div></div>
                     </div>
                 </div>
 
-                <div class="storage-progress-container">
+                <p class="vault-quota-note">The browser estimate is for all storage this site uses, not a promise of free space. The vault totals above only count files you added here.</p>
+                <div class="storage-progress-container" id="vault-storage-meter" hidden>
                     <div class="progress-label"><span id="progress-text">Calculating local storage…</span><span id="storage-percentage">0%</span></div>
-                    <div class="progress-bar" role="progressbar" aria-label="Browser storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-bar" role="progressbar" aria-label="Vault share of the estimated site limit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                         <div class="progress-fill" id="progress-fill" style="width:0%"></div>
                     </div>
-                </div>
-
-                <div class="upload-section">
-                    <h2>📤 Add files to this device</h2>
-                    <div class="upload-area" id="upload-area" role="region" aria-label="Local file drop area" aria-describedby="upload-help">
-                        <p>Drag and drop here or use Browse Files</p>
-                        <p id="upload-help" class="upload-hint">Maximum 100 MB per file. Available capacity is controlled by your browser.</p>
-                        <input type="file" id="file-input" multiple hidden aria-label="Choose files for the local vault">
-                        <button id="browse-btn" class="cta-button">Browse Files</button>
-                    </div>
-                    <div id="upload-progress" class="upload-progress" role="status" aria-live="polite"></div>
                 </div>
 
                 <div class="files-section">
@@ -154,13 +204,14 @@
                                 <option value="size-desc">Largest first</option>
                                 <option value="size-asc">Smallest first</option>
                             </select>
-                            <button id="clear-vault" class="retry-button" type="button">Clear vault</button>
+                            <button id="clear-vault" class="retry-button" type="button" disabled>Clear vault</button>
                         </div>
                     </div>
                     <div id="files-list" class="files-list"></div>
                 </div>
             </div>
         </div>
+        <noscript>The local file vault needs JavaScript and browser storage. No files are copied while the vault is unavailable.</noscript>
     </main>
 
     <script src="file-storage.js" defer></script>
