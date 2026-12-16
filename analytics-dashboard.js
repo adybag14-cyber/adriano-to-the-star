@@ -39,7 +39,7 @@
       };
     }
 
-    render() {
+    render(restoreControl = null) {
       const data = this.snapshot();
       const activeClaims = data.claims.filter(claim => claim?.status === 'active').length;
       this.container.innerHTML = `
@@ -52,7 +52,8 @@
             </div>
             <span class="analytics-source-badge" id="analytics-account-status">Local browser data only</span>
           </div>
-          <div class="analytics-controls" role="group" aria-label="Analytics time range">
+          <p id="analytics-range-note" class="analytics-range-note">Date range applies only to interactions.</p>
+          <div class="analytics-controls" role="group" aria-label="Analytics time range" aria-describedby="analytics-range-note">
             ${[['7','7 days'],['30','30 days'],['90','90 days'],['all','All time']].map(([value,label]) => `<button type="button" data-range="${value}" aria-pressed="${this.range === value}">${label}</button>`).join('')}
             <button type="button" id="analytics-refresh">Refresh snapshot</button>
           </div>
@@ -72,13 +73,22 @@
           </div>
         </section>`;
 
-      this.container.querySelectorAll('[data-range]').forEach(button => {
+      const rangeButtons = [...this.container.querySelectorAll('[data-range]')];
+      const refresh = this.container.querySelector('#analytics-refresh');
+      rangeButtons.forEach(button => {
         button.addEventListener('click', () => {
+          const preserveFocus = document.activeElement === button;
           this.range = button.dataset.range;
-          this.render();
+          this.render(preserveFocus ? this.range : null);
         });
       });
-      this.container.querySelector('#analytics-refresh')?.addEventListener('click', () => this.render());
+      refresh?.addEventListener('click', () => this.render(document.activeElement === refresh ? 'refresh' : null));
+
+      // Keep keyboard focus on the initiating control, not the document body.
+      if (restoreControl) {
+        const next = restoreControl === 'refresh' ? refresh : rangeButtons.find(button => button.dataset.range === restoreControl);
+        next?.focus({ preventScroll: true });
+      }
     }
   }
 
