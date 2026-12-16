@@ -153,6 +153,37 @@
     if(statusControl) for (const value of ['FALSE POSITIVE','CONTROVERSIAL','DISPUTED','RETRACTED','UNKNOWN']) if (![...statusControl.options].some(o=>o.value===value)) {const option=node('option',value);option.value=value;statusControl.append(option);}
     restore(db);
   }
+  function snapshotComparison(record) {
+    if (!Array.isArray(record.sources) || record.sources.length < 2) return null;
+    const region = node('section', null, 'observatory-snapshot-comparison');
+    region.setAttribute('aria-labelledby', 'observatory-snapshot-comparison-title');
+    const heading = node('h3', 'Compare snapshot sources');
+    heading.id = 'observatory-snapshot-comparison-title';
+    const hint = node('p', 'Archived statuses and dates. Adopted parameters do not settle disputes.');
+    const entries = node('ul', null, 'observatory-snapshot-entries');
+    entries.setAttribute('role', 'list');
+    for (const solution of record.sources) {
+      const entry = node('li');
+      const source = node('strong', labels[solution.source] || solution.source);
+      const facts = node('p', null, 'observatory-snapshot-meta');
+      const status = node('span', null, 'observatory-snapshot-status');
+      status.append(node('span', 'Archived status: ', 'observatory-snapshot-sr'),
+        node('strong', solution.status || 'Not supplied', 'observatory-snapshot-disposition'));
+      const role = node('span', solution.source === record.adoptedParameterSource ? 'Adopted parameters' : 'Alternative parameters', 'observatory-snapshot-role');
+      facts.append(status, role);
+      const updated = node('p', null, 'observatory-snapshot-date');
+      if (solution.updated) {
+        updated.append('Updated ', node('span', solution.updated, 'observatory-snapshot-updated'));
+      } else {
+        updated.append('Update date: ', node('span', 'Not supplied', 'observatory-snapshot-updated'));
+      }
+      entry.append(source, facts, updated);
+      entries.append(entry);
+    }
+    region.append(heading, hint, entries);
+    return region;
+  }
+
   async function showDetails(reference) {
     const db=window.databaseInstance;
     const planet=typeof reference==='object' ? reference : db?.findPlanet(reference);
@@ -203,6 +234,8 @@
       if(!record || record.id!==planet.record_id) throw new Error('Object evidence is missing');
       if(!dialog.isConnected) return true;
       message.textContent='Each solution remains in its original units and with its own errors, limits and provenance. “Not reported” is not zero.';
+      const comparison = snapshotComparison(record);
+      if (comparison) dialog.append(comparison);
       for (const solution of record.sources) {
         const section=node('section',null,'observatory-solution');
         section.append(node('h3',`${labels[solution.source] || solution.source} — ${solution.status}`));

@@ -139,3 +139,22 @@ body.ita-universe-enabled:has(#education-sky)>.ita-language-switcher { left:480p
 #ep-data-body .observatory-pioneer-motion { padding:12px;border:1px solid #33586b;border-radius:9px;background:#081522;color:#adc9d9; }
 #ep-data-body .observatory-pioneer-motion p { margin:0 0 10px;font:12px/1.6 system-ui,sans-serif; }
 #ep-data-body #observatory-motion { position:static;left:auto;right:auto;top:auto;bottom:auto;width:100%;min-height:44px;margin:0;box-shadow:none; }
+
+
+/* An archive readout: compact source rows, with no colour-only disposition encoding. */
+.observatory-snapshot-comparison { margin:1rem 0 .45rem;padding:.7rem .74rem;border:1px solid #476878;border-radius:12px 4px;background:#101f2e; }
+.observatory-snapshot-comparison h3 { margin:0;color:#e2eff6;font:600 16px/1.35 system-ui,sans-serif; }
+.observatory-snapshot-comparison>p { margin:.32rem 0 .62rem;color:#bfd1df;font-size:.85rem;line-height:1.4; }
+.observatory-snapshot-entries { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.15rem),1fr));gap:7px;margin:0;padding:0;list-style:none; }
+.observatory-snapshot-entries li { min-width:0;padding:.55rem .57rem;border-inline-start:2px solid #7cc4bf;background:#081522;overflow-wrap:anywhere; }
+.observatory-snapshot-entries li>strong { display:block;color:#c8f2eb;font-size:.95rem;line-height:1.3; }
+.observatory-snapshot-entries li p { margin:.25rem 0 0;line-height:1.32; }
+.observatory-snapshot-meta { display:flex;flex-wrap:wrap;gap:.15rem .55rem;align-items:baseline; }
+.observatory-snapshot-disposition { color:#e2eff6;font-size:.84rem;line-height:1.32; }
+.observatory-snapshot-role { color:#d0e4ed;font-size:.82rem;line-height:1.32; }
+.observatory-snapshot-date { color:#adc2d2;font-size:.82rem; }
+.observatory-snapshot-sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+@media (forced-colors:active) {
+  .observatory-snapshot-comparison,.observatory-snapshot-entries li { background:Canvas;color:CanvasText;border-color:CanvasText; }
+  .observatory-snapshot-comparison :is(h3,p,strong,span) { color:CanvasText; }
+}
