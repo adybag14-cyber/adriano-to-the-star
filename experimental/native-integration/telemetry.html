@@ -6,6 +6,44 @@
   <title>Hardware Telemetry | Native Integration</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
   <script type="module" src="sensor-console.js"></script>
+  <style>
+    .signal-serial .signal-tools #simulate-btn:enabled {
+      color:#111522;
+      background:#ff986c;
+      border-color:transparent;
+      font-weight:650;
+    }
+    .signal-serial .signal-tools #simulate-btn:enabled:is(:hover,:focus-visible) {
+      background:#ffd6c0;
+    }
+    .signal-serial .signal-tools #connect-btn:enabled {
+      color:var(--paper);
+      background:#0f1827;
+      border-color:#8f9db2;
+      font-weight:540;
+    }
+    .signal-serial .signal-tools #connect-btn:enabled:is(:hover,:focus-visible) {
+      background:#1b2a3d;
+      border-color:#bfd7f4;
+    }
+    @media (min-width:600px) and (max-width:840px) and (max-height:460px) {
+      .signal-serial .signal-intro { margin-block:1.5rem 1.1rem; }
+    }
+    @media (forced-colors:active) {
+      .signal-serial .signal-tools #simulate-btn:enabled {
+        color:ButtonText;
+        background:ButtonFace;
+        border:2px solid ButtonText;
+        text-decoration:underline;
+        text-underline-offset:.2em;
+      }
+      .signal-serial .signal-tools #connect-btn:enabled {
+        color:ButtonText;
+        background:ButtonFace;
+        border:1px solid ButtonText;
+      }
+    }
+  </style>
 </head>
 <body class="signal-deck signal-serial">
   <header class="signal-mast">
@@ -25,12 +63,12 @@
         <p class="signal-key">03 / 05 <span aria-hidden="true"></span> Signal studies</p>
         <h1>Telemetry <em>link</em><span aria-hidden="true">.</span></h1>
       </div>
-      <p>Run a local simulation or explicitly connect a serial device. The traces show simulated samples only. Device output stays in the terminal.</p>
+      <p id="telemetry-mode-note">Plot simulated readings in your browser. Connecting a serial device asks permission, and its output appears only in the terminal.</p>
     </div>
     <section class="signal-tools" aria-label="Telemetry controls">
       <span id="connection-status" role="status">DISCONNECTED</span>
       <button type="button" id="simulate-btn" disabled>START SIMULATION</button>
-      <button type="button" id="connect-btn" disabled>CONNECT DEVICE</button>
+      <button type="button" id="connect-btn" aria-describedby="telemetry-mode-note" disabled>CONNECT DEVICE</button>
     </section>
     <section class="relay-desk" aria-label="Simulation plots and terminal">
       <figure class="scope sensor-board">
