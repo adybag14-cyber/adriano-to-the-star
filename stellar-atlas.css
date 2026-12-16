@@ -212,11 +212,25 @@ body[data-stellar-page] #ita-atlas-overlay {
   font: 360 clamp(1.025rem,1.1vw,1.22rem)/1.2 var(--atlas-sans);
   letter-spacing: 0;
 }
-#ita-atlas-overlay .ita-atlas-link::after { content: "↗"; color: var(--atlas-soft); font-size: 1.2em; }
+#ita-atlas-overlay .ita-atlas-link::after {
+  content: "";
+  display: block;
+  flex: none;
+  inline-size: .44em;
+  block-size: .44em;
+  margin-inline-start: .48em;
+  margin-inline-end: .28em;
+  border: 0 solid currentColor;
+  border-block-start-width: 1.5px;
+  border-inline-end-width: 1.5px;
+  transform: rotate(45deg);
+  color: var(--atlas-mist);
+}
+#ita-atlas-overlay .ita-atlas-link:dir(rtl)::after { transform: rotate(-45deg); }
 #ita-atlas-overlay .ita-atlas-link:is(:hover,:focus-visible,[aria-current="page"]) {
   color: var(--atlas-ink) !important;
-  background: #ff8f611a;
-  border-color: #ff8f6177;
+  background: rgba(4, 6, 10, .78);
+  border-color: rgba(224, 232, 247, .49);
 }
 #ita-atlas-overlay .ita-atlas-link[aria-current="page"]::before { background: var(--atlas-dawn); }
 #ita-atlas-overlay .ita-atlas-empty {

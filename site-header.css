@@ -239,10 +239,20 @@ body[data-site-header="home"] .site-header .mobile-menu nav > :is(a,button.home-
   width: 100%;
 }
 body[data-site-header="home"] .site-header .mobile-menu nav > :is(a,button.home-menu-trigger)::after {
-  content: "↗";
-  margin-left: 8px;
-  color: var(--atlas-dawn);
+  content: "";
+  display: block;
+  flex: none;
+  inline-size: .44em;
+  block-size: .44em;
+  margin-inline-start: .48em;
+  margin-inline-end: .28em;
+  border: 0 solid currentColor;
+  border-block-start-width: 1.5px;
+  border-inline-end-width: 1.5px;
+  transform: rotate(45deg);
+  color: var(--atlas-soft);
 }
+body[data-site-header="home"] .site-header .mobile-menu nav > :is(a,button.home-menu-trigger):dir(rtl)::after { transform: rotate(-45deg); }
 body[data-site-header="home"] .site-header .mobile-menu nav > :is(a,button.home-menu-trigger):hover {
   color: var(--atlas-soft) !important;
 }
