@@ -128,22 +128,37 @@ class NebulaSim {
         this.step = 0;
         this.previousFrame = 0;
         this.elapsed = 0;
-        this.paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+        this.paused = motionPreference.matches;
+        this.fallbackFrame = null;
+        this.fallbackDrawNeeded = false;
         this.viscosity = document.getElementById('viscosity');
         this.vorticity = document.getElementById('vorticity');
         this.pauseButton = document.getElementById('pause-nebula');
         this.pauseButton?.addEventListener('click', () => {
             this.paused = !this.paused;
-            this.pauseButton.textContent = this.paused ? 'Resume simulation' : 'Pause simulation';
-            this.pauseButton.setAttribute('aria-pressed', String(this.paused));
+            this.updatePauseButton();
+            if (this.mode === 'canvas2d') this.scheduleFallback();
         });
-        if (this.pauseButton) {
-            this.pauseButton.textContent = this.paused ? 'Resume simulation' : 'Pause simulation';
-            this.pauseButton.setAttribute('aria-pressed', String(this.paused));
-        }
+        this.updatePauseButton();
+        document.addEventListener('visibilitychange', () => {
+            if (this.mode === 'canvas2d') this.scheduleFallback();
+        });
+        motionPreference.addEventListener('change', event => {
+            if (this.mode !== 'canvas2d' || !event.matches || this.paused) return;
+            this.paused = true;
+            this.updatePauseButton();
+            this.scheduleFallback();
+        });
         addEventListener('resize', () => this.resize());
         this.resize();
         this.init().catch(error => this.startFallback(error.message));
+    }
+
+    updatePauseButton() {
+        if (!this.pauseButton) return;
+        this.pauseButton.textContent = this.paused ? 'Resume simulation' : 'Pause simulation';
+        this.pauseButton.setAttribute('aria-pressed', String(this.paused));
     }
 
     async init() {
@@ -177,6 +192,7 @@ class NebulaSim {
         const scale = Math.min(devicePixelRatio || 1, 1.5);
         this.canvas.width = Math.max(1, Math.floor(innerWidth * scale));
         this.canvas.height = Math.max(1, Math.floor(innerHeight * scale));
+        if (this.mode === 'canvas2d') this.scheduleFallback(true);
     }
 
     updateStatus(message = '') {
@@ -203,7 +219,31 @@ class NebulaSim {
             return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, vx: 0, vy: 0, hue: 185 + (i % 85) };
         });
         this.updateStatus(`${reason}. The interactive Canvas 2D particle study is active.`);
-        this.renderFallback();
+        this.previousFrame = 0;
+        this.scheduleFallback(true);
+    }
+
+    // A paused Canvas study needs one still, not an idle simulation loop.
+    // Keep this scheduler separate from the WebGPU frame and device lifetime.
+    scheduleFallback(redraw = false) {
+        this.fallbackDrawNeeded ||= redraw;
+        if (document.hidden || (this.paused && !this.fallbackDrawNeeded)) {
+            if (this.fallbackFrame !== null) cancelAnimationFrame(this.fallbackFrame);
+            this.fallbackFrame = null;
+            this.previousFrame = 0;
+            if (this.paused) document.getElementById('frame-time').textContent = 'Still';
+            return;
+        }
+        if (this.fallbackFrame !== null) return;
+        this.fallbackFrame = requestAnimationFrame(() => {
+            this.fallbackFrame = null;
+            if (document.hidden) {
+                this.previousFrame = 0;
+                return;
+            }
+            this.fallbackDrawNeeded = false;
+            this.renderFallback();
+        });
     }
 
     renderFallback() {
@@ -231,10 +271,12 @@ class NebulaSim {
                 ctx.fillStyle = `hsla(${p.hue},80%,70%,.55)`;
                 ctx.beginPath(); ctx.arc(x, y, 1.2, 0, Math.PI * 2); ctx.fill();
             }
-            document.getElementById('frame-time').textContent = `${(performance.now() - now).toFixed(2)} ms CPU`;
+            document.getElementById('frame-time').textContent = this.paused
+                ? 'Still'
+                : `${(performance.now() - now).toFixed(2)} ms CPU`;
             this.canvas.dataset.simulationTime = this.elapsed.toFixed(3);
         }
-        this.frame = requestAnimationFrame(() => this.renderFallback());
+        this.scheduleFallback();
     }
 
     createBuffers() {
