@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>System Monitor - Adriano To The Star</title>
     
-    <meta name="description" content="Real-time system health and performance monitoring for Adriano To The Star.">
+    <meta name="description" content="A browser-local snapshot of delivery context, storage estimates and exposed browser APIs. This instrument does not test service availability.">
     <link rel="canonical" href="https://adrianotothestar.com/monitor.html">
     
     <link rel="stylesheet" href="styles.css">
@@ -27,6 +27,37 @@
         .monitor-card small { color:#a5b4fc; line-height:1.5; }
         .monitor-boundary { margin-top:1rem; padding:1rem; border-left:3px solid #67e8f9; background:rgba(14,165,233,.08); color:#cbd5e1; line-height:1.6; }
         @media(max-width:640px){.monitor-header{align-items:stretch;flex-direction:column}.monitor-refresh{width:100%}}
+        body[data-stellar-page="monitor"] main.monitor-shell { padding-block-start:4.25rem; }
+        body[data-stellar-page="monitor"] main.monitor-shell .monitor-header {
+            min-height:0!important; padding-block:clamp(2rem,5vw,4rem) 1.9rem!important; margin-block-end:.82rem!important; gap:.7rem;
+        }
+        body[data-stellar-page="monitor"] main.monitor-shell .monitor-tools .monitor-refresh { margin:0; }
+        .monitor-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.15rem; }
+        .monitor-timestamp { display:grid; gap:.18rem; font:500 .8rem/1.3 ui-monospace,monospace; color:#dce9fa; }
+        .monitor-timestamp span,.monitor-group-index { color:#a9c4dc; font:600 .72rem/1.35 ui-monospace,monospace; letter-spacing:.11em; text-transform:uppercase; }
+        #monitor-grid.monitor-group-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:.85rem; }
+        #monitor-grid .monitor-group { min-width:0; padding:clamp(.9rem,2.1vw,1.5rem); border:1px solid #314359; border-radius:.9rem; background:linear-gradient(158deg,#101d30,#080f1c 70%); }
+        #monitor-grid .monitor-group h2 { color:#f4f7fb; font-size:clamp(1.3rem,3vw,1.75rem); line-height:1.1; margin:.32rem 0 .8rem; }
+        #monitor-grid .monitor-card {
+            min-height:0!important; padding:.65rem 0!important; border:0!important; border-block-start:1px solid #36465a!important;
+            border-radius:0!important; background:transparent!important; box-shadow:none!important;
+        }
+        #monitor-grid .monitor-card strong { font-size:1.12rem; margin:.28rem 0 .2rem; }
+        #monitor-grid .monitor-card small { display:block; min-width:0; color:#b8c7db; }
+        .monitor-shell .monitor-boundary { border:1px solid #38435a; border-inline-start:3px solid #a4d9e3; border-radius:.5rem; background:#0d1726; }
+        @media(max-width:680px) {
+            #monitor-grid.monitor-group-grid { grid-template-columns:minmax(0,1fr)!important; }
+            .monitor-tools { width:100%; }
+            body[data-stellar-page="monitor"] main.monitor-shell { padding-block-start:1.88rem; }
+            body[data-stellar-page="monitor"] main.monitor-shell .monitor-copy { margin-top:.67rem; }
+            .monitor-refresh { width:auto; flex:0 0 auto; }
+            .monitor-timestamp { padding-inline:.08rem; }
+        }
+        @media(forced-colors:active) {
+            #monitor-grid .monitor-group,#monitor-grid .monitor-card,.monitor-shell .monitor-boundary { border-color:CanvasText!important; background:Canvas!important; }
+            #monitor-grid .monitor-group :is(h2,strong,span,small), .monitor-timestamp, .monitor-timestamp span { color:CanvasText!important; }
+            #monitor-refresh:focus-visible { outline:2px solid Highlight!important; outline-offset:3px; }
+        }
     </style>
 
     <script src="loader.js"></script>
@@ -51,18 +82,28 @@
 <body>
     <main class="monitor-shell">
         <header class="monitor-header">
-            <div><span class="monitor-kicker">Local diagnostic console</span><h1 class="monitor-title">SYSTEM MONITOR</h1><p class="monitor-copy">A privacy-preserving snapshot of this browser and the page currently loaded. It does not claim that account, mail, API, tunnel, or inference services are healthy.</p></div>
-            <button type="button" class="monitor-refresh" id="monitor-refresh">Refresh local snapshot</button>
+            <div><span class="monitor-kicker">Local diagnostic console</span><h1 class="monitor-title">SYSTEM MONITOR</h1><p class="monitor-copy">A local snapshot of this browser and page. This monitor does not contact or test remote services.</p></div>
+            <div class="monitor-tools">
+                <button type="button" class="monitor-refresh" id="monitor-refresh">Refresh local snapshot</button>
+                <div class="monitor-timestamp"><span>Device time · last snapshot</span><strong id="snapshot-status" role="status">Pending</strong></div>
+            </div>
         </header>
-        <div class="monitor-grid" id="monitor-grid" aria-live="polite">
-            <article class="monitor-card"><span>Browser network hint</span><strong id="network-status">Checking…</strong><small id="network-note">Navigator status only; no endpoint is contacted.</small></article>
-            <article class="monitor-card"><span>Delivery context</span><strong id="context-status">Checking…</strong><small id="context-note"></small></article>
-            <article class="monitor-card"><span>Offline runtime</span><strong id="worker-status">Checking…</strong><small id="worker-note"></small></article>
-            <article class="monitor-card"><span>Browser storage</span><strong id="storage-status">Checking…</strong><small id="storage-note"></small></article>
-            <article class="monitor-card"><span>Graphics capability</span><strong id="graphics-status">Checking…</strong><small id="graphics-note"></small></article>
-            <article class="monitor-card"><span>Snapshot time</span><strong id="snapshot-status">Pending</strong><small>Local time on this device.</small></article>
+        <div class="monitor-grid monitor-group-grid" id="monitor-grid">
+            <section class="monitor-group" aria-labelledby="monitor-browser">
+                <span class="monitor-group-index">01 / browser</span>
+                <h2 id="monitor-browser">What this browser exposes</h2>
+                <article class="monitor-card"><span>Browser network hint</span><strong id="network-status">Checking…</strong><small id="network-note">Browser signal only; no site or endpoint was contacted.</small></article>
+                <article class="monitor-card"><span>Graphics API exposure</span><strong id="graphics-status">Checking…</strong><small id="graphics-note"></small></article>
+            </section>
+            <section class="monitor-group" aria-labelledby="monitor-page">
+                <span class="monitor-group-index">02 / this page</span>
+                <h2 id="monitor-page">How this page is running</h2>
+                <article class="monitor-card"><span>Delivery context</span><strong id="context-status">Checking…</strong><small id="context-note"></small></article>
+                <article class="monitor-card"><span>Offline runtime</span><strong id="worker-status">Checking…</strong><small id="worker-note"></small></article>
+                <article class="monitor-card"><span>Browser storage</span><strong id="storage-status">Checking…</strong><small id="storage-note"></small></article>
+            </section>
         </div>
-        <p class="monitor-boundary"><strong>Boundary:</strong> this page intentionally performs no health-check fetch. Service availability requires a separately authorised operational audit.</p>
+        <p class="monitor-boundary"><strong>Not checked:</strong> remote service health, connection speed, and graphics adapters. This monitor performs no health-check fetch or graphics probe.</p>
     </main>
 
     <footer class="site-footer">
@@ -80,7 +121,7 @@
             async function refreshMonitor() {
                 const online = navigator.onLine;
                 document.getElementById('network-status').textContent = online ? 'Browser online' : 'Browser offline';
-                document.getElementById('network-note').textContent = 'Navigator status only; no endpoint is contacted.';
+                document.getElementById('network-note').textContent = 'Browser signal only; no site or endpoint was contacted.';
                 document.getElementById('context-status').textContent = window.isSecureContext ? 'Secure context' : 'Non-secure context';
                 document.getElementById('context-note').textContent = `${location.protocol}//${location.host}`;
                 const workerSupported = 'serviceWorker' in navigator;
@@ -89,8 +130,8 @@
                 const estimate = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
                 document.getElementById('storage-status').textContent = estimate ? `${formatBytes(estimate.usage)} used` : 'Estimate unavailable';
                 document.getElementById('storage-note').textContent = estimate ? `${formatBytes(estimate.quota)} browser quota` : 'The browser did not expose an estimate.';
-                document.getElementById('graphics-status').textContent = navigator.gpu ? 'WebGPU available' : 'WebGL path';
-                document.getElementById('graphics-note').textContent = navigator.gpu ? 'A compatible adapter may be requested by an explicit lab action.' : 'WebGPU is not exposed; compatible pages should fall back.';
+                document.getElementById('graphics-status').textContent = navigator.gpu ? 'WebGPU API exposed' : 'WebGPU API not exposed';
+                document.getElementById('graphics-note').textContent = 'No GPU adapter or WebGL capability was tested.';
                 document.getElementById('snapshot-status').textContent = new Date().toLocaleTimeString();
             }
             document.getElementById('monitor-refresh')?.addEventListener('click', refreshMonitor);

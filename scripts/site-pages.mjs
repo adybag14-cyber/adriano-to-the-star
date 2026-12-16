@@ -62,7 +62,7 @@ export const SITE_PAGES = [
   ['mechgen.html', 'MechGen AI Reaction Design Studio | Adriano To The Star', 'Explore organic reaction mechanisms with AI-assisted chemical analysis and molecular rendering in the experimental MechGen studio.'],
   ['members.html', 'Member Directory | Adriano To The Star', 'Explore the Adriano To The Star member community and access member account tools.'],
   ['messaging.html', 'Direct Messages | Adriano To The Star', 'Access direct community messaging and conversation tools on Adriano To The Star.'],
-  ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Review current public website health and performance signals for Adriano To The Star.'],
+  ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
   ['newsletter.html', 'Space Newsletter | Adriano To The Star', 'Subscribe for Adriano To The Star updates about exoplanets, astronomy, interactive projects, and future missions.'],
   ['offline.html', 'Offline | Adriano To The Star', 'A resilient offline fallback for previously visited Adriano To The Star content.', { indexable: false }],
   ['projects.html', 'Advanced Browser Projects | Adriano To The Star', 'Launch tested WebGPU, procedural-graphics, local-AI, WebXR, peer-to-peer, and device-integration experiments from the Adriano To The Star flight lab.'],
