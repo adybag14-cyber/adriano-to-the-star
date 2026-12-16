@@ -91,6 +91,94 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+html body[data-stellar-page="games"] #main-content.vault-catalogue {
+ --vault-ink:#eef5fc;--vault-muted:#c1d2df;--vault-cue:#b5e4ea;--vault-border:#5e788b;
+ width:min(1180px,calc(100% - 40px))!important;box-sizing:border-box;margin-inline:auto;
+}
+html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-index-hero {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(108px,18%);gap:1rem;align-items:center;
+ position:relative;isolation:isolate;box-sizing:border-box;margin:.7rem 0 .83rem;padding:clamp(.95rem,2.8vw,2.05rem) clamp(1.05rem,3vw,2.46rem);
+ color:var(--vault-ink);border:1px solid #62788a!important;border-radius:16px!important;
+ background:radial-gradient(ellipse at 84% 8%,#193747cf,transparent 60%),linear-gradient(132deg,#131f2deb,#101a27ec)!important;
+}
+.vault-catalogue .vault-kicker {margin:0!important;color:var(--vault-cue);font:700 .73rem/1.42 ui-monospace,monospace!important;letter-spacing:.12em;text-transform:uppercase}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #vault-title {margin:.38rem 0 .54rem;color:var(--vault-ink);font-size:clamp(2.38rem,5.65vw,5.4rem)!important;line-height:.99!important;letter-spacing:-.064em;text-transform:none;text-align:left}
+.vault-catalogue #vault-title em {font-family:Georgia,serif;font-weight:400}
+.vault-catalogue .vault-lede {margin:0!important;max-width:59ch;color:var(--vault-muted)!important;font:400 clamp(.95rem,1.3vw,1.15rem)/1.45 system-ui,sans-serif!important}
+.vault-catalogue .vault-register {width:100%;height:auto;display:block;color:var(--vault-cue)}
+html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-index-controls,
+html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-results {margin:0 0 .76rem;padding:0}
+html body[data-stellar-page="games"] #main-content.vault-catalogue .search-filter-section {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(155px,.32fr);gap:.44rem .65rem;margin:0;
+ box-sizing:border-box;padding:.66rem .83rem .64rem;border:1px solid #627d8f;border-radius:13px;background:#0f1b29;
+}
+.vault-catalogue .vault-field {min-width:0;display:grid;gap:.27rem}
+.vault-catalogue .vault-field label {color:var(--vault-ink);font:650 .75rem/1.25 system-ui,sans-serif;}
+html body[data-stellar-page="games"] #main-content.vault-catalogue :is(#game-search,#game-sort) {
+ min-width:0;width:100%;height:44px;box-sizing:border-box;padding:.48rem .58rem;border:1px solid #849fae!important;
+ border-radius:8px!important;color:var(--vault-ink);background:#081422!important;font:500 .91rem/1.25 system-ui,sans-serif!important;
+}
+.vault-catalogue #game-count {grid-column:1/-1;margin:0!important;color:var(--vault-muted)!important;font:550 .79rem/1.35 system-ui,sans-serif!important}
+.vault-catalogue [hidden] {display:none!important}
+.vault-catalogue .vault-results-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .46rem;margin:.55rem 0 .36rem}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #vault-results-heading {margin:.5rem 0 .34rem;color:var(--vault-ink);font-size:clamp(1.17rem,2.5vw,1.61rem);line-height:1.2;text-align:left;scroll-margin-top:calc(var(--header-height, 72px) + 18px)}
+.vault-catalogue #vault-pagination-jump {display:inline-flex;min-height:44px;align-items:center;padding:.35rem .36rem;color:var(--vault-cue);font:650 .79rem/1.25 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-connection-status {
+ display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.47rem .55rem;
+ margin:0 0 .53rem;padding:.54rem .7rem;border:1px solid #77899a!important;border-radius:10px!important;background:#142333!important;
+ color:var(--vault-ink);
+}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-connection-message {margin:0!important;color:var(--vault-ink)!important;font:500 .85rem/1.38 system-ui,sans-serif!important}
+html body[data-stellar-page="games"] #main-content.vault-catalogue :is(#archive-retry-connection,.games-pager button) {
+ margin:0;min-height:44px;padding:.35rem .66rem;border:1px solid #a5b7c3!important;border-radius:8px!important;
+ background:rgba(3,6,11,.83)!important;color:#f0f6fd!important;font:650 .83rem/1.2 system-ui,sans-serif;
+}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid {margin:.38rem 0 0;gap:.46rem;grid-template-columns:repeat(3,minmax(0,1fr));display:grid}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card {
+ display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.26rem .43rem;
+ width:100%;min-width:0;min-height:50px;padding:.39rem .56rem;margin:0;box-sizing:border-box;border:1px solid #698294!important;
+ border-radius:9px!important;background:rgba(4,10,18,.86)!important;color:#e8f1f7!important;text-align:left;
+ animation:none;transition:none;
+}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card:disabled {background:#12212e!important;color:#c9d8e2!important;opacity:1}
+html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card:enabled:hover {background:rgba(2,5,8,.95)!important;transform:none}
+.vault-catalogue .game-thumbnail {display:grid!important;align-items:center;grid-template-columns:1.04rem minmax(0,1fr);gap:.35rem;min-height:0!important;min-width:0;width:auto!important;padding:0!important;background:none!important}
+.vault-catalogue .game-thumbnail .play-icon {color:var(--vault-cue);font:700 .86rem/1 system-ui,sans-serif;margin:0!important}
+.vault-catalogue .game-thumbnail .game-name {margin:0!important;text-align:left;overflow-wrap:anywhere;font:650 .86rem/1.27 system-ui,sans-serif!important}
+.vault-catalogue .game-size {margin:0!important;color:var(--vault-muted);font:650 .74rem/1.25 ui-monospace,monospace!important;white-space:nowrap}
+.vault-catalogue .game-availability {grid-column:1/-1;padding:.08rem 0 0;color:var(--vault-muted)}
+.vault-catalogue .game-publisher-entry {gap:.35rem}
+.vault-catalogue .vault-no-script {border:1px solid var(--vault-border);padding:.8rem .85rem;border-radius:9px;background:#142333;color:var(--vault-ink);margin:.4rem 0 .55rem}
+html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-results > a.cta-button {
+ display:inline-flex;min-height:44px;align-items:center;margin:.75rem 0 0!important;padding:.37rem .46rem;
+ color:var(--vault-muted)!important;background:transparent!important;text-decoration:underline;
+ font:600 .83rem/1.35 system-ui,sans-serif;border:0!important;box-shadow:none!important;
+}
+html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,input,select,[tabindex]):focus-visible {outline:2px solid #fff!important;outline-offset:3px}
+@media(max-width:800px){html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px) {
+ html body[data-stellar-page="games"] #main-content.vault-catalogue {width:calc(100% - 32px)!important}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-index-hero {grid-template-columns:minmax(0,1fr);margin:.38rem 0 .59rem;padding:.69rem .74rem;}
+ .vault-catalogue .vault-register {position:absolute;inset:.45rem .41rem auto auto;width:23%;opacity:.42;z-index:-1}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #vault-title {max-width:90%;font-size:clamp(2.18rem,10.2vw,3.45rem)!important}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue .search-filter-section {grid-template-columns:minmax(0,1fr) minmax(103px,.57fr);padding:.47rem .55rem}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid {grid-template-columns:1fr}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-connection-status {grid-template-columns:minmax(0,1fr);padding:.47rem .66rem}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-retry-connection {justify-self:start}
+}
+@media(max-height:455px) and (min-width:560px) {
+ html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-index-hero {padding:.48rem .74rem;margin:.26rem 0 .46rem;}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #vault-title {font-size:2.35rem!important;margin:.23rem 0 .33rem}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-lede {font-size:.84rem!important}
+}
+@media(forced-colors:active) {
+ .vault-catalogue .vault-register {display:none}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(.vault-index-hero,.search-filter-section,#archive-connection-status,#game-search,#game-sort,#games-grid .game-card,#archive-retry-connection,.games-pager button) {background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card:disabled {color:GrayText!important}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,input,select,[tabindex]):focus-visible {outline-color:Highlight!important}
+}
+    </style>
 </head>
 <body>
     <header class="site-header">
@@ -102,41 +190,55 @@
         </div>
     </header>
 
-    <main id="main-content">
-        <section class="content-section" data-entrance="slideUp">
-            <div class="content-container">
-                <div class="section-header">
-                    <h1 class="section-title">LEGACY GAMES VAULT</h1>
-                    <p class="section-subtitle">A searchable, paginated preservation catalogue powered by Ruffle-compatible browser emulation.</p>
-                </div>
+    <main id="main-content" class="vault-catalogue">
+        <section class="vault-index-hero" aria-labelledby="vault-title">
+            <div>
+                <p class="vault-kicker">Games archive / Catalogue desk</p>
+                <h1 id="vault-title">Legacy <em>games vault.</em></h1>
+                <p class="vault-lede">Search the catalogue here. Playback needs the remote archive and a compatible browser emulator.</p>
             </div>
+            <svg class="vault-register" width="164" height="90" viewBox="0 0 164 90" aria-hidden="true" focusable="false">
+                <g fill="none" stroke="currentColor" stroke-width="1.2">
+                    <rect x="14" y="12" width="109" height="21" rx="5" opacity=".44"/><rect x="24" y="33" width="109" height="21" rx="5" opacity=".68"/><rect x="34" y="54" width="109" height="23" rx="5"/>
+                    <path d="M46 65h33m-33 5h24M136 19h15v13m-7 10h12m-6-6v12M13 55v19h13"/>
+                    <circle cx="126" cy="65" r="3.4"/><circle cx="116" cy="65" r="3.4" opacity=".56"/>
+                </g>
+            </svg>
         </section>
 
-        <section class="content-section" data-entrance="slideUp">
-            <div class="content-container">
-                <div class="search-filter-section" role="search">
-                    <label class="sr-only" for="game-search">Search the games archive</label>
-                    <input type="search" id="game-search" placeholder="Search the archive…" class="game-search-input" autocomplete="off">
-                    <label class="sr-only" for="game-sort">Sort archived games</label>
-                    <select id="game-sort" class="game-sort" aria-label="Sort archived games">
+        <section class="vault-index-controls" aria-label="Catalogue controls">
+            <div class="search-filter-section" role="search">
+                <div class="vault-field">
+                    <label for="game-search">Search archived titles</label>
+                    <input type="search" id="game-search" placeholder="Find a title" class="game-search-input" autocomplete="off">
+                </div>
+                <div class="vault-field">
+                    <label for="game-sort">Sort results</label>
+                    <select id="game-sort" class="game-sort">
                         <option value="name-asc">Name A–Z</option>
                         <option value="name-desc">Name Z–A</option>
                         <option value="size-asc">Smallest first</option>
                         <option value="size-desc">Largest first</option>
                     </select>
-                    <p id="game-count" class="game-count" role="status">Loading the same-origin catalogue…</p>
                 </div>
+                <p id="game-count" class="game-count" role="status">Loading the same-origin catalogue…</p>
             </div>
         </section>
 
-        <section class="content-section" data-entrance="slideUp">
-            <div class="content-container">
-                <div id="games-grid" class="games-grid"></div>
-                <div id="loading-indicator" class="loading-indicator" role="status">Loading games…</div>
+        <section class="vault-results" aria-labelledby="vault-results-heading">
+            <noscript>
+                <style>.vault-catalogue .vault-index-controls,.vault-catalogue #loading-indicator,.vault-catalogue .vault-results-head{display:none!important}</style>
+                <p class="vault-no-script">JavaScript is off. Search, paging and browser playback are unavailable here. The rest of the site’s navigation still works.</p>
+            </noscript>
+            <div class="vault-results-head">
+                <h2 id="vault-results-heading" tabindex="-1">Catalogue results</h2>
+                <a id="vault-pagination-jump" href="#vault-page-controls" aria-label="Skip to page controls" hidden>Page controls</a>
+            </div>
+            <div id="games-grid" class="games-grid"></div>
+            <div id="loading-indicator" class="loading-indicator" role="status">Loading games…</div>
                 <a href="https://mega.nz/folder/loEEwSyK#jSp-o-9ZdcUbV9aXlKd3AA" target="_blank" rel="noopener noreferrer" class="cta-button" style="margin-top: 2rem;">
                     Download from MEGA
                 </a>
-            </div>
         </section>
 
         <div id="game-modal" class="game-modal" role="dialog" aria-modal="true" aria-labelledby="game-modal-title" aria-hidden="true" style="display: none;">

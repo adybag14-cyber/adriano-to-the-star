@@ -270,6 +270,8 @@ class RuffleGamesManager {
             }
 
             document.querySelector('.games-pager')?.remove();
+            const skipPaging = document.getElementById('vault-pagination-jump');
+            if (skipPaging) skipPaging.hidden = true;
             if (this.filteredGames.length === 0) {
                 gamesGrid.innerHTML = '<div class="no-games"><p>No games found. Try a different search term.</p></div>';
                 if (gameCount) {
@@ -318,6 +320,8 @@ class RuffleGamesManager {
             if (totalPages > 1) {
                 const pager = document.createElement('nav');
                 pager.className = 'games-pager';
+                pager.id = 'vault-page-controls';
+                pager.tabIndex = -1;
                 pager.setAttribute('aria-label', 'Games archive pages');
                 pager.innerHTML = `
                     <button type="button" data-page="previous" ${this.currentPage === 1 ? 'disabled' : ''}>Previous</button>
@@ -328,12 +332,14 @@ class RuffleGamesManager {
                     if (!action) return;
                     this.currentPage += action === 'next' ? 1 : -1;
                     this.renderGames();
-                    const nextControl = document.querySelector(`.games-pager [data-page="${action}"]:not([disabled])`) || document.querySelector('.games-pager button:not([disabled])');
-                    nextControl?.focus({ preventScroll: true });
-                    const still = window.__itaMotionPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    document.getElementById('games-grid')?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
+                    const heading = document.getElementById('vault-results-heading');
+                    if (heading) {
+                        heading.focus({ preventScroll: true });
+                        heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+                    }
                 });
                 gamesGrid.after(pager);
+                if (skipPaging) skipPaging.hidden = false;
             }
 
             this.log(`✅ Rendered ${this.filteredGames.length} game cards`, 'success');
