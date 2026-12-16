@@ -32,7 +32,7 @@ export const FLIGHT_EXEMPT_PAGES = [
 export const SITE_PAGES = [
   ['index.html', 'Interstellar Travel Agency | Explore Worlds Beyond Earth', 'Explore exoplanets, future routes, interactive star maps, space technology, and research from the Adriano To The Star interstellar travel concept.'],
   ['about.html', 'About the Project | Adriano To The Star', 'A short introduction to the Adriano To The Star space education and browser-experiment project.', { breadcrumbI18n: 'pages.aboutExperience.title' }],
-  ['ai-fairness.html', 'AI Fairness for Space Research | Adriano To The Star', 'Review practical fairness principles, bias checks, and responsible-AI safeguards for models used across the Adriano To The Star research platform.'],
+  ['ai-fairness.html', 'AI Fairness for Space Research | Adriano To The Star', 'Learn the difference between the curated Stellar AI demo, optional on-device Bonsai, and browser-local metrics. These readouts do not measure fairness.'],
   ['ai-metrics-dashboard.html', 'AI Model Performance Metrics | Adriano To The Star', 'Explore model quality, latency, reliability, and evaluation metrics for artificial-intelligence experiments on Adriano To The Star.'],
   ['ai-predictions.html', 'AI Predictions for Exoplanet Research | Adriano To The Star', 'Read the proposal for a Kepler discovery model, try an illustrative transit and inspect catalogue evidence.'],
   ['analytics-dashboard.html', 'Space Platform Analytics | Adriano To The Star', 'Explore high-level activity, discovery, engagement, and platform metrics across Adriano To The Star.'],

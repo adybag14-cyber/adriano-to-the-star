@@ -10,7 +10,7 @@
     <link rel="canonical" href="https://adrianotothestar.com/ai-fairness.html">
     <!-- Open Graph -->
     <meta property="og:title" content="AI & Fairness - Adriano To The Star">
-    <meta property="og:description" content="How Adriano To The Star uses AI and monitors fairness.">
+    <meta property="og:description" content="Learn what these AI pages do and what their local metrics do not establish.">
     <meta property="og:url" content="https://adrianotothestar.com/ai-fairness.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
@@ -65,28 +65,77 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+        body[data-stellar-page="ai-fairness"] main .fairness-reader { max-width:62rem; margin-inline:auto; color:#d2dcec; }
+        body[data-stellar-page="ai-fairness"][data-site-header="home"] main .page-hero { min-height:clamp(15rem,25vw,23rem)!important; }
+        .fairness-instrument { padding-block:1.4rem; border-block-start:1px solid #344356; }
+        .fairness-instrument :is(h2,h3) { color:#f2f5fc; }
+        body[data-stellar-page="ai-fairness"] main .fairness-instrument > h2 { text-align:left!important; margin:.3rem 0 .85rem; line-height:1.11; letter-spacing:-.035em; }
+        .fairness-kicker,.fairness-tag { color:#b1e4ed; font:600 .73rem/1.4 ui-monospace,monospace; letter-spacing:.11em; text-transform:uppercase; }
+        .fairness-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.68rem; }
+        .fairness-card { min-width:0; padding:clamp(.86rem,2vw,1.25rem); border:1px solid #3a4e64; border-radius:.72rem; background:linear-gradient(142deg,#112039,#091223 72%); }
+        .fairness-card h3 { margin:.39rem 0 .5rem; letter-spacing:-.028em; }
+        .fairness-card p,.fairness-instrument dd,.fairness-limit p:not(.fairness-kicker) { margin:.42rem 0; color:#c3d0e4; line-height:1.55; }
+        .fairness-readouts { display:grid; gap:.26rem; margin:.6rem 0 0; }
+        .fairness-readouts > div { padding:.64rem 0; border-top:1px solid #324156; }
+        .fairness-readouts dt { color:#f0f4fb; font-weight:620; }
+        .fairness-reader .fairness-link { min-height:44px; display:inline-flex; align-items:center; color:#c1f0f4; text-decoration:underline; text-underline-offset:.23em; }
+        .fairness-reader .fairness-link:focus-visible { outline:2px solid #d8f4fb; outline-offset:3px; }
+        .fairness-limit { border-inline-start:2px solid #7399ac; padding-inline:1rem; background:#0b1627; border-radius:.3rem; }
+        @media(max-width:670px) {
+            body[data-stellar-page="ai-fairness"][data-site-header="home"] main .page-hero { min-height:0!important; padding-block:1.7rem 1.45rem!important; }
+            .fairness-grid { grid-template-columns:minmax(0,1fr); }
+            .fairness-instrument { padding-block:.85rem; }
+        }
+        @media(forced-colors:active) {
+            :is(.fairness-card,.fairness-limit) { border-color:CanvasText!important; background:Canvas!important; }
+            .fairness-reader :is(h2,h3,dt,dd,p,span) { color:CanvasText!important; }
+            .fairness-reader .fairness-link { color:LinkText!important; }
+            .fairness-reader .fairness-link:focus-visible { outline:2px solid Highlight!important; }
+        }
+    </style>
 </head>
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>AI &amp; Fairness</h1>
-            <p class="page-subtitle">How Adriano To The Star uses AI and monitors fairness</p>
+            <p class="page-subtitle">What Stellar AI actually does, what the dashboards count, and what those counts cannot tell you.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
-            <div class="content-container" style="max-width: 960px; margin: 0 auto;">
-                <h2 style="color: #67e8f9; margin-bottom: 1rem;">Where AI Is Used</h2>
-                <p>This site uses AI in focused places to enhance the experience: Stellar AI chat, smart search suggestions, and natural-language discovery.</p>
-
-                <h2 style="color: #67e8f9; margin: 2rem 0 1rem;">Fairness &amp; Governance</h2>
-                <ul style="line-height: 1.8; opacity: 0.9;">
-                    <li><strong>Text Classification:</strong> User text is classified to monitor sensitive patterns consistently across all features.</li>
-                    <li><strong>Bias Detection:</strong> Many AI events attach a fairness object summarizing model health and simple bias metrics.</li>
-                    <li><strong>Safety Posture:</strong> Automatic audits check that core AI governance features are available on every relevant page.</li>
-                </ul>
-
-                <h2 style="color: #67e8f9; margin: 2rem 0 1rem;">Developer Tools</h2>
-                <p>Maintainers can use built-in tools to inspect AI behavior, including the AI Usage Overview and AI Fairness Overview cards in the Analytics Dashboard.</p>
+            <div class="content-container fairness-reader">
+                <section class="fairness-instrument" aria-labelledby="fairness-modes">
+                    <p class="fairness-kicker">01 / HOW THE CHAT WORKS</p>
+                    <h2 id="fairness-modes">Two modes, different outputs</h2>
+                    <div class="fairness-grid">
+                        <article class="fairness-card">
+                            <span class="fairness-tag">DEFAULT MODE</span>
+                            <h3>Curated offline demo</h3>
+                            <p>Stellar AI matches built-in topics to fixed educational text. The demo does not generate answers.</p>
+                        </article>
+                        <article class="fairness-card">
+                            <span class="fairness-tag">OPTIONAL MODEL</span>
+                            <h3>On-device Bonsai</h3>
+                            <p>Press <strong>Load model</strong> to download the selected model. Replies in this mode are generated on your device through WebGPU after the model is ready. Hardware and browser support vary.</p>
+                        </article>
+                    </div>
+                    <a class="fairness-link" href="stellar-ai.html">Open Stellar AI</a>
+                </section>
+                <section class="fairness-instrument" aria-labelledby="fairness-readouts">
+                    <p class="fairness-kicker">02 / WHAT YOU CAN CHECK</p>
+                    <h2 id="fairness-readouts">Three different readouts</h2>
+                    <dl class="fairness-readouts">
+                        <div><dt>Stellar AI’s Metrics dialog</dt><dd>Shows chat and message counts stored in this browser, the selected mode, and whether Bonsai is ready in this tab. Open <strong>Metrics</strong> on Stellar AI to see it.</dd></div>
+                        <div><dt>Model Metrics dashboard</dt><dd>Shows the requests recorded on that page, including completion without error, timing, and estimated tokens. It does not read activity from Stellar AI or other tabs. <a class="fairness-link" href="ai-metrics-dashboard.html">Open Model Metrics</a></dd></div>
+                        <div><dt>Platform Analytics snapshot</dt><dd>Shows saved worlds, planet claims, interactions in the selected range and whether a graphics API is exposed, all for this browser. It does not measure model use or fairness. <a class="fairness-link" href="analytics-dashboard.html">Open Platform Analytics</a></dd></div>
+                    </dl>
+                </section>
+                <section class="fairness-instrument fairness-limit" aria-labelledby="fairness-limits">
+                    <p class="fairness-kicker">03 / LIMITS OF THE EVIDENCE</p>
+                    <h2 id="fairness-limits">Activity is not a fairness test</h2>
+                    <p>These pages do not report answer correctness, group-level error rates, or an evaluated fairness score. Their readouts are not evidence of an automated fairness audit or cross-feature classification. Treat model replies as suggestions and check important claims against the underlying sources.</p>
+                    <p>For information about data handling and optional services, see the <a class="fairness-link" href="privacy.html">Privacy Centre</a>.</p>
+                </section>
             </div>
         </section>
     </main>
