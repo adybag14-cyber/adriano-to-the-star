@@ -55,6 +55,12 @@
       this.hits=[];
     }
 
+    readContrastPalette(active) {
+      if (!active) { this.contrast=null;return; }
+      const css=getComputedStyle(this.domElement);
+      this.contrast={ink:css.color,paper:css.backgroundColor};
+    }
+
     resize(width,height) {
       this.width=width;
       this.height=height;
@@ -78,7 +84,7 @@
 
     paint({yaw,pitch,radius,stars,selectedId}) {
       const ctx=this.context;
-      const {width:w,height:h,ratio}=this;
+      const {width:w,height:h,ratio,contrast}=this;
       const camera=frame(yaw,pitch);
       const cx=w*.5, cy=h*.5;
       const extent=stars.reduce((r,star)=>Math.max(r,star.distancePc||0),15);
@@ -93,25 +99,44 @@
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.clearRect(0,0,w,h);
       ctx.lineWidth=1;
-      ctx.strokeStyle='rgba(126,174,214,.30)';
+      ctx.strokeStyle=contrast?.ink || 'rgba(126,174,214,.30)';
+      if (contrast) ctx.globalAlpha=.49;
       for (const ring of [5,10,15,20,25]) {
         ctx.beginPath();
         ctx.ellipse(cx,cy,ring*px,Math.max(.01,ring*px*Math.abs(camera.sp)),0,0,Math.PI*2);
         ctx.stroke();
       }
       ctx.setLineDash([2,6]);
-      ctx.strokeStyle='rgba(169,195,233,.44)';
+      ctx.strokeStyle=contrast?.ink || 'rgba(169,195,233,.44)';
+      if (contrast) ctx.globalAlpha=.61;
       for (const axis of ['xPc','yPc','zPc']) {
         const a={xPc:0,yPc:0,zPc:0,[axis]:-28};
         line(screen(a),screen({...a,[axis]:28}));
       }
       ctx.setLineDash([]);
+      if (contrast) ctx.globalAlpha=1;
       this.hits=stars.map(star=>({star,...screen(star.coordinatesPc)}))
         .filter(p=>p.x>=0 && p.y>=0 && p.x<w && p.y<h).sort((a,b)=>a.depth-b.depth);
       let target;
       for (const p of this.hits) {
         const sol=p.star.id==='sol', host=p.star.kind==='planet-host';
         const r=sol?4.8:host?2.6:2.1;
+        if (contrast) {
+          // Shape, not brightness or colour, distinguishes the three classes.
+          ctx.fillStyle=ctx.strokeStyle=contrast.ink;
+          ctx.lineWidth=1.35;
+          if (sol) {
+            ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+            line({x:p.x-8,y:p.y},{x:p.x+8,y:p.y});
+            line({x:p.x,y:p.y-8},{x:p.x,y:p.y+8});
+          } else if (host) {
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+          } else {
+            ctx.strokeRect(p.x-r,p.y-r,r*2,r*2);
+          }
+          if (p.star.id===selectedId) target=p;
+          continue;
+        }
         const ink=sol?'#ff9f6c':host?'#83e9f8':'#efeffb';
         ctx.fillStyle=ink;
         ctx.globalAlpha=.16;
@@ -126,19 +151,24 @@
         if (p.star.id===selectedId) target=p;
       }
       if (target) {
-        ctx.strokeStyle='#ffaf8b';
+        ctx.strokeStyle=contrast?.ink || '#ffaf8b';
         ctx.lineWidth=1.3;
         ctx.setLineDash([3,4]);
         line({x:cx,y:cy},target);
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(target.x,target.y,9,0,Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(target.x,target.y,9,0,Math.PI*2);
+        if (contrast) {
+          ctx.strokeStyle=contrast.paper;ctx.lineWidth=3.8;ctx.stroke();
+          ctx.strokeStyle=contrast.ink;ctx.lineWidth=1.6;
+        }
+        ctx.stroke();
         ctx.font='600 12px Outfit, sans-serif';
         const label=target.star.name;
         const tw=Math.min(w-20,ctx.measureText(label).width+16);
         const x=Math.max(10,Math.min(w-tw-10,target.x+16));
         const y=Math.max(30,Math.min(h-26,target.y-16));
-        ctx.fillStyle='rgba(3,7,16,.94)'; ctx.fillRect(x,y-16,tw,23);
-        ctx.fillStyle='#fff4ed'; ctx.fillText(label,x+8,y,Math.max(1,tw-16));
+        ctx.fillStyle=contrast?.ink || 'rgba(3,7,16,.94)'; ctx.fillRect(x,y-16,tw,23);
+        ctx.fillStyle=contrast?.paper || '#fff4ed'; ctx.fillText(label,x+8,y,Math.max(1,tw-16));
       }
       this.pointsOnCanvas=this.hits.length;
     }
@@ -205,6 +235,17 @@
         : 'Interactive perspective view of the local stellar neighbourhood.');
       this.canvas.setAttribute('aria-describedby','tracker-scene-help');
       container.replaceChildren(this.canvas);
+      if (this.plate) {
+        this.contrastQuery=matchMedia('(forced-colors: active)');
+        this.paletteQuery=matchMedia('(prefers-color-scheme: dark)');
+        this.onContrast=()=>{
+          this.plate.readContrastPalette(this.contrastQuery.matches);
+          this.invalidate();
+        };
+        this.contrastQuery.addEventListener('change',this.onContrast);
+        this.paletteQuery.addEventListener('change',this.onContrast);
+        this.onContrast();
+      }
       this.resize();
       this.setStars(stars);
       this.bindEvents();
@@ -547,6 +588,8 @@
       cancelAnimationFrame(this.frameHandle);
       this.resizeObserver?.disconnect();
       this.intersectionObserver?.disconnect();
+      this.contrastQuery?.removeEventListener('change',this.onContrast);
+      this.paletteQuery?.removeEventListener('change',this.onContrast);
       window.removeEventListener('resize', this.onResize);
       document.removeEventListener('visibilitychange', this.onVisibility);
       const canvas = this.canvas;
