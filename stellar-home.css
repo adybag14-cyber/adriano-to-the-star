@@ -943,3 +943,18 @@ html[data-stellar-art="deferred"] [data-stellar-plate]:not([data-plate-ready]),
 html[data-stellar-art="deferred"] [data-stellar-plate]:not([data-plate-ready])::before {
   background-image: none;
 }
+
+body[data-stellar-family="home"] .hero-actions button.soundtrack[aria-pressed="true"] .equalizer {
+  color: #b2e9dd;
+}
+@media (max-width: 480px) {
+  body[data-stellar-family="home"] .hero-actions button.soundtrack[aria-pressed="true"] {
+    border-color: #9ddfd2 !important;
+    background: #0b232b !important;
+  }
+}
+@media (forced-colors: active) {
+  body[data-stellar-family="home"] .hero-actions button.soundtrack[aria-pressed="true"] {
+    border-color: Highlight !important;
+  }
+}

@@ -16,9 +16,10 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const economy = navigator.connection?.saveData || navigator.deviceMemory <= 2;
   const slides = [
-    { name: 'Kepler-452 b', image: 'rings' },
-    { name: 'A spiral galaxy', image: 'andromeda' },
-    { name: 'Orbital approach', image: 'landfall' },
+    { name: 'First light', image: 'first-light', effect: 3 },
+    { name: 'Kepler-452 b', image: 'rings', effect: 0 },
+    { name: 'A spiral galaxy', image: 'andromeda', effect: 1 },
+    { name: 'Orbital approach', image: 'landfall', effect: 2 },
   ];
 
   const vertex = `#version 300 es
@@ -112,6 +113,16 @@
         tint += body*(pressure-.42)*vec3(.49,.27,.52);
         light += corona(local,t*.53)*.39;
         light += vec3(.69,.81,1.)*dust(vec2(local.x, lane)*58.+vec2(t*.11,0.),t)*body;
+      } else if (scene == 3) {
+        // Register this thin auroral layer to the illustrated limb; don't
+        // displace the poster, smear its edge or add a render pass.
+        vec2 local = p - vec2(1.469,.990);
+        float limb = length(local) - .942;
+        float band = exp(-abs(limb)*126.) *
+          smoothstep(.49,.62,p.x) * (1.-smoothstep(1.17,1.34,p.x));
+        float veil = noise(vec2(p.x*16.-t*.064,p.y*19.+t*.052));
+        light += vec3(.22,.69,.60)*band*(.018+.032*veil);
+        sky = smoothstep(-.003,.022,limb);
       } else {
         float horizon = .703 + .057*(p.x-.8);
         sky = 1.-smoothstep(.52,.7,p.y);
@@ -175,7 +186,7 @@
     return {
       upload() {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plate);
-        gl.uniform1i(scene, current);
+        gl.uniform1i(scene, slides[current].effect);
         if (gl.getError() !== gl.NO_ERROR) throw new Error('Plate upload failed.');
       },
       resize() {
