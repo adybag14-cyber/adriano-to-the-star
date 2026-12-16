@@ -11,8 +11,15 @@
             <canvas id="nebula" aria-label="Interactive nebula gas and dust simulation"></canvas>
         </main>
         <aside class="nebula-controls" aria-labelledby="nebula-title">
-            <a href="../../projects.html">← Back to Projects</a>
-            <h1 id="nebula-title">Fluid Nebula <span>V5</span></h1>
+            <header class="nebula-command-deck">
+                <a href="../../projects.html">← Back to Projects</a>
+                <div class="nebula-command-line">
+                    <h1 id="nebula-title">Fluid Nebula <span>V5</span></h1>
+                    <button id="pause-nebula" type="button" aria-pressed="false">Pause simulation</button>
+                </div>
+                <p class="nebula-scroll-cue" id="nebula-scroll-cue"><span class="nebula-mode-unset">Fluid study</span><span class="nebula-mode-cpu">CPU compatibility path</span><span class="nebula-mode-gpu">WebGL2 volume renderer</span><span class="nebula-mode-failed">Renderer unavailable</span> <span aria-hidden="true">·</span> Scroll for tuning <span aria-hidden="true">↓</span></p>
+            </header>
+            <div class="nebula-scroll-body" role="region" aria-label="Fluid simulation settings" aria-describedby="nebula-scroll-cue" tabindex="0">
             <p>Drag through the cloud to stir gas and dust.</p>
             <label for="quality">Simulation detail</label
             ><select id="quality">
@@ -33,7 +40,6 @@
                 <option value="0">Hydrogen / oxygen visualization</option>
                 <option value="1" selected>Narrowband false colour</option>
             </select>
-            <button id="pause-nebula" type="button" aria-pressed="false">Pause simulation</button>
             <div class="actions">
                 <button id="reset-nebula" type="button">Reset field</button
                 ><button id="new-nebula" type="button">New nebula</button>
@@ -53,6 +59,7 @@
                     Changing resolution restarts the same seed.
                 </p>
             </details>
+            </div>
         </aside>
         <div id="nebula-telemetry" aria-live="off"></div>
         <script type="module" src="nebula-v5.js"></script>

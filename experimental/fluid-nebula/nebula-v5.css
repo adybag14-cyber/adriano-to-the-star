@@ -167,3 +167,60 @@ a:focus-visible {
         font-size: 10px;
     }
 }
+
+/* The actual control remains present and usable while the lower settings scroll. */
+body[data-stellar-page="fluid-nebula"] .nebula-controls {
+    display:flex; flex-direction:column; overflow:hidden; padding:0; min-height:0;
+}
+.nebula-command-deck {
+    flex:0 0 auto; min-width:0; position:relative; z-index:1;
+    padding:12px 14px 9px; border-block-end:1px solid #38495f;
+    background:linear-gradient(115deg,#122036,#0c1425 74%);
+}
+body[data-stellar-page="fluid-nebula"] .nebula-command-deck > a {
+    display:inline-flex; align-items:center; min-height:28px;
+    color:#b8ccde; font-size:12px; text-underline-offset:.21em;
+}
+.nebula-command-line {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
+}
+body[data-stellar-page="fluid-nebula"] .nebula-command-line h1 {
+    margin:.2rem 0; line-height:1.12; font-size:clamp(1.03rem,3.7vw,1.32rem);
+}
+body[data-stellar-page="fluid-nebula"] .nebula-command-line h1 span { align-self:center; white-space:nowrap; }
+body[data-stellar-page="fluid-nebula"] .nebula-command-line #pause-nebula {
+    min-height:44px; min-width:44px; width:auto; margin:0; padding:.43rem .57rem;
+    background:rgba(5,8,14,.83); color:#f3f8ff; border-color:#62758a;
+    white-space:nowrap; line-height:1.2;
+}
+body[data-stellar-page="fluid-nebula"] .nebula-command-line #pause-nebula[aria-pressed="true"] {
+    border-color:#ddeaf5; text-decoration:underline; text-underline-offset:.23em;
+}
+body[data-stellar-page="fluid-nebula"] .nebula-command-line #pause-nebula:disabled {
+    opacity:.65; text-decoration:none;
+}
+.nebula-scroll-cue { margin:.64rem 0 0; font-size:.72rem; line-height:1.38; color:#bfd2e3; }
+.nebula-scroll-cue :is(.nebula-mode-cpu,.nebula-mode-gpu,.nebula-mode-failed) { display:none; }
+body:has(#nebula[data-renderer="cpu-fluid-v5"]) .nebula-mode-cpu { display:inline; }
+body:has(#nebula[data-renderer="webgl2-fluid-v5"]) .nebula-mode-gpu { display:inline; }
+body:has(#nebula[data-renderer]) .nebula-mode-unset { display:none; }
+body:has(#pause-nebula:disabled) .nebula-mode-failed { display:inline; }
+body:has(#pause-nebula:disabled) :is(.nebula-mode-cpu,.nebula-mode-gpu,.nebula-mode-unset) { display:none; }
+.nebula-scroll-body {
+    min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
+    padding:12px 14px 17px; scroll-padding-block:.75rem; scrollbar-width:thin;
+}
+.nebula-scroll-body > p { margin:0 0 .65rem; color:#b8c7d9; font-size:.76rem; line-height:1.48; }
+.nebula-scroll-body:focus-visible { outline:2px solid #b5c8ff; outline-offset:-3px; }
+@media (max-width:700px) {
+    body[data-stellar-page="fluid-nebula"] .nebula-controls { max-height:clamp(164px,34dvh,310px); }
+}
+@media(max-height:510px) and (orientation:landscape) {
+    body[data-stellar-page="fluid-nebula"] .nebula-controls { max-height:calc(100dvh - 82px); }
+}
+@media(forced-colors:active) {
+    .nebula-command-deck { background:Canvas!important; color:CanvasText!important; border-color:CanvasText!important; }
+    .nebula-command-deck :is(a,h1,p,span) { color:CanvasText!important; }
+    body[data-stellar-page="fluid-nebula"] .nebula-command-line #pause-nebula { background:ButtonFace!important; color:ButtonText!important; border-color:ButtonText!important; }
+    .nebula-scroll-body:focus-visible,#pause-nebula:focus-visible { outline:2px solid Highlight!important; }
+}
