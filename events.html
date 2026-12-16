@@ -107,10 +107,16 @@ main .ita-event-exhibit .ita-event-facts dd{margin:.17rem 0 0;color:var(--ex-fg)
 main .ita-event-exhibit :is(#event-more-info,#event-more-panel a){box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;max-width:100%;min-height:44px;margin:.6rem 0 0;padding:.45rem .78rem;border:1px solid var(--ex-key);border-radius:.33rem;background:transparent;color:var(--ex-key);font-size:.89rem;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:center;text-transform:none;white-space:normal;opacity:1;transition:none}
 main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):hover{background:var(--ex-key);color:var(--ex-bg)}
 main .ita-event-exhibit #event-more-panel{margin-top:.74rem;padding:.66rem;border-inline-start:2px solid var(--ex-edge);border-radius:.25rem;background:var(--ex-inset)}
-main .ita-event-exhibit #event-more-panel[hidden]{display:none}
+main .ita-event-exhibit summary#event-more-info{display:inline-grid;place-items:center;align-items:center;cursor:pointer;list-style:none;color:#f8f9ff;background:rgba(4,6,10,.78);border-color:rgba(224,232,247,.49);box-shadow:inset 0 0 0 1px rgba(224,232,247,.49);text-shadow:none;-webkit-tap-highlight-color:transparent}
+main .ita-event-exhibit summary#event-more-info::-webkit-details-marker{display:none}
+main .ita-event-exhibit summary#event-more-info:hover{color:#fff;background:rgba(2,3,6,.91)}
+main .ita-event-exhibit .ita-event-disclosure[open] #event-more-info{box-shadow:inset 0 0 0 1px #f8f9ff}
+main .ita-event-exhibit summary#event-more-info span{grid-area:1/1}
+main .ita-event-exhibit .ita-event-disclosure[open] .ita-event-show,main .ita-event-exhibit .ita-event-disclosure:not([open]) .ita-event-hide{visibility:hidden}
+@media(forced-colors:active){main .ita-event-exhibit summary#event-more-info{color:ButtonText;background:ButtonFace;border-color:ButtonText;box-shadow:none}main .ita-event-exhibit .ita-event-disclosure[open] #event-more-info{box-shadow:none;text-decoration:underline}main .ita-event-exhibit summary#event-more-info:is(:focus-visible,[data-ita-charge-static]){outline:2px solid Highlight!important;outline-offset:3px!important}}
 main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{outline:2px solid var(--ex-key);outline-offset:3px}
 @media(max-width:715px){main .event-card.ita-event-exhibit{grid-template-columns:minmax(0,1fr);grid-template-areas:"record" "art" "copy";grid-template-rows:auto;row-gap:clamp(.75rem,3.5vw,1.2rem)}main .ita-event-exhibit .ita-event-record h3{margin-block-end:.55rem}main .ita-event-exhibit .ita-event-facts{padding:.4rem 0}}
-@media(forced-colors:active){main .event-card.ita-event-exhibit{--ex-bg:Canvas;--ex-fg:CanvasText;--ex-soft:CanvasText;--ex-key:LinkText;--ex-edge:CanvasText;--ex-inset:Canvas}main .ita-event-exhibit .ita-event-image img{box-shadow:none;outline:1px solid CanvasText}main .ita-event-exhibit #event-more-info{border-color:ButtonText;color:ButtonText}main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{outline-color:Highlight}}</style>
+@media(forced-colors:active){main .event-card.ita-event-exhibit{--ex-bg:Canvas;--ex-fg:CanvasText;--ex-soft:CanvasText;--ex-key:LinkText;--ex-edge:CanvasText;--ex-inset:Canvas}main .ita-event-exhibit .ita-event-image img{box-shadow:none;outline:1px solid CanvasText}main .ita-event-exhibit summary#event-more-info{border-color:ButtonText;color:ButtonText}main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{outline-color:Highlight}}</style>
   <link rel="stylesheet" href="ita-charge-outline.css">
   <script src="ita-charge-outline.js" defer></script>
 </head>
@@ -136,11 +142,12 @@ main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{
                     <div class="event-details">
                         <p>Archived programme record for the Andromeda Star Kepler Object opening ceremony.</p>
                     </div>
-                    <button type="button" data-ita-charge id="event-more-info" class="cta-button" aria-expanded="false" aria-controls="event-more-panel">Show archive details</button>
-                    <div id="event-more-panel" hidden>
+                    <details class="ita-event-disclosure">
+                    <summary data-ita-charge id="event-more-info" aria-controls="event-more-panel"><span class="ita-event-show">Show archive details</span><span class="ita-event-hide">Hide archive details</span></summary>
+                    <div id="event-more-panel">
                         <p>This event took place on 31 January 2025. For current launch and astronomy signals, open the build-cached mission calendar.</p>
                         <a data-ita-charge class="cta-button" href="event-calendar.html">Open the launch calendar</a>
-                    </div></div></article>
+                    </div></details></div></article>
             </div>
         </section>
     </main>
@@ -150,17 +157,5 @@ main .ita-event-exhibit :is(#event-more-info,#event-more-panel a):focus-visible{
         <p><a href="index.html">Back to Home</a></p>
     </footer>
     <script src="pwa-loader.js"></script>
-    <script>
-        (() => {
-            const button = document.getElementById('event-more-info');
-            const panel = document.getElementById('event-more-panel');
-            button?.addEventListener('click', () => {
-                const open = panel.hidden;
-                panel.hidden = !open;
-                button.setAttribute('aria-expanded', String(open));
-                button.textContent = open ? 'Hide archive details' : 'Show archive details';
-            });
-        })();
-    </script>
 </body>
 </html>
