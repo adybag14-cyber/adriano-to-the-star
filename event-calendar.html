@@ -91,17 +91,175 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+body[data-stellar-page="event-calendar"] #main-content > .calendar-opening {
+    min-block-size: 0 !important;
+    justify-content: flex-start;
+    padding-block: clamp(1.1rem,2.8vw,2.4rem) clamp(1.1rem,2.35vw,2.2rem) !important;
+}
+
+body[data-stellar-page="event-calendar"] #main-content .calendar-opening h1 {
+    font-size: clamp(2.34rem,5.6vw,5.7rem) !important;
+    max-inline-size: 100% !important;
+    line-height: 1 !important;
+}
+body[data-stellar-page="event-calendar"] #main-content .calendar-opening :is(.atlas-first,.atlas-last) {
+    display: inline;
+}
+body[data-stellar-page="event-calendar"] #main-content .calendar-opening .atlas-last {
+    margin-inline-start: .12em;
+}
+body[data-stellar-page="event-calendar"] #main-content .calendar-opening .page-subtitle {
+    margin-block-start: .72em !important;
+    max-inline-size: 43ch !important;
+}
+body[data-stellar-page="event-calendar"] #main-content > .calendar-instrument {
+    padding-block-start: clamp(.9rem,1.8vw,1.7rem) !important;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+    margin-block-end: clamp(.56rem,1.25vw,.95rem);
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-controls :is(.view-btn,.nav-btn) {
+    min-block-size: 44px;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-kicker {
+    margin-block-end: .28rem;
+    letter-spacing: .13em;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby {
+    max-inline-size: 61ch;
+    padding: clamp(1rem,2.4vw,1.5rem);
+    color: var(--atlas-ink, #f8f4ec);
+    background: linear-gradient(125deg, #142a3b, #111928 65%);
+    border: 1px solid #647d8d;
+    border-inline-start: 3px solid #a1bdc9;
+    border-radius: .55rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.5vw, 1.66rem);
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby p {
+    margin: .55rem 0 .9rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: #d1eeff;
+    text-decoration: underline;
+    text-underline-offset: .19em;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: .17rem;
+}
+@media (max-width: 700px) {
+    body[data-stellar-page="event-calendar"] #main-content > .calendar-opening {
+        padding-block: .95rem .82rem !important;
+    }
+    body[data-stellar-page="event-calendar"] #main-content .calendar-opening h1 {
+        font-size: clamp(1.92rem,8.1vw,3.6rem) !important;
+    }
+    body[data-stellar-page="event-calendar"] #main-content > .calendar-instrument {
+        padding-block-start: .69rem !important;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+        row-gap: .46rem;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-title h2 {
+        margin-block-start: .18rem;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header .archive-dayline-kicker {
+        display: none;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source {
+        padding: .53rem .7rem;
+        gap: .35rem .7rem;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .archive-dayline-date {
+        margin-block-start: .13rem;
+    }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+    body[data-stellar-page="event-calendar"] #main-content > .calendar-opening {
+        padding-block: .55rem .6rem !important;
+    }
+    body[data-stellar-page="event-calendar"] #main-content .calendar-opening h1 {
+        font-size: 2rem !important;
+    }
+    body[data-stellar-page="event-calendar"] #main-content .calendar-opening .page-subtitle {
+        max-inline-size: 80ch !important;
+        margin-block-start: .32rem !important;
+    }
+}
+@media (forced-colors: active) {
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby {
+        color: CanvasText;
+        background: Canvas;
+        border-color: CanvasText;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-standby a { color: LinkText; }
+}
+/* Keep the editorial typography but let the date grid earn the first screen. */
+body[data-stellar-page="event-calendar"] #main-content .calendar-opening .atlas-first {
+    display: inline-block;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container #calendar-source {
+    margin-block: .55rem .52rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .month-header {
+    margin-block-end: .42rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-weekdays {
+    margin-block-end: .24rem;
+}
+body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-weekdays .weekday {
+    padding-block: .34rem;
+}
+@media (max-width: 360px) {
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+        padding-block: .42rem;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-weekdays .weekday {
+        padding-block: .26rem;
+    }
+}
+@media (min-width: 1050px) {
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+        grid-template-columns: minmax(0,1fr) max-content clamp(3.8rem,6vw,5rem);
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-controls {
+        flex-wrap: nowrap;
+        gap: .35rem;
+    }
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-controls :is(.view-btn,.nav-btn) {
+        padding-inline: .66rem;
+    }
+}
+@media (min-width: 1050px) and (forced-colors: active), (min-width: 1050px) and (prefers-reduced-data: reduce), print and (min-width: 1050px) {
+    body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-header {
+        grid-template-columns: minmax(0,1fr) max-content;
+    }
+}
+    </style>
 </head>
 <body>
     <main>
-        <section class="page-hero" data-entrance="fadeIn">
+        <section class="page-hero calendar-opening" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>Launch calendar</h1>
             <p class="page-subtitle">Browse launch plans and space news by date. This is an archive, not a live schedule.</p>
         </section>
 
-        <section class="content-section" data-entrance="slideUp">
+        <section class="content-section calendar-instrument" data-entrance="slideUp">
             <div class="content-container">
-                <div id="event-calendar-container"></div>
+                <div id="event-calendar-container">
+                    <section class="calendar-standby" aria-labelledby="calendar-standby-title">
+                        <h2 id="calendar-standby-title">Calendar controls unavailable</h2>
+                        <p>The interactive calendar needs JavaScript and the site’s calendar files. You can still read the Events archive.</p>
+                        <a href="events.html">Browse the Events archive</a>
+                    </section>
+                </div>
             </div>
         </section>
     </main>
