@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Direct Messages - Adriano To The Star</title>
+    <title>Local Draft Desk - Adriano To The Star</title>
     
-    <meta name="description" content="Explore Direct Messages on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
-    <meta name="keywords" content="Direct Messages, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
+    <meta name="description" content="Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.">
+    <meta name="keywords" content="local drafts, browser notes, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/messaging.html">
     <!-- Open Graph -->
-    <meta property="og:title" content="Direct Messages - Adriano To The Star">
-    <meta property="og:description" content="Explore Direct Messages on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta property="og:title" content="Local Draft Desk - Adriano To The Star">
+    <meta property="og:description" content="Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.">
     <meta property="og:url" content="https://adrianotothestar.com/messaging.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Direct Messages - Adriano To The Star">
-    <meta name="twitter:description" content="Explore Direct Messages on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="twitter:title" content="Local Draft Desk - Adriano To The Star">
+    <meta name="twitter:description" content="Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     
     <script type="application/ld+json">
@@ -43,13 +43,13 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://adrianotothestar.com/index.html" }
-          , { "@type": "ListItem", "position": 2, "name": "Direct Messages", "item": "https://adrianotothestar.com/messaging.html" }
+          , { "@type": "ListItem", "position": 2, "name": "Local Draft Desk", "item": "https://adrianotothestar.com/messaging.html" }
         ]
       },
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Direct Messages - Adriano To The Star",
+        "name": "Local Draft Desk - Adriano To The Star",
         "speakable": { "@type": "SpeakableSpecification", "xpath": ["/html/head/title", "/html/head/meta[@name=\"description\"]/@content"] },
         "url": "https://adrianotothestar.com/messaging.html"
       }
@@ -61,6 +61,98 @@
     <link rel="stylesheet" href="loader-minimal.css">
     <link rel="stylesheet" href="messaging-styles.css">
     <link rel="stylesheet" href="groups-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      html:has(body[data-stellar-page="messaging"]) { scroll-behavior:auto; }
+      body[data-stellar-page="messaging"] main#main-content .page-hero {
+        min-height:0!important;padding-block:clamp(1.6rem,3vw,3rem) clamp(1.12rem,2.4vw,1.8rem)!important;
+      }
+      body[data-stellar-page="messaging"] main [hidden],.draft-dialog:not([open]) { display:none!important; }
+      .draft-rail { display:grid;grid-template-columns:28px 1fr;gap:.45rem .78rem;width:min(100%,56rem);
+        padding:.82rem 1rem;margin:1.2rem 0 0;border:1px solid #718699;border-radius:11px;
+        background:linear-gradient(112deg,#112236ef,#080e1adf);color:#ebf3fb;box-sizing:border-box; }
+      .draft-rail svg { color:#aee6d8;margin-top:.17rem; }
+      .draft-rail p { color:#c2d2e2;margin:.25rem 0 0;line-height:1.42; }
+      .draft-rail a { grid-column:2;display:inline-flex;width:fit-content;min-height:44px;align-items:center;color:#cff7ec;text-underline-offset:.21em; }
+      .draft-workspace { padding-block:clamp(1rem,2vw,2rem)!important; }
+      .draft-workspace .content-container { max-width:1120px;min-width:0; }
+      .draft-workspace-title { margin:.15rem 0 .55rem;font-size:clamp(1.25rem,2.2vw,1.7rem); }
+      .draft-status { margin:.4rem 0;color:#c5efeb;overflow-wrap:anywhere; }
+      .draft-status:empty,.draft-dialog-status:empty,#draft-save-status:empty { display:none; }
+      .draft-status[data-kind=error],.draft-dialog-status { color:#ffb8bc; }
+      .draft-guest,.draft-profile-strip,#draft-storage-notice,.draft-recovery {
+        padding:.78rem .9rem;margin:.65rem 0;background:#0d1722;border:1px solid #657b8e;border-radius:10px;color:#e8f1fb;
+      }
+      .draft-profile-strip { display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center; }
+      .draft-profile-strip p,.draft-guest p,#draft-storage-notice p,.draft-recovery p { margin:.22rem 0 .48rem;overflow-wrap:anywhere; }
+      .draft-button,.draft-dialog .draft-button {
+        min-height:44px;min-width:44px;max-width:100%;font:610 .94rem/1.28 var(--atlas-sans,sans-serif);
+        background:rgba(4,8,13,.86);color:#eef6ff;border:1px solid #8198a8;border-radius:8px;
+        padding:.44rem .65rem;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+      }
+      .draft-button:enabled:hover { background:#13253a;border-color:#def1fa; }
+      .draft-button:disabled { color:#b8c3d0;opacity:.6;cursor:default; }
+      .draft-button:focus-visible,.draft-workspace textarea:focus-visible,.draft-dialog input:focus-visible,
+      .draft-workspace :is(h3,#conversations-list):focus-visible { outline:2px solid #e1f8ff;outline-offset:3px; }
+      .draft-workspace .messaging-container { display:grid;grid-template-columns:minmax(13rem,.8fr) minmax(0,2fr);
+        min-height:21rem;height:auto;overflow:visible;padding:0;background:#0a101de8;border:1px solid #60788e;border-radius:13px; }
+      .draft-workspace :is(.users-sidebar,.chat-area) { min-width:0;width:auto; }
+      .draft-workspace .users-sidebar { border-right:1px solid #415c73; }
+      .draft-workspace :is(.sidebar-header,.chat-header) { gap:.55rem;border-color:#415c73;padding:.8rem .88rem; }
+      .draft-workspace :is(.sidebar-header h3,.chat-header h3) { margin:0;color:#eaf4fc;overflow-wrap:anywhere;font-size:1.06rem; }
+      .draft-workspace .conversations-list { max-height:24rem;overflow:auto;padding:.5rem .75rem; }
+      .draft-workspace .conversation-item { display:grid;grid-template-columns:minmax(0,1fr) auto;padding:.28rem;background:transparent;gap:.32rem; }
+      .draft-workspace [data-thread-id] { text-align:left;display:grid;gap:.14rem; }
+      .draft-workspace [data-thread-id][aria-current=true] { background:#203448;border-color:#b7d5e3; }
+      .draft-workspace .thread-summary { color:#c3d3e0;font-size:.82rem; }
+      .draft-workspace #active-conversation { display:flex;flex-direction:column;flex:1;min-width:0; }
+      .draft-workspace .messages-container { min-height:5rem;max-height:20rem;overflow:auto;padding:1rem; }
+      .draft-workspace .messages-container p { white-space:pre-wrap;overflow-wrap:anywhere; }
+      .draft-workspace .message time { display:block;color:#b7c8d8;font-size:.82rem;margin-top:.25rem; }
+      .draft-workspace #draft-compose { display:grid;gap:.35rem;padding:.8rem .88rem; }
+      .draft-workspace #draft-compose label { font-weight:600;color:#eff7fc; }
+      .draft-workspace #draft-compose textarea,.draft-recovery textarea {
+        width:100%;min-height:5rem;box-sizing:border-box;resize:vertical;
+        border:1px solid #8091a6;border-radius:8px;background:#060d19;color:#eef5ff;padding:.64rem; }
+      .draft-workspace #draft-compose p { margin:0;color:#c1ccd9;font-size:.82rem; }
+       .draft-workspace #draft-compose .draft-button { justify-self:start; }
+      .draft-workspace #draft-save-status { line-height:1.42;padding:.52rem .65rem;border:1px solid #6d8796;border-radius:7px;
+        background:#101c2a;color:#c5efeb;font-size:.9rem;overflow-wrap:anywhere; }
+      .draft-workspace #draft-save-status[data-kind=error] { color:#ffd1d3;background:#261922;border-color:#9b707d; }
+      .draft-dialog { width:min(31rem,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100dvh - 16px);
+        overflow:auto;overscroll-behavior:contain;margin:auto;padding:clamp(.75rem,2.8vw,1.25rem);
+        border:1px solid #8396aa;border-radius:12px;background:#0c1522;color:#f0f6fc;color-scheme:dark; }
+      .draft-dialog::backdrop { background:#020611d9; }
+      .draft-dialog form { display:grid;gap:.38rem; }
+      .draft-dialog form :is(h2,p) { margin:0 0 .18rem; }
+      .draft-dialog label { font-size:.92rem; }
+      .draft-dialog input { width:100%;box-sizing:border-box;min-height:44px;padding:.46rem .55rem;
+        border:1px solid #71869d;border-radius:8px;background:#060d19;color:#f1f7ff; }
+      .draft-action-row { display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.26rem; }
+      @media(max-width:680px) {
+        .draft-workspace .messaging-container { grid-template-columns:minmax(0,1fr); }
+        .draft-workspace .users-sidebar { border-right:0;border-bottom:1px solid #415c73; }
+        .draft-workspace .conversations-list { max-height:12rem; }
+        .draft-rail { margin:.8rem 0 0;padding:.72rem; }
+        .draft-workspace .no-selection { min-height:7rem; }
+        .draft-workspace .draft-profile-strip { margin-block:.48rem;padding:.58rem .72rem; }
+        .draft-workspace #draft-sign-out { padding-inline:.56rem; }
+      }
+      @media(max-height:470px) {
+        .draft-dialog form { gap:.26rem; }
+        .draft-dialog form h2 { font-size:1.22rem;line-height:1.2; }
+      }
+      @media(forced-colors:active) {
+        .draft-rail,.draft-profile-strip,.draft-guest,#draft-storage-notice,.draft-recovery,.draft-workspace #draft-save-status,
+        .draft-workspace .messaging-container,.draft-dialog,.draft-button,.draft-workspace #draft-compose textarea,.draft-dialog input {
+          color:CanvasText;background:Canvas;border-color:CanvasText; }
+        .draft-rail p,.draft-rail a,.draft-status,.draft-dialog-status,.draft-workspace .thread-summary { color:CanvasText; }
+        .draft-button:disabled { opacity:1;color:GrayText;border-color:GrayText; }
+        .draft-button:focus-visible,.draft-workspace textarea:focus-visible,.draft-dialog input:focus-visible { outline-color:Highlight; }
+      }
+
+    </style>
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="i18n-styles.css">
@@ -96,143 +188,139 @@
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>DIRECT MESSAGES</h1>
-            <p class="page-subtitle">Private message drafts stored only in this browser</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Local </span><em class="atlas-last atlas-stop">draft desk</em></h1>
+            <p class="page-subtitle">Give each thread a label, then write notes here and save them when ready.</p>
+            <aside class="draft-rail" aria-label="Local storage information">
+                <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 28 28"><path d="M5.5 5.5h17v17h-17zM9 10h10M9 14h7M9 18h10M19 5.5v-3M5.5 19h-3" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+                <div><strong>Drafts stay in this browser</strong><p>Nothing is sent. This desk does not encrypt drafts or sync them to another device.</p></div>
+                <a href="secure-chat.html">Open the Encrypted Notebook</a>
+            </aside>
         </section>
-
-        <section class="content-section" data-entrance="slideUp">
+        <section class="content-section draft-workspace" aria-label="Local draft workspace">
             <div class="content-container">
-                <aside class="messaging-boundary" aria-label="Messaging availability">
-                    <strong>Device-local preview:</strong> Supabase messaging is retired. Threads created here do not reach another person and remain on this device until you delete browser data.
-                </aside>
-                <!-- Not Logged In View -->
-                <div id="not-logged-in" class="login-prompt">
-                    <h2>Login Required</h2>
-                    <p>Create or open a browser-local profile to organize private message drafts.</p>
-                    <button class="cta-button" onclick="showModal('login-modal')">Login</button>
+                <h2 class="draft-workspace-title">Draft workspace</h2>
+                <p id="draft-status" class="draft-status" role="status" aria-live="polite"></p>
+                <section id="draft-storage-notice" aria-labelledby="draft-storage-title" hidden>
+                    <h3 id="draft-storage-title">Read-only draft desk</h3>
+                    <p id="draft-storage-detail"></p>
+                    <button id="draft-retry-storage" type="button" class="draft-button" data-ita-charge>Retry browser storage</button>
+                </section>
+                <section id="draft-recovery" class="draft-recovery" aria-labelledby="draft-recovery-title" hidden>
+                    <h3 id="draft-recovery-title">Unsaved text from a missing thread</h3>
+                    <p>If another tab removed a thread, its unsaved text stays here for you to copy until you leave this page or sign out.</p>
+                    <div id="draft-recovery-list"></div>
+                </section>
+                <div id="not-logged-in" class="draft-guest">
+                    <p>A browser-local profile lets you keep your drafts separate from other profiles on this browser.</p>
+                    <button id="draft-login" class="draft-button" type="button" data-ita-charge hidden>Sign in to local profile</button>
                 </div>
-
-                <!-- Messaging Interface -->
-                <div id="messaging-interface" style="display: none;">
+                <div id="messaging-interface" hidden>
+                    <div class="draft-profile-strip">
+                        <p id="draft-local-profile"></p>
+                        <button id="draft-sign-out" type="button" class="draft-button" aria-label="Sign out of local profile" data-ita-charge>Sign out</button>
+                    </div>
                     <div class="messaging-container">
-                        <div class="users-sidebar">
+                        <aside class="users-sidebar" aria-labelledby="draft-thread-list-title">
                             <div class="sidebar-header">
-                                <h3>Conversations</h3>
-                                <button id="new-message-btn" class="new-message-btn" type="button" aria-label="Create a local message thread">+ New</button>
+                                <h3 id="draft-thread-list-title" tabindex="-1">Draft threads</h3>
+                                <button id="new-message-btn" class="draft-button" type="button" data-ita-charge>New thread</button>
                             </div>
                             <div id="conversations-list" class="conversations-list"></div>
-                        </div>
-
+                        </aside>
                         <div class="chat-area">
                             <div id="no-conversation-selected" class="no-selection">
-                                <div class="no-selection-icon">💬</div>
-                                <h3>Select a conversation</h3>
-                                <p>Choose a conversation from the sidebar or start a new one</p>
+                                <div><h3 id="draft-empty-title">Select a draft thread</h3><p id="draft-empty-detail">Use a label to keep related drafts together.</p></div>
                             </div>
-
-                            <div id="active-conversation" style="display: none;">
+                            <div id="active-conversation" hidden>
                                 <div class="chat-header">
-                                    <div class="chat-user-info">
-                                        <span id="chat-user-avatar">👤</span>
-                                        <span id="chat-user-name">User</span>
-                                    </div>
-                                    <button id="close-conversation-btn" class="close-btn" type="button" aria-label="Close conversation">×</button>
+                                    <h3 id="chat-user-name" tabindex="-1"></h3>
+                                    <button id="close-conversation-btn" class="draft-button" type="button" aria-label="Close selected draft thread" data-ita-charge>Close</button>
                                 </div>
-                                <div id="messages-container" class="messages-container" role="log" aria-live="polite" aria-label="Local message drafts"></div>
-                                <div class="message-input-container">
-                                    <textarea id="message-input" class="message-input" placeholder="Type a message..." rows="1"></textarea>
-                                    <button id="send-message-btn" class="send-btn" type="button">Save draft</button>
-                                </div>
+                                <div id="messages-container" class="messages-container" role="log" aria-live="polite" aria-label="Saved local drafts"></div>
+                                <form id="draft-compose" class="message-input-container">
+                                    <label for="message-input">Unsent draft</label>
+                                    <textarea id="message-input" class="message-input" rows="3" aria-describedby="draft-input-help"></textarea>
+                                    <p id="draft-input-help">Save stores this text in your browser. To insert a new line with Enter, hold Shift.</p>
+                                    <p id="draft-save-status" role="status"></p>
+                                    <button id="send-message-btn" class="draft-button" type="submit" data-ita-charge>Save draft</button>
+                                </form>
                             </div>
                         </div>
                     </div>
                 </div>
+                <noscript>This draft desk requires JavaScript to open and save browser-local notes. No drafts were opened.</noscript>
             </div>
         </section>
     </main>
-
-    <!-- Login Modal -->
-    <div id="login-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>🔐 Login</h2>
-                <button class="close-modal" onclick="hideModal('login-modal')">×</button>
+    <dialog id="login-modal" class="draft-dialog" aria-labelledby="draft-login-title">
+        <form method="dialog">
+            <h2 id="draft-login-title">Sign in to a local profile</h2>
+            <label for="login-username">Username or email</label>
+            <input type="text" id="login-username" required autocomplete="username">
+            <label for="login-password">Profile password</label>
+            <input type="password" id="login-password" required autocomplete="current-password">
+            <p id="draft-login-status" class="draft-dialog-status" role="status"></p>
+            <div class="draft-action-row">
+                <button type="submit" class="draft-button" data-ita-charge>Sign in</button>
+                <button type="button" id="draft-show-registration" class="draft-button">Create a local profile</button>
+                <button type="button" class="draft-button" data-draft-cancel>Cancel</button>
             </div>
-            <form id="login-form" onsubmit="handleLogin(event)">
-                <div class="form-group">
-                    <label>Email or Username</label>
-                    <input type="text" id="login-username" required>
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="login-password" required>
-                </div>
-                <button type="submit" class="submit-btn">Login</button>
-            </form>
-            <p class="form-footer">
-                Don't have an account? <a href="#" onclick="hideModal('login-modal'); showModal('register-modal');">Register</a>
-            </p>
-        </div>
-    </div>
-
-    <!-- Register Modal -->
-    <div id="register-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Register</h2>
-                <button class="close-modal" onclick="hideModal('register-modal')">×</button>
+        </form>
+    </dialog>
+    <dialog id="register-modal" class="draft-dialog" aria-labelledby="draft-register-title">
+        <form method="dialog">
+            <h2 id="draft-register-title">Create a local profile</h2>
+            <p>This is not an online account.</p>
+            <label for="register-username">Username</label>
+            <input type="text" id="register-username" required minlength="3" autocomplete="username">
+            <label for="register-email">Email label for this profile</label>
+            <input type="email" id="register-email" required autocomplete="email">
+            <label for="register-password">Profile password</label>
+            <input type="password" id="register-password" required minlength="8" autocomplete="new-password">
+            <p id="draft-register-status" class="draft-dialog-status" role="status"></p>
+            <div class="draft-action-row">
+                <button type="submit" class="draft-button" data-ita-charge>Create profile</button>
+                <button type="button" id="draft-show-login" class="draft-button">Back to sign in</button>
+                <button type="button" class="draft-button" data-draft-cancel>Cancel</button>
             </div>
-            <form id="register-form" onsubmit="handleRegister(event)">
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" id="register-username" required minlength="3">
-                </div>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="register-email" required>
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="register-password" required minlength="8">
-                </div>
-                <button type="submit" class="submit-btn">Register</button>
-            </form>
-            <p class="form-footer">
-                Already have an account? <a href="#" onclick="hideModal('register-modal'); showModal('login-modal');">Login</a>
-            </p>
-        </div>
-    </div>
-
+        </form>
+    </dialog>
+    <dialog id="draft-thread-modal" class="draft-dialog" aria-labelledby="draft-thread-title">
+        <form method="dialog">
+            <h2 id="draft-thread-title">Create a local thread</h2>
+            <p>Use a name or label to organize related drafts. This does not contact anyone.</p>
+            <label for="new-thread-contact">Thread label</label>
+            <input id="new-thread-contact" maxlength="80" required autocomplete="off">
+            <p id="new-thread-error" class="draft-dialog-status" role="status"></p>
+            <div class="draft-action-row">
+                <button type="submit" class="draft-button" data-ita-charge>Create thread</button>
+                <button type="button" class="draft-button" data-draft-cancel>Cancel</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="draft-delete-modal" class="draft-dialog" aria-labelledby="draft-delete-title">
+        <form method="dialog">
+            <h2 id="draft-delete-title">Delete a local thread?</h2>
+            <p id="draft-delete-detail"></p>
+            <p id="draft-delete-status" class="draft-dialog-status" role="status"></p>
+            <div class="draft-action-row">
+                <button type="submit" class="draft-button" data-ita-charge>Delete thread</button>
+                <button type="button" class="draft-button" data-draft-cancel>Cancel</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="draft-signout-modal" class="draft-dialog" aria-labelledby="draft-signout-title">
+        <form method="dialog">
+            <h2 id="draft-signout-title">You have unsaved drafts</h2>
+            <p>Cancel to save or copy them first, or discard unsaved text and sign out. Saved drafts are unaffected.</p>
+            <div class="draft-action-row">
+                <button type="submit" class="draft-button">Discard unsaved text and sign out</button>
+                <button type="button" class="draft-button" data-draft-cancel>Cancel</button>
+            </div>
+        </form>
+    </dialog>
     <script src="messaging.js" defer></script>
-    <script>
-        function showModal(id) {
-            const modal = document.getElementById(id);
-            if (modal) modal.style.display = 'flex';
-        }
-        function hideModal(id) {
-            const modal = document.getElementById(id);
-            if (modal) modal.style.display = 'none';
-        }
-        async function handleLogin(e) {
-            e.preventDefault();
-            const username = document.getElementById('login-username').value;
-            const password = document.getElementById('login-password').value;
-            if (window.authManager) {
-                const result = await window.authManager.login(username, password);
-                if (result.success) hideModal('login-modal');
-            }
-        }
-        async function handleRegister(e) {
-            e.preventDefault();
-            const username = document.getElementById('register-username').value;
-            const email = document.getElementById('register-email').value;
-            const password = document.getElementById('register-password').value;
-            if (window.authManager) {
-                const result = await window.authManager.register(username, email, password);
-                if (result.success) hideModal('register-modal');
-            }
-        }
-    </script>
+
     <footer class="site-footer">
         <p>&copy; <span data-current-year></span> ADRIANO TO THE STAR - I.T.A (Interstellar Travel Agency)</p>
         <p><a href="index.html">Back to Home</a></p>

@@ -61,7 +61,7 @@ export const SITE_PAGES = [
   ['marketplace.html', 'Planet Marketplace | Adriano To The Star', 'Explore clearly described experimental exoplanet claims, rentals, collectibles, and space-project crowdfunding concepts.'],
   ['mechgen.html', 'MechGen AI Reaction Design Studio | Adriano To The Star', 'Explore organic reaction mechanisms with AI-assisted chemical analysis and molecular rendering in the experimental MechGen studio.'],
   ['members.html', 'Member Directory | Adriano To The Star', 'Explore the Adriano To The Star member community and access member account tools.'],
-  ['messaging.html', 'Direct Messages | Adriano To The Star', 'Access direct community messaging and conversation tools on Adriano To The Star.'],
+  ['messaging.html', 'Local Draft Desk | Adriano To The Star', 'Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.'],
   ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
   ['newsletter.html', 'Local Space Update Planner | Adriano To The Star', 'Choose astronomy topics and save a reading plan in your browser. This is not a mailing-list subscription; no email is sent.'],
   ['offline.html', 'Offline | Adriano To The Star', 'A resilient offline fallback for previously visited Adriano To The Star content.', { indexable: false }],
