@@ -6,6 +6,34 @@
   <title>Captain's Log | Native Integration</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
   <script type="module" src="entry-log.js"></script>
+  <style>
+    .signal-log .file-strip .log-file-identity {
+      display:grid;
+      align-items:start;
+      gap:.18rem;
+      min-width:0;
+      max-width:32rem;
+      margin-inline-end:auto;
+    }
+    .signal-log .log-file-identity #current-file {
+      color:var(--paper);
+      margin:0;
+      overflow-wrap:anywhere;
+    }
+    .signal-log .log-file-identity #status-msg {
+      color:var(--return);
+      font-size:.88rem;
+      line-height:1.35;
+      overflow-wrap:anywhere;
+    }
+    .signal-log .log-rule { justify-content:flex-end; }
+    @media (max-width:840px) {
+      .signal-log .file-strip .log-file-identity { flex:1 0 100%; max-width:none; }
+    }
+    @media (forced-colors:active) {
+      .signal-log .log-file-identity #status-msg { color:CanvasText; }
+    }
+  </style>
 </head>
 <body class="signal-deck signal-log">
   <header class="signal-mast">
@@ -29,7 +57,10 @@
     </div>
     <section class="writing-room" aria-label="Log editor">
       <div class="file-strip">
-        <span id="current-file">Untitled.txt</span>
+        <div class="log-file-identity">
+          <span id="current-file">Untitled.txt</span>
+          <span id="status-msg" role="status">New entry</span>
+        </div>
         <button type="button" id="open-btn" disabled>Open File…</button>
         <button type="button" id="save-btn" disabled>Save</button>
         <button type="button" id="save-as-btn" disabled>Save As…</button>
@@ -58,7 +89,6 @@
         </svg>
       </div>
       <div class="log-rule">
-        <span id="status-msg" role="status">Ready</span>
         <span><span id="words">0 words</span> / Ln <span id="ln-count">1</span> / Col <span id="col-count">1</span></span>
       </div>
     </section>
