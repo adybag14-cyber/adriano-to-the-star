@@ -70,7 +70,7 @@ export const SITE_PAGES = [
   ['secure-chat.html', 'Secure Chat | Adriano To The Star', 'Review the Adriano To The Star secure-chat experiment, privacy guidance, and current availability.'],
   ['service-page/galaxy-object-trading.html', 'Galaxy Object Trading | Adriano To The Star', 'Explore the clearly labeled Galaxy Object Trading concept for celestial assets, claims, and marketplace activity.', { parent: ['Marketplace', 'marketplace.html'] }],
   ['shop.html', 'Shop | Adriano To The Star', 'Download the Law of Universe artwork from Adriano To The Star as a free PNG.'],
-  ['space-dashboard.html', 'Live Space Data Dashboard | Adriano To The Star', 'Explore a browser dashboard for public launch, mission, and exoplanet data with clear source and fallback status.'],
+  ['space-dashboard.html', 'Mission Data Array | Adriano To The Star', 'Browse dated launch, mission and exoplanet snapshots with their sources and fallback status.'],
   ['star-maps.html', 'Interactive Star Maps | Adriano To The Star', 'Explore stars, exoplanet systems, and astronomical context with interactive maps from Adriano To The Star.'],
   ['starsector-login.html', 'Starsector Access Portal | Adriano To The Star', 'Access the Adriano To The Star launch portal for the separately hosted Starsector browser experience.'],
   ['starsector.html', 'Opening Starsector | Adriano To The Star', 'Redirect to the separately hosted Starsector browser experience.', { indexable: false }],

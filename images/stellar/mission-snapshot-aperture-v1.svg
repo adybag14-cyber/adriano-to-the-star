@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660">
+  <title>Illustrative light through an observatory's sampling aperture</title>
+  <defs>
+    <radialGradient id="field" cx=".63" cy=".46" r=".58"><stop stop-color="#1d4b65"/><stop offset=".44" stop-color="#121c38"/><stop offset=".82" stop-color="#050b1b"/><stop offset="1" stop-color="#02040c"/></radialGradient>
+    <radialGradient id="limb" cx=".25" cy=".29" r=".78"><stop stop-color="#7ee1db"/><stop offset=".23" stop-color="#3e9fac"/><stop offset=".47" stop-color="#2e5283"/><stop offset=".66" stop-color="#162642"/><stop offset=".87" stop-color="#050e1b"/><stop offset="1" stop-color="#070b13"/></radialGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#6291c5" stop-opacity=".1"/><stop offset=".50" stop-color="#91e6db"/><stop offset=".76" stop-color="#fff1c9"/><stop offset="1" stop-color="#ff9875" stop-opacity=".15"/></linearGradient>
+    <radialGradient id="bloom"><stop stop-color="#fff5dc"/><stop offset=".08" stop-color="#ffc790" stop-opacity=".86"/><stop offset=".24" stop-color="#f48068" stop-opacity=".4"/><stop offset=".58" stop-color="#e97785" stop-opacity=".11"/><stop offset="1" stop-color="#703b70" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dust"><stop stop-color="#b3f9e1" stop-opacity=".38"/><stop offset=".4" stop-color="#6c73b2" stop-opacity=".29"/><stop offset="1" stop-color="#6c73b2" stop-opacity="0"/></radialGradient>
+    <pattern id="grain" width="58" height="45" patternUnits="userSpaceOnUse"><g fill="#b6dded"><circle cx="4" cy="11" r=".55" opacity=".53"/><circle cx="16" cy="42" r=".68" opacity=".27"/><circle cx="28" cy="6" r=".47" opacity=".58"/><circle cx="37" cy="24" r=".41" opacity=".35"/><circle cx="54" cy="36" r=".52" opacity=".50"/></g></pattern>
+    <clipPath id="disc"><circle cx="678" cy="294" r="150"/></clipPath>
+    <linearGradient id="fall"><stop stop-color="#08121a" stop-opacity=".05"/><stop offset=".53" stop-color="#0a101d" stop-opacity=".30"/><stop offset="1" stop-color="#060912" stop-opacity=".93"/></linearGradient>
+  </defs>
+  <path fill="url(#field)" d="M0 0h960v660H0z"/>
+  <ellipse cx="651" cy="296" rx="341" ry="205" fill="url(#dust)" transform="rotate(-20 651 296)"/>
+  <path fill="url(#grain)" opacity=".68" d="M0 0h960v660H0z"/>
+  <g fill="none" stroke="#6ca2b3" opacity=".32" stroke-width="1.1">
+    <path d="M537 103h279m-18 392H524M490 200h394m-34 198H487M485 294h425M678 59v462" stroke-dasharray="1 7"/>
+    <circle cx="678" cy="294" r="215" stroke-dasharray="2 5"/><circle cx="678" cy="294" r="190"/>
+    <path d="M489 144h31m-16-16v30m314 270h28m-14-13v28"/>
+  </g>
+  <g transform="rotate(-22 678 294)" fill="none">
+    <ellipse cx="678" cy="294" rx="242" ry="94" stroke="#74b3cb" opacity=".37" stroke-width="1.15"/>
+    <ellipse cx="678" cy="294" rx="288" ry="119" stroke="#acaacc" opacity=".28" stroke-width="1.1" stroke-dasharray="3 7"/>
+    <ellipse cx="678" cy="294" rx="265" ry="106" stroke="url(#arc)" stroke-width="2.15"/>
+  </g>
+  <circle cx="678" cy="294" r="153" fill="#529db8" opacity=".13"/>
+  <circle cx="678" cy="294" r="150" fill="url(#limb)"/>
+  <g clip-path="url(#disc)">
+    <path fill="none" stroke="#79d8d2" opacity=".37" stroke-width="2" d="M495 294q78-115 224-115l137-32M497 310q83-97 233-106l140-31M501 335q93-95 231-103l139-31M513 359q71-94 225-106l120-37"/>
+    <path fill="none" stroke="#d1ffdb" opacity=".23" stroke-width="1.15" d="M498 254q87-96 214-83m-201 247q83-119 228-130m-213 151q99-110 213-118"/>
+    <path fill="url(#fall)" d="M590 124c23 106 21 193 285 292v78H549V100z"/>
+    <path fill="none" stroke="#a9ffdf" opacity=".34" stroke-width="1.2" d="M558 150c-8 34-20 81-30 140m64-119c-8 28-15 47-30 65"/>
+  </g>
+  <path d="M532 292a146 146 0 0 1 180-143" fill="none" stroke="url(#arc)" stroke-width="3.2"/>
+  <path d="M480 358c81 42 286 5 442-111" fill="none" stroke="url(#arc)" opacity=".81" stroke-width="1.8" />
+  <ellipse cx="836" cy="218" rx="133" ry="129" fill="url(#bloom)"/>
+  <ellipse cx="836" cy="218" rx="72" ry="4" fill="url(#bloom)" transform="rotate(-24 836 218)"/>
+  <circle cx="836" cy="218" r="4.3" fill="#fff3d0"/>
+  <circle cx="518" cy="353" r="4" fill="#a8f1df"/>
+  <path d="M518 353l-51 33h-42m411-168l45-48h32" fill="none" stroke="#a6d9d5" opacity=".66" stroke-width="1"/>
+  <path d="M517 345v16m-8-8h16m309-144v17m-8-8h16" fill="none" stroke="#e4f6e9" opacity=".63"/>
+</svg>

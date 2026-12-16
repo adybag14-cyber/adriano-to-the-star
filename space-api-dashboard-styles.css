@@ -765,3 +765,40 @@ body[data-stellar-page="space-dashboard"] :is([role="tabpanel"],#space-data-cont
         text-decoration: underline;
     }
 }
+
+
+/* A local illustration for the snapshot instrument, not a plotted observation. */
+body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] {
+  --sheet: url("images/stellar/mission-snapshot-aperture-v1.svg");
+  --sheet-width: min(74vw, 1250px);
+  --sheet-position: right 51%;
+  --sheet-height: max(560px, 38vw);
+}
+body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] .stellar-vista::before {
+  mask-image: linear-gradient(90deg,transparent 0%,#000 47%);
+}
+body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] #main-content .page-hero > p.mission-vista-caption {
+  margin:.94rem 0 0 !important;
+  color:var(--atlas-soft) !important;
+  font:500 .75rem/1.4 var(--atlas-mono) !important;
+  letter-spacing:.055em !important;
+}
+@media (min-width:900px) {
+  body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] #main-content .page-hero {
+    padding-block-end:max(12px, calc(var(--section-gap) - 44px)) !important;
+  }
+}
+@media (max-width:680px) {
+  body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] {
+    --sheet-position:77% 48%;
+    --sheet-height:405px;
+    --sheet-width:100%;
+  }
+  body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] .stellar-vista::before {
+    mask-image:linear-gradient(90deg,transparent 10%,#000 81%);
+  }
+}
+@media (forced-colors:active) {
+  body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] .stellar-vista { display:none; }
+  body[data-site-header="home"][data-stellar-family="atlas"][data-stellar-page="space-dashboard"] #main-content .page-hero > p.mission-vista-caption { display:none !important; }
+}
