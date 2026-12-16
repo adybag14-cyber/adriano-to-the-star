@@ -41,7 +41,7 @@ export const SITE_PAGES = [
   ['blog.html', 'Field Notes | Adriano To The Star', 'Read dated excerpts from the Adriano To The Star archive and their original illustrations.'],
   ['book-online.html', 'Mission Session Planner | Adriano To The Star', 'Build a free, browser-local observing itinerary. Save the plan on this browser or download a calendar file. No account, payment or reservation.'],
   ['broadband-checker.html', 'Broadband Signal Atlas | Adriano To The Star', 'Search and compare historical UK broadband provider records and undated offer examples. Not a live price or address availability checker.'],
-  ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler | Adriano To The Star', 'Inspect Brotli2 compression memory scenarios with an interactive profiling utility from the Adriano To The Star engineering lab.'],
+  ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler | Adriano To The Star', 'Run a bounded browser experiment on a fixed synthetic pattern and inspect byte counts, round trips and optional memory measurements. Research prototype, not standard Brotli.'],
   ['business-promise.html', 'Business Promise | Adriano To The Star', 'Read the Adriano To The Star commitment to transparent claims, responsible experimentation, practical innovation, and clear customer expectations.'],
   ['dashboard.html', 'Mission Workspace | Adriano To The Star', 'Review the saved worlds, personal claim records and interactions kept in this browser. A local profile is optional.'],
   ['database-analytics.html', 'Exoplanet Database Analytics | Adriano To The Star', 'Explore visual summaries and analytical views of the Adriano To The Star exoplanet database.'],

@@ -7,3 +7,98 @@ body{margin:0;background:radial-gradient(circle at 12% 0,rgba(103,232,249,.14),t
 .profiler-controls select,.profiler-controls button{min-height:44px;border:1px solid rgba(103,232,249,.45);border-radius:999px;padding:.65rem 1rem;background:#061024;color:#fff}.profiler-controls button{cursor:pointer}.profiler-controls button:disabled{opacity:.45;cursor:not-allowed}.status{color:#b8c2d8}.status.running{color:#fde68a}.status.complete{color:#86efac}.status.error{color:#fca5a5}
 .profiler-table-wrap{overflow:auto;border:1px solid rgba(148,163,184,.2);border-radius:14px}table{width:100%;min-width:720px;border-collapse:collapse}th,td{padding:.85rem;text-align:left;border-bottom:1px solid rgba(148,163,184,.16)}th{color:var(--p-cyan);background:rgba(2,6,23,.8)}pre{max-height:280px;overflow:auto;padding:1rem;border-radius:12px;background:#020617;color:#c4f1ff;white-space:pre-wrap}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .profiler-shell :focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:760px){.profiler-console{align-items:stretch;flex-direction:column}.profiler-boundary ul{grid-template-columns:1fr}.profiler-controls>*{flex:1 1 100%}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Route-local disposable worker lab. */
+body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler {--lab-ink:#ebf4fa;--lab-faint:#b8cbd8;--lab-ice:#a7e0e9;--lab-line:#4d697a;--lab-navy:#0e1a28}
+body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero:has(> .atlas-engraving) {
+  margin-block:0 clamp(1rem,2.35vw,1.8rem) !important;
+  padding:clamp(1.25rem,3.5vw,3.25rem) min(31%,365px) clamp(.95rem,2.6vw,1.8rem) 0 !important
+}
+body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero h1 {
+  font-size:clamp(2.4rem,5.05vw,5rem) !important;line-height:1.04 !important;margin:.48rem 0 .55rem;
+}
+body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero h1 + p {
+  color:var(--lab-faint);font-size:clamp(1rem,1.18vw,1.2rem)!important;line-height:1.45!important;margin:.35rem 0 0;
+}
+body #main-content.lab-profiler [hidden] {display:none !important}
+body #main-content.lab-profiler .lab-deck {
+  box-sizing:border-box;display:block;padding:clamp(.85rem,2vw,1.35rem);border:1px solid var(--lab-line);border-radius:16px;
+  margin-block:0 .9rem;background:linear-gradient(119deg,#132638 0%,var(--lab-navy) 65%,#121c2b 100%);box-shadow:0 17px 67px #01070d85;
+}
+body #main-content.lab-profiler .lab-deck-title {display:flex;align-items:center;justify-content:space-between;min-width:0;gap:.45rem .8rem;flex-wrap:wrap;margin-bottom:.72rem}
+body #main-content.lab-profiler .lab-kicker {font:700 .73rem/1.45 ui-monospace,monospace;color:var(--lab-ice);letter-spacing:.12em;text-transform:uppercase}
+body #main-content.lab-profiler .lab-deck-title h2 {color:var(--lab-ink);font-size:clamp(1.14rem,2.3vw,1.65rem);line-height:1.2;margin:.18rem 0 0}
+body #main-content.lab-profiler .lab-boundary-chip {color:var(--lab-ink);padding:.28rem .55rem;border:1px solid #567283;border-radius:8px;font-size:.79rem;font-weight:620;background:#0a151f}
+body #main-content.lab-profiler .profiler-controls {display:grid;grid-template-columns:minmax(8rem,13rem) repeat(3,minmax(5.5rem,max-content));gap:.5rem .63rem;align-items:end}
+body #main-content.lab-profiler .profiler-controls label {grid-column:1/-1;margin:0;color:var(--lab-faint);font:600 .86rem/1.2 system-ui}
+body #main-content.lab-profiler .profiler-controls select,
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge] {
+  width:100%;box-sizing:border-box;min-height:44px;padding:.38rem .65rem;border-radius:8px !important;line-height:1.15;
+}
+body #main-content.lab-profiler .profiler-controls select {min-width:0;font-size:.94rem;color:var(--lab-ink);background:#091321;border:1px solid #829aa9}
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge] {
+  color:#f0f8fe !important;background:rgba(3,6,10,.87) !important;border:1px solid #8ca3af !important;
+}
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge]:disabled {
+  color:#b8c6d2 !important;background:rgba(8,15,24,.7) !important;border-color:#57707d !important;cursor:default;
+}
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge]:is(:hover,:active):not(:disabled) {background:rgba(2,4,8,.96) !important}
+body #main-content.lab-profiler .status {height:auto;line-height:1.42;margin:.73rem 0 0;font-size:.88rem;color:var(--lab-faint)}
+body #main-content.lab-profiler .status.error {color:#ffcaaf}
+body #main-content.lab-profiler .status.complete {color:#c6f5d9}
+body #main-content.lab-profiler .status.warning {color:#f3dda3}
+body #main-content.lab-profiler .lab-progress {display:flex;align-items:center;gap:.6rem;margin:.62rem 0 0;font-size:.82rem;color:var(--lab-faint)}
+body #main-content.lab-profiler .lab-progress progress {width:min(13.8rem,55%);height:.52rem;accent-color:#c3edf2}
+body #main-content.lab-profiler .lab-nojs {margin:.7rem 0 0;padding:.5rem .65rem;border:1px solid #617989;border-radius:8px;color:var(--lab-ink);font-size:.9rem}
+body #main-content.lab-profiler .lab-result-help {margin:.35rem 0 .65rem;color:var(--lab-faint);font-size:.85rem;line-height:1.44}
+body #main-content.lab-profiler .profiler-table-wrap {margin:.24rem 0 .64rem;border:1px solid #496476;border-radius:10px;background:#0b1724}
+body #main-content.lab-profiler .profiler-table-wrap table {min-width:min(39rem,calc(100vw + 8rem));margin:0}
+body #main-content.lab-profiler .profiler-table-wrap :is(th,td) {border:0;border-bottom:1px solid #3b556768;line-height:1.32;padding:.53rem .67rem;white-space:nowrap;color:var(--lab-ink)}
+body #main-content.lab-profiler .profiler-table-wrap th {color:var(--lab-ice);text-transform:none}
+body #main-content.lab-profiler #lab-memory-explainer h3 {font-size:.97rem;margin:.9rem 0 .4rem;color:var(--lab-ink)}
+body #main-content.lab-profiler #profile-diagnostics {display:block;width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--lab-faint);font-size:.8rem;line-height:1.52;background:#0b1520;margin:0;border:1px solid #486473;border-radius:10px;padding:.62rem .69rem}
+body #main-content.lab-profiler .lab-method summary {cursor:pointer;display:list-item;color:var(--lab-ink);font-weight:680;min-height:30px}
+body #main-content.lab-profiler .lab-method li {font-size:.91rem;line-height:1.48;color:var(--lab-faint);margin:.53rem 0}
+body #main-content.lab-profiler :is(.lab-action,select,summary,.profiler-table-wrap):focus-visible {outline:2px solid #fff !important;outline-offset:3px}
+@media(max-width:820px) {
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero:has(> .atlas-engraving) {padding:1.05rem 0 .95rem !important;margin-block:0 .85rem !important}
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero h1 {font-size:clamp(2.21rem,9.8vw,3.25rem) !important;max-width:76%}
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero .atlas-engraving {position:absolute;inset:.8rem 0 auto auto;width:min(24%,108px);margin:0;max-height:none}
+}
+@media(max-width:600px) {
+  body #main-content.lab-profiler .profiler-controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .51rem}
+  body #main-content.lab-profiler .lab-deck-title {gap:.55rem;margin-bottom:.68rem}
+  body #main-content.lab-profiler .profiler-table-wrap table {min-width:35rem}
+}
+@media(max-height:450px) and (min-width:551px) {
+  body[data-stellar-page="brotli2-memory-profiler"] .ita-breadcrumb {padding-block:.34rem .17rem !important;margin-block:0 !important}
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero:has(> .atlas-engraving) {padding:.21rem 0 .45rem !important;margin-block:0 .6rem !important}
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero h1 {font-size:clamp(2.05rem,6vw,2.55rem) !important;max-width:100%;margin:.16rem 0 .3rem}
+}
+@media(forced-colors:active) {
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero .atlas-engraving {display:none}
+  body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler > .profiler-hero h1 {max-width:100%}
+  body #main-content.lab-profiler :is(.lab-deck,.lab-boundary-chip,.profiler-table-wrap,#profile-diagnostics) {background:Canvas;color:CanvasText;border-color:CanvasText}
+  html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge] {color:ButtonText !important;background:ButtonFace !important;border-color:ButtonText !important}
+  html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge]:disabled {color:GrayText !important;background:ButtonFace !important}
+  body #main-content.lab-profiler :is(.lab-action,select,summary,.profiler-table-wrap):focus-visible {outline-color:Highlight !important}
+}
+
+/* Breadcrumb and rails already reserve their own space; don't repeat it. */
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler {padding-top:0 !important}
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls #run-memory-profile[data-ita-charge]:enabled {
+    background:rgba(3,6,10,.87) !important;color:#f0f8fe !important;border-color:#8ca3af !important;transition:none;
+}
+html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls #run-memory-profile[data-ita-charge]:enabled:is(:hover,:active) {
+    background:rgba(2,4,8,.96) !important;
+}
+@media(forced-colors:active) {
+    html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls #run-memory-profile[data-ita-charge]:enabled {
+       background:ButtonFace !important;color:ButtonText !important;border-color:ButtonText !important;
+    }
+}
+
+body #main-content.lab-profiler .lab-table-scroll-note {display:none;margin:.36rem 0 .46rem;font-size:.8rem;line-height:1.28;color:var(--lab-ice)}
+@media(max-width:600px) {
+   body #main-content.lab-profiler .lab-table-scroll-note {display:block}
+}

@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Brotli2 Memory Profiler</title>
-  <meta name="description" content="Run bounded, cancellable Brotli2 research-prototype memory experiments without blocking the browser interface.">
+  <meta name="description" content="Run a bounded browser experiment on a fixed synthetic pattern and inspect byte counts, round trips and optional memory measurements. Research prototype, not standard Brotli.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme-styles.css">
   <link rel="stylesheet" href="brotli2-memory-profiler.css">
+  <link rel="stylesheet" href="ita-charge-outline.css">
+  <script src="ita-charge-outline.js" defer></script>
   <link rel="manifest" href="manifest.json">
   <script src="navigation.js" defer></script>
   <script src="theme-toggle.js" defer></script>
@@ -16,37 +18,58 @@
   <script src="brotli2-memory-profiler.js" defer></script>
 </head>
 <body>
-  <main id="main-content" class="profiler-shell" tabindex="-1">
+  <main id="main-content" class="profiler-shell lab-profiler" tabindex="-1">
     <header class="profiler-hero">
-      <p class="profiler-kicker">ENGINEERING LAB // BOUNDED WORKER</p>
+      <p class="profiler-kicker">ENGINEERING LAB / DISPOSABLE WORKER</p>
       <h1>Brotli2 <em>Memory Profiler</em></h1>
-      <p>Inspect the research prototype without allocating its former 1 MB quadratic case on the UI thread. This is not the standardized Brotli codec and its output must not be used for production data.</p>
+      <p>Test a fixed repeating string in a disposable browser worker. This research prototype is not standard Brotli, and these runs do not predict general compression performance.</p>
     </header>
 
-    <aside class="profiler-boundary" aria-labelledby="profiler-boundary-title">
-      <h2 id="profiler-boundary-title">Safety boundary</h2>
-      <ul><li>All compression work runs in a disposable Web Worker.</li><li>Input is capped at 16 KB and each run has an eight-second circuit breaker.</li><li>Cancel immediately terminates the worker.</li><li>Heap figures are shown only when the browser exposes an applicable API; buffer estimates are labelled separately.</li></ul>
-    </aside>
-
-    <section class="profiler-console" aria-labelledby="profiler-controls-title">
-      <div><h2 id="profiler-controls-title">Experiment controls</h2><p id="status" class="status" role="status" aria-live="polite">Ready.</p></div>
+    <section class="profiler-console lab-deck" aria-labelledby="profiler-controls-title">
+      <div class="lab-deck-title">
+        <div><span class="lab-kicker">01 / Run console</span><h2 id="profiler-controls-title">Run a bounded profile</h2></div>
+        <span class="lab-boundary-chip">16 KiB cap · 8 s deadline</span>
+      </div>
       <div class="profiler-controls">
         <label for="profile-size">Maximum case size</label>
-        <select id="profile-size"><option value="4096">4 KB</option><option value="8192">8 KB</option><option value="16384" selected>16 KB</option></select>
-        <button id="run-memory-profile" type="button">Run profile</button>
-        <button id="cancel-memory-profile" type="button" disabled>Cancel</button>
-        <button id="export-memory-profile" type="button" disabled>Export JSON</button>
+        <select id="profile-size" disabled><option value="4096">4 KiB</option><option value="8192">8 KiB</option><option value="16384" selected>16 KiB</option></select>
+        <button id="run-memory-profile" class="lab-action" type="button" data-ita-charge disabled>Run profile</button>
+        <button id="cancel-memory-profile" class="lab-action" type="button" data-ita-charge disabled>Cancel</button>
+        <button id="export-memory-profile" class="lab-action" type="button" data-ita-charge disabled>Download JSON</button>
       </div>
+      <p id="status" class="status" role="status" aria-live="polite">The browser worker has not started.</p>
+      <div class="lab-progress" id="lab-progress" hidden>
+        <label for="profile-progress">Cases checked</label>
+        <progress id="profile-progress" value="0" max="4"></progress>
+      </div>
+      <noscript><p class="lab-nojs">JavaScript is needed to run the disposable worker. Nothing is running. You can still read the method and limits below.</p></noscript>
     </section>
 
-    <section class="profiler-results" aria-labelledby="profiler-results-title">
-      <h2 id="profiler-results-title">Results</h2>
+    <section class="profiler-results lab-deck" aria-labelledby="profiler-results-title">
+      <div class="lab-deck-title">
+        <div><span class="lab-kicker">02 / Measured output</span><h2 id="profiler-results-title">Round-trip results</h2></div>
+        <span id="profile-summary" class="lab-boundary-chip">No results yet</span>
+      </div>
+      <p class="lab-result-help">Sizes are shown in KiB; the JSON keeps exact byte counts. A ratio below 1 means the output was larger than the input.</p>
+      <p class="lab-table-scroll-note" aria-hidden="true">Scroll across the table for timing and verification.</p>
       <div class="profiler-table-wrap" tabindex="0" role="region" aria-label="Compression profiling results" aria-describedby="profiler-table-help">
         <p id="profiler-table-help" class="sr-only">Scroll horizontally to inspect all columns on a small screen.</p>
-        <table><thead><tr><th>Case</th><th>Input</th><th>Output</th><th>Ratio</th><th>Compress</th><th>Decompress</th><th>Round-trip</th></tr></thead><tbody id="profile-results"><tr><td colspan="7">Run the bounded experiment to populate results.</td></tr></tbody></table>
+        <table><thead><tr><th scope="col">Case</th><th scope="col">Input</th><th scope="col">Output</th><th scope="col">Ratio</th><th scope="col">Compress</th><th scope="col">Decompress</th><th scope="col">Round trip</th></tr></thead><tbody id="profile-results"><tr><td colspan="7">Run the bounded experiment to see results.</td></tr></tbody></table>
       </div>
-      <pre id="profile-diagnostics" aria-label="Profiler diagnostics">No diagnostics yet.</pre>
+      <section id="lab-memory-explainer" aria-labelledby="profiler-memory-title">
+         <h3 id="profiler-memory-title">Memory diagnostics</h3>
+         <pre id="profile-diagnostics">No diagnostics yet.</pre>
+      </section>
     </section>
+
+    <details class="profiler-boundary lab-deck lab-method">
+      <summary>Method and limits</summary>
+      <ul>
+        <li>The worker uses a fixed repeating test string, not a file or private data. It round-trips 1, 4, 8 or 16 KiB cases up to the chosen ceiling.</li>
+        <li>Cancel stops only this worker. No result or export is retained for a cancelled run. The deadline includes preparing and finishing a run.</li>
+        <li>The before/after heap delta is optional and may reflect garbage collection. The live-buffer estimate counts explicit input, output and compressed arrays, not total process memory or peak RAM.</li>
+      </ul>
+    </details>
   </main>
   <footer class="site-footer"><p>&copy; <span data-current-year></span> ADRIANO TO THE STAR - I.T.A</p><p><a href="projects.html">Back to Projects</a></p></footer>
 </body>
