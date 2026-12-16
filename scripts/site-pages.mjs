@@ -52,7 +52,7 @@ export const SITE_PAGES = [
   ['exoplanet-pioneer.html', 'Exoplanet Pioneer Colony Simulation | Adriano To The Star', 'Build a research colony on Kepler-186f, manage resources, explore modeled scenarios, and learn through an advanced browser simulation.'],
   ['file-storage.html', 'File Storage | Adriano To The Star', 'Review file-storage tools and availability for Adriano To The Star member content and project data.'],
   ['followers.html', 'Followers | Adriano To The Star', 'View follower relationships and community connections on Adriano To The Star.'],
-  ['forum.html', 'Community Forum | Adriano To The Star', 'Join Adriano To The Star discussions about exoplanets, astronomy, technology, games, and future missions.'],
+  ['forum.html', 'Forum Topic Index | Adriano To The Star', 'Read two astronomy discussion starting points and an example note. This is a static index with a separate link to local group topics.'],
   ['games.html', 'Browser Games Archive | Adriano To The Star', 'Explore the Adriano To The Star browser-games archive, including preserved classics and space-themed experiences.'],
   ['groups.html', 'Community Groups | Adriano To The Star', 'Find and join Adriano To The Star groups focused on astronomy, exoplanet research, games, and technology.'],
   ['gta-6-videos.html', 'GTA 6 Video Archive | Adriano To The Star', 'Browse the Adriano To The Star GTA 6 video archive and its contextual information.'],

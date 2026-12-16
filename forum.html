@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forum - Adriano To The Star</title>
+    <title>Forum Topic Index | Adriano To The Star</title>
     
-    <meta name="description" content="Explore Forum on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="description" content="Read two astronomy discussion starting points and an example note. This is a static index with a separate link to local group topics.">
     <meta name="keywords" content="Forum, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/forum.html">
     <!-- Open Graph -->
     <meta property="og:title" content="Forum - Adriano To The Star">
-    <meta property="og:description" content="Explore Forum on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta property="og:description" content="A static astronomy discussion index with an example note and a route to the browser-local group topics.">
     <meta property="og:url" content="https://adrianotothestar.com/forum.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
@@ -62,6 +62,8 @@
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="i18n-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/x-icon" href="images/ita_logo.png">
@@ -88,33 +90,76 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+        body[data-stellar-page="forum"] main .forum-field-index {
+            display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:clamp(1.05rem,4vw,3.2rem);
+            align-items:start;
+        }
+        .forum-example-sheet {
+            position:relative; overflow:clip; min-width:0; padding:clamp(.92rem,2.7vw,1.62rem);
+            border:1px solid #435973; border-radius:.65rem;
+            background:radial-gradient(ellipse at 100% 0%,rgba(36,58,87,.69),transparent 72%),#0b1421;
+        }
+        .forum-example-identity { min-block-size:46px; display:grid; grid-template-columns:minmax(0,1fr) minmax(42px,24%); align-items:center; gap:.49rem; }
+        .forum-signal-study { grid-column:2; grid-row:1; justify-self:end; width:min(100%,115px); max-height:57px; opacity:.79; }
+        body[data-stellar-page="forum"] main .forum-example-identity > .forum-page-kicker { grid-column:1; grid-row:1; color:#bbe3f3; font-size:.74rem!important; line-height:1.34; letter-spacing:.065em; text-transform:uppercase; margin:0!important; }
+        body[data-stellar-page="forum"] main .forum-field-index h2 { text-align:left; color:#f3f7ff; font-weight:560; font-size:clamp(1.28rem,2.4vw,1.67rem); line-height:1.2; margin:.33rem 0 .62rem; }
+        body[data-stellar-page="forum"] main .forum-example-sheet > p { color:#bfd0e2; font-size:.91rem; line-height:1.55; margin:.75rem 0 1rem; }
+        body[data-stellar-page="forum"] main .forum-groups-link { display:inline-flex; gap:.55rem; justify-content:center; align-items:center; min-block-size:44px; padding:.5rem .74rem; border:1px solid #9eb2c9; border-radius:.44rem; color:#eef7ff!important; background:rgba(4,6,10,.84)!important; font-weight:650; font-size:.91rem; text-decoration:none; }
+        .forum-groups-link > svg { flex:0 0 auto; }
+        .forum-groups-link:focus-visible { outline:2px solid #d6f3ff; outline-offset:3px; }
+        .forum-topics-index { padding:.36rem 0 0; }
+        body[data-stellar-page="forum"] main .forum-topics-index ul { margin:.72rem 0 0; padding:0; list-style:none; }
+        body[data-stellar-page="forum"] main .forum-topics-index li { display:grid; grid-template-columns:2rem minmax(0,1fr); gap:.55rem; align-items:start; margin:0; padding:.85rem 0; border-block-start:1px solid #435a70; }
+        body[data-stellar-page="forum"] main .forum-topics-index li::before { content:none; }
+        .forum-topics-index li > span { color:#9dcadf; font:.78rem/1.6 ui-monospace,monospace; letter-spacing:.04em; }
+        body[data-stellar-page="forum"] main .forum-topics-index h3 { color:#e8f4ff; text-align:left; margin:0 .2rem .26rem 0; font-size:1.02rem; line-height:1.25; }
+        body[data-stellar-page="forum"] main .forum-topics-index li p { margin:0; color:#b8ccdf; font-size:.92rem; line-height:1.43; }
+        @media(max-width:670px) { body[data-stellar-page="forum"] main .forum-field-index {grid-template-columns:1fr;} }
+        @media(forced-colors:active) {
+            .forum-example-sheet { background:Canvas!important; border-color:CanvasText!important; }
+            .forum-signal-study { display:none; }
+            .forum-example-identity { grid-template-columns:minmax(0,1fr); }
+            body[data-stellar-page="forum"] main .forum-field-index :is(h2,h3,p),.forum-topics-index li > span { color:CanvasText!important; }
+            body[data-stellar-page="forum"] main .forum-groups-link { background:ButtonFace!important; color:ButtonText!important; border-color:ButtonText!important; }
+            body[data-stellar-page="forum"] main .forum-groups-link:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight!important; }
+            body[data-stellar-page="forum"] main .forum-topics-index li { border-color:CanvasText!important; }
+        }
+    </style>
 </head>
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title" data-scroll-animate>Forum</h1>
-            <p class="page-subtitle">Browse the discussion topics in this static index.</p>
+            <p class="page-subtitle">A reading index for astronomy discussions, not a live forum.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <h2>Forum Categories</h2>
-                <div class="forum-categories" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
-                    <div class="forum-category" style="background: rgba(0, 0, 0, 0.4); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(103, 232, 249, 0.2);">
-                        <h3>General Discussion</h3>
-                        <p>Explore ideas and stories about space.</p>
-                    </div>
-                    <div class="forum-category" style="background: rgba(0, 0, 0, 0.4); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(103, 232, 249, 0.2);">
-                        <h3>Questions & Answers</h3>
-                        <p>Find starting points for astronomy questions.</p>
-                    </div>
+                <div class="forum-field-index">
+                    <article class="forum-example-sheet" aria-labelledby="forum-example-title">
+                        <div class="forum-example-identity">
+                            <svg viewBox="0 0 140 78" aria-hidden="true" focusable="false" fill="none" class="forum-signal-study">
+                                <defs><linearGradient id="forum-ink" x1="17" y1="64" x2="125" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#3c7292"/><stop offset="1" stop-color="#d4f4ff"/></linearGradient></defs>
+                                <path d="M12 20h116M12 38h116M12 56h116M35 9v58m35-58v58m35-58v58" stroke="#7e9bb6" opacity=".24"/>
+                                <path d="M14 50 38 50 45 38 54 59 63 26 74 47 84 46 93 32 102 45 126 45" stroke="url(#forum-ink)" stroke-width="1.4" stroke-linejoin="round"/>
+                                <path d="M103 22c7 0 13-5 13-12m-13 17c10 0 18-7 18-17" stroke="#b9dcee" opacity=".7"/>
+                                <circle cx="93" cy="32" r="2.45" fill="#e1f4fd"/>
+                            </svg>
+                            <p class="forum-page-kicker">Example note · not posted</p>
+                        </div>
+                        <h2 id="forum-example-title">Welcome to the forum index</h2>
+                        <p>This example is not a live post. Open the Groups workspace to browse the topics available in this browser.</p>
+                        <a class="forum-groups-link" href="groups.html" data-ita-charge>Open Groups workspace <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false" fill="none"><path d="M3 8h9M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                    </article>
+                    <section class="forum-topics-index" aria-labelledby="forum-topics-title">
+                        <h2 id="forum-topics-title">Discussion starters</h2>
+                        <ul role="list">
+                            <li><span aria-hidden="true">01</span><div><h3>General Discussion</h3><p>Explore ideas and stories about space.</p></div></li>
+                            <li><span aria-hidden="true">02</span><div><h3>Questions &amp; Answers</h3><p>Find starting points for astronomy questions.</p></div></li>
+                        </ul>
+                    </section>
                 </div>
-
-                <h3>Example welcome note</h3>
-                <article class="forum-post" style="background: rgba(0, 0, 0, 0.3); padding: 1.5rem; border-radius: 12px; margin-top: 1rem; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <h4>Welcome to the Forum</h4>
-                    <p>This example is not a live forum post. To make a discussion note in this browser, open the <a href="groups.html">Groups workspace</a>.</p>
-                </article>
             </div>
         </section>
     </main>
