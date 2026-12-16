@@ -86,6 +86,49 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+        body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup { flex:0 0 auto; border-block:1px solid #304453; background:linear-gradient(98deg,#0e1a2c,#0a1120); }
+        body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary {
+            display:grid; grid-template-columns:1.1rem minmax(0,1fr) auto; gap:.64rem; align-items:center;
+            min-height:48px; box-sizing:border-box; padding:.62rem .86rem; cursor:pointer; list-style:none; color:#e2edf9!important; line-height:1.35; background:rgba(4,6,10,.78)!important;
+        }
+        body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary::-webkit-details-marker { display:none; }
+        body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup[open] > summary { background:rgba(4,6,10,.88)!important; }
+        .stellar-welcome-reticle { margin:0 auto .65rem; width:3.7rem; height:2.35rem; color:#91d9e8; display:block; }
+        @media(max-width:640px) {
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #messages-container .welcome-message { padding-block:1.3rem .8rem; }
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #messages-container .welcome-message h2 { margin-block:.18rem; }
+        }
+        .bonsai-setup-mark { inline-size:.6rem; block-size:.6rem; border-right:1.5px solid #b4dce5; border-bottom:1.5px solid #b4dce5; transform:rotate(-45deg); }
+        #bonsai-setup[open] > summary .bonsai-setup-mark { transform:rotate(45deg); }
+        .bonsai-setup-name { display:block; min-width:0; font-weight:650; }
+        .bonsai-setup-note { display:block; color:#acbfd4; font:400 .82rem/1.44 system-ui,sans-serif; margin-top:.15rem; }
+        .bonsai-setup-progress { display:none; font-size:.69rem; color:#9fe4e9; }
+        #bonsai-setup:has(#bonsai-cancel:not(:disabled)) .bonsai-setup-progress { display:block; }
+        body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary:focus-visible { outline:2px solid #d7f4ff; outline-offset:-3px; }
+        #bonsai-setup #bonsai-local-panel { border-block-start:1px solid #304453; }
+        @media(max-width:460px) { .bonsai-setup-note { font-size:.75rem; } }
+        @media(min-width:1000px) {
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell .model-selector-wrapper { min-inline-size:17.5rem; }
+        }
+        @media(max-width:360px) {
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell .model-selector-wrapper {
+                display:grid; grid-template-columns:minmax(0,1fr); gap:.24rem;
+            }
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #model-selector { inline-size:100%; max-inline-size:100%; }
+        }
+
+        @media(forced-colors:active) {
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup { background:Canvas!important; border-color:CanvasText!important; }
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary,
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup[open] > summary { color:ButtonText!important; background:ButtonFace!important; }
+            .bonsai-setup-note,.bonsai-setup-progress,.stellar-welcome-reticle { color:CanvasText!important; }
+            .bonsai-setup-mark,#bonsai-setup #bonsai-local-panel { border-color:CanvasText!important; }
+            body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary:is(:focus-visible,[data-ita-charge-static]) { outline:2px solid Highlight!important; outline-offset:-3px!important; }
+        }
+    </style>
 </head>
 <body class="stellar-ai-page">
     <main id="main-content" tabindex="-1">
@@ -131,10 +174,10 @@
                 </div>
                 <div class="chat-controls">
                     <div class="model-selector-wrapper">
-                        <label for="model-selector" class="model-label">Model:</label>
+                        <label for="model-selector" class="model-label">Chat mode:</label>
                         <select id="model-selector" class="model-selector" title="Select AI mode">
-                            <option value="fallback">Offline educational demo</option>
-                            <option value="bonsai-local">Bonsai Local · WebGPU · Private</option>
+                            <option value="fallback">Offline demo</option>
+                            <option value="bonsai-local">On-device Bonsai</option>
                         </select>
                     </div>
                     <div class="chat-actions">
@@ -145,6 +188,12 @@
                 </div>
             </div>
 
+            <details id="bonsai-setup">
+                <summary data-ita-charge>
+                    <span class="bonsai-setup-mark" aria-hidden="true"></span>
+                    <span class="bonsai-setup-name">Optional Bonsai setup<span class="bonsai-setup-note">Choose a download size and check WebGPU support.</span></span>
+                    <span class="bonsai-setup-progress">Model task running</span>
+                </summary>
             <section class="bonsai-local-panel" id="bonsai-local-panel" aria-labelledby="bonsai-local-title">
                 <div class="bonsai-local-copy">
                     <p class="bonsai-eyebrow">BROWSER-LOCAL AI</p>
@@ -154,10 +203,10 @@
                 <div class="bonsai-local-controls">
                     <label for="bonsai-model">Local model</label>
                     <select id="bonsai-model">
-                        <option value="bonsai-1.7b-gguf">Bonsai 1.7B · about 240 MB · recommended</option>
-                        <option value="bonsai-4b-gguf">Bonsai 4B · about 570 MB</option>
-                        <option value="bonsai-8b-gguf">Bonsai 8B · about 1.2 GB</option>
-                        <option value="bonsai-27b-gguf">Bonsai 27B · about 3.8 GB · 16 GB+ recommended</option>
+                        <option value="bonsai-1.7b-gguf">1.7B · about 240 MB</option>
+                        <option value="bonsai-4b-gguf">4B · about 570 MB</option>
+                        <option value="bonsai-8b-gguf">8B · about 1.2 GB</option>
+                        <option value="bonsai-27b-gguf">27B · about 3.8 GB</option>
                     </select>
                     <div class="bonsai-button-row">
                         <button type="button" id="bonsai-load" class="bonsai-primary">Load model</button>
@@ -174,16 +223,22 @@
                 </div>
                 <details class="bonsai-local-details">
                     <summary>Compatibility, storage, and source</summary>
-                    <p>Requires a WebGPU-capable browser and GPU. The 27B option is the requested approximately 4 GB experiment and needs substantially more working memory than its download size. Models are cached locally and can be removed here.</p>
+                    <p>Requires a WebGPU-capable browser and GPU. Start with 1.7B if you are unsure. The 27B download is about 3.8 GB and needs substantially more working memory; 16 GB or more is recommended. Models are cached locally and can be removed here.</p>
                     <p>Powered by the MIT-licensed <a href="https://github.com/stfurkan/bitgpu" target="_blank" rel="noopener noreferrer">BitGPU Bonsai experiment</a>, pinned to version 0.19.1.</p>
                 </details>
             </section>
+            </details>
 
             <div class="messages-container" id="messages-container" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Stellar AI conversation">
                 <div class="welcome-message">
-                    <div class="welcome-icon">🌌</div>
-                    <h2>Welcome to Stellar AI</h2>
-                    <p>Load Bonsai for private WebGPU inference or use the clearly labelled offline demo.</p>
+                    <svg class="stellar-welcome-reticle" viewBox="0 0 56 36" fill="none" aria-hidden="true" focusable="false">
+                        <ellipse cx="28" cy="18" rx="24" ry="8" transform="rotate(-22 28 18)" stroke="currentColor" opacity=".62"/>
+                        <ellipse cx="28" cy="18" rx="24" ry="8" transform="rotate(22 28 18)" stroke="currentColor" opacity=".48"/>
+                        <path d="M28 6v24M16 18h24" stroke="currentColor" stroke-dasharray="1 3"/>
+                        <path d="m28 13 1.9 3.1 3.1 1.9-3.1 1.9-1.9 3.1-1.9-3.1-3.1-1.9 3.1-1.9z" fill="currentColor"/>
+                    </svg>
+                    <h2>Start with an astronomy topic</h2>
+                    <p>The offline demo answers with curated explanations. Choose On-device Bonsai when you want to set up local generation.</p>
                     <div class="welcome-features">
                         <div class="feature"><span>💬</span><span>Natural Conversations</span></div>
                         <div class="feature"><span aria-hidden="true">↗</span><span>Local Text Attachments</span></div>
@@ -208,7 +263,7 @@
                     <button type="button" id="livekit-voice-btn" class="attach-btn livekit-voice-btn" title="LiveKit is not configured in this deployment" aria-label="LiveKit voice unavailable" disabled>🎙️</button>
                     <input type="file" id="file-input" accept=".txt,.md,.csv,.json,text/plain,text/markdown,application/json" hidden multiple aria-label="Attach local text files">
                     <label class="sr-only" for="message-input">Message Stellar AI</label>
-                    <textarea id="message-input" class="message-input" placeholder="Ask Stellar AI anything..." rows="1"></textarea>
+                    <textarea id="message-input" class="message-input" placeholder="Try an offline astronomy topic…" rows="1"></textarea>
                     <button type="button" id="send-btn" class="send-btn" title="Send" aria-label="Send message"><span class="send-icon" aria-hidden="true">➤</span></button>
                 </div>
                 <div class="input-footer">

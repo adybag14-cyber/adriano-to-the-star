@@ -14,7 +14,11 @@
     if (!(target instanceof Element)) return null;
     const labelled = target.closest('label')?.control;
     const el = target.closest(marker) || (labelled?.matches(marker) ? labelled : null);
-    if (!el || !el.matches('a[href],button,input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]')) return null;
+    if (!el || !el.matches('a[href],button,summary,input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]')) return null;
+    if (el.matches('summary')) {
+      const details = el.parentElement;
+      if (!details?.matches('details') || [...details.children].find(node => node.localName === 'summary') !== el) return null;
+    }
     return el.matches(':disabled,[aria-disabled="true"]') || el.closest('[inert]') ? null : el;
   }
 

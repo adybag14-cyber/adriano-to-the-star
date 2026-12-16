@@ -421,6 +421,10 @@
       const selector = document.getElementById('model-selector');
       selector.value = this.selectedModel;
       document.getElementById('bonsai-local-panel').hidden = false;
+      document.getElementById('message-input').placeholder = this.selectedModel === 'bonsai-local'
+        ? 'Ask an astronomy question…' : 'Try an offline astronomy topic…';
+      const setup = document.getElementById('bonsai-setup');
+      if (setup && this.selectedModel === 'bonsai-local') setup.open = true;
     }
 
     updateUserUI() {
