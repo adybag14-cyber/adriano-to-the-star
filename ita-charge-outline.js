@@ -186,7 +186,15 @@
   // Keep the opt-in outline in the actual hit box; never float after a scroll,
   // resize, device rotation, backgrounding, or a live motion-policy change.
   const clearAll=() => {for (const el of active.keys()) clear(el);};
-  window.addEventListener('scroll',clearAll,{passive:true,capture:true});
+  window.addEventListener('scroll',event => {
+    const scroller=event.target;
+    if (scroller===document || scroller===window) {clearAll();return;}
+    // A text input can scroll its own contents as it loses focus without
+    // moving any control. Only cancel outlines the scroller can move.
+    if (scroller instanceof Element) {
+      for (const el of active.keys()) if (scroller!==el && scroller.contains(el)) clear(el);
+    }
+  },{passive:true,capture:true});
   window.addEventListener('resize',clearAll,{passive:true});
   window.addEventListener('pagehide',clearAll);
   document.addEventListener('visibilitychange',() => {if(document.hidden)clearAll();});
