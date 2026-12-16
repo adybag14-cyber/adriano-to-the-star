@@ -21,6 +21,138 @@
     <script src="/procedural-content-engine.js"></script>
     <script src="/galactic-commerce-engine.js"></script>
     <script src="/metaphysics-apotheosis-engine.js"></script>
+    <style>
+body[data-xr-mode="VR"] .xr-surface-optic {
+    align-items: start;
+}
+.xr-surface-optic .xr-plate {
+    border: 1px solid #7c96ab88;
+    border-radius: .8rem .8rem .28rem .8rem;
+    isolation: isolate;
+}
+.xr-surface-optic .xr-plate img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: static;
+    object-fit: cover;
+}
+.xr-surface-optic .xr-plate .xr-key {
+    margin: 0;
+    background: rgb(2 6 13 / 88%);
+    border-radius: 0 .45rem 0 0;
+}
+.xr-surface-optic figcaption {
+    display: block;
+    padding-top: .63rem;
+}
+.xr-surface-optic #xr-surface-controls,
+.xr-surface-optic #xr-surface-note {
+    box-sizing: border-box;
+    padding: clamp(.57rem,1.15vw,.93rem);
+    border: 1px solid #8199ac7a;
+    border-radius: .55rem;
+    background: #111c2b;
+}
+.xr-surface-optic #xr-surface-controls {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 0 .75rem;
+}
+.xr-surface-optic #xr-surface-controls label {
+    font-weight: 600;
+    color: #f2f6fc;
+}
+.xr-surface-optic #xr-surface-controls output {
+    font-family: var(--atlas-mono, monospace);
+    font-weight: 600;
+    color: #fed9b9;
+}
+.xr-surface-optic #xr-surface-controls input {
+    display: block;
+    margin: .15rem 0 0;
+    accent-color: #e6edf9;
+}
+.xr-surface-optic #xr-surface-controls :focus-visible,
+.xr-surface-optic #xr-surface-note a:focus-visible {
+    outline: 2px solid #eef5ff;
+    outline-offset: 3px;
+}
+.xr-surface-optic .surface-graticule {
+    display: flex;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    border-block-start: 1px solid #a3b3c587;
+    color: #becddd;
+    font: .7rem/1.8 var(--atlas-mono, monospace);
+    letter-spacing: .06em;
+    font-variant-numeric: tabular-nums;
+}
+.xr-surface-optic #xr-surface-note p,
+.xr-surface-optic #xr-guidance {
+    margin: 0;
+    font: 420 .96rem/1.45 var(--atlas-sans,system-ui);
+}
+.xr-surface-optic #xr-surface-note a {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
+    color: #d3eaff;
+    text-decoration: underline;
+    text-underline-offset: .19em;
+}
+.xr-surface-optic .xr-launch:not(:has(button:not([hidden]))) {
+    border-block-start: 1px solid #8297aa63;
+    padding-block-start: .6rem;
+}
+.xr-surface-optic .xr-launch:has(button:not([hidden])) #xr-guidance {
+    margin-block-start: .58rem;
+}
+@media (max-width: 840px) {
+    body[data-xr-mode="VR"] .xr-surface-optic {
+        gap: .9rem;
+        padding-block-start: 1.1rem;
+    }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+    body[data-xr-mode="VR"] .xr-surface-optic {
+        grid-template-columns: minmax(0,.87fr) minmax(0,1.13fr);
+        grid-template-areas: "title study" "launch study";
+        gap: 1.15rem 1.65rem;
+        padding-block-start: .9rem;
+    }
+    body[data-xr-mode="VR"] .xr-surface-optic h1 {
+        font-size: clamp(2.05rem,5.8vw,3.1rem);
+    }
+    body[data-xr-mode="VR"] .xr-surface-optic .xr-plate {
+        block-size: 34svh;
+        aspect-ratio: auto;
+    }
+    body[data-xr-mode="VR"] .xr-surface-optic .xr-plate canvas {
+        object-fit: cover;
+    }
+}
+@media (forced-colors: active) {
+    .xr-surface-optic :is(.xr-plate,#xr-surface-controls,#xr-surface-note,.surface-graticule) {
+        border-color: CanvasText;
+    }
+    .xr-surface-optic :is(#xr-surface-controls,#xr-surface-note,.xr-key) {
+        color: CanvasText;
+        background: Canvas;
+    }
+    .xr-surface-optic #xr-surface-controls :is(label,output),
+    .xr-surface-optic .surface-graticule {
+        color: CanvasText;
+    }
+    .xr-surface-optic #xr-surface-note a {
+        color: LinkText;
+    }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+    .xr-surface-optic figure { align-self: start; }
+}
+    </style>
 </head>
 
 <body data-xr-mode="VR">
@@ -28,27 +160,36 @@
         <a href="../../projects.html" class="back-btn">← Projects</a>
         <a href="../../index.html" aria-label="Return home"><img src="../../images/ita_logo.png" alt="" width="44" height="44"></a>
     </nav>
-    <main id="info" class="xr-brief">
+    <main id="info" class="xr-brief xr-surface-optic">
         <header>
-            <p class="xr-number">Immersive / 05 · VR</p>
+            <p class="xr-number">Field study / 05 · optional VR</p>
             <h1>Surface <em>explorer</em></h1>
-            <p>Turn the horizon to explore an imagined landscape inspired by Kepler-186f. This is an illustration, not an observation of its surface.</p>
+            <p>Turn an imagined horizon inspired by Kepler-186f. The terrain is illustrated, not observed.</p>
         </header>
         <figure>
             <div class="xr-plate">
-                <canvas id="xr-study" width="1080" height="900" aria-hidden="true"></canvas>
+                <canvas id="xr-study" width="1080" height="900" aria-hidden="true" hidden></canvas>
+                <img id="xr-surface-image" width="768" height="640" alt="Illustrated layered ridges at dusk, with a crescent above a warm horizon." data-still-src="./surface-bearing-zero.webp" hidden>
+                <noscript><img width="768" height="640" alt="Illustrated layered ridges at dusk, with a crescent above a warm horizon." src="./surface-bearing-zero.webp"></noscript>
                 <p class="xr-key">Fictional terrain · 2D</p>
             </div>
             <figcaption>
-                <label for="xr-bearing">Viewing direction</label>
-                <output for="xr-bearing">0°</output>
-                <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                <div id="xr-surface-controls" hidden>
+                    <label for="xr-bearing">Viewing direction</label>
+                    <output for="xr-bearing">0°</output>
+                    <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                    <div class="surface-graticule" aria-hidden="true"><span>−180°</span><span>0°</span><span>180°</span></div>
+                </div>
+                <div id="xr-surface-note">
+                    <p>Still view at 0°. Turning the horizon requires the interactive preview.</p>
+                    <a href="./surface-bearing-zero.webp">Open the fictional terrain still</a>
+                </div>
             </figcaption>
         </figure>
         <section class="xr-launch" aria-label="VR session">
-            <button type="button" id="xr-prepare">Check VR support</button>
+            <button type="button" id="xr-prepare" hidden>Check VR support</button>
             <button type="button" id="xr-enter" hidden>Enter VR</button>
-            <p id="xr-guidance" role="status">A compatible headset and WebXR browser are required for VR. The preview works without either.</p>
+            <p id="xr-guidance" role="status">Immersive VR needs a compatible headset and browser. The illustrated preview does not.</p>
         </section>
     </main>
     <div id="container"></div>

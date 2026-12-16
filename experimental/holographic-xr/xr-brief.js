@@ -10,10 +10,38 @@ const guidance = document.getElementById('xr-guidance');
 const live = document.getElementById('xr-live');
 const bearing = document.getElementById('xr-bearing');
 const study = document.getElementById('xr-study');
+const still = document.getElementById('xr-surface-image');
+const controls = document.getElementById('xr-surface-controls');
+const stillNote = document.getElementById('xr-surface-note');
 let makeManager, current;
-if (!mountStudy(study, bearing, mode === 'VR')) {
+let painted;
+if (still) {
+    try { painted = mountStudy(study, bearing, mode === 'VR'); }
+    catch { painted = false; }
+} else {
+    painted = mountStudy(study, bearing, mode === 'VR');
+}
+if (!painted) {
     bearing.disabled = true;
     document.querySelector('.xr-key').textContent = '2D canvas is unavailable in this browser.';
+}
+if (still && controls && stillNote) {
+    if (painted) {
+        study.hidden = false;
+        controls.hidden = false;
+        stillNote.hidden = true;
+    } else {
+        const text = stillNote.querySelector('p');
+        text.textContent = 'The interactive canvas is unavailable. A fictional still at 0° is available instead.';
+        still.addEventListener('load', () => {
+            still.hidden = false;
+            document.querySelector('.xr-key').textContent = 'Fictional terrain · still at 0°';
+        }, { once:true });
+        still.addEventListener('error', () => {
+            text.textContent = 'This browser could not show the interactive preview or load the still. The terrain is fictional.';
+        }, { once:true });
+        still.src = still.dataset.stillSrc;
+    }
 }
 
 // Checking support is separate from the permissioned operation. Even a
@@ -21,6 +49,8 @@ if (!mountStudy(study, bearing, mode === 'VR')) {
 if (!navigator.xr?.isSessionSupported || !isSecureContext) {
     prepare.hidden = true;
     guidance.textContent = 'Immersive ' + mode + ' is unavailable in this browser. You can still use the illustrated preview.';
+} else if (still) {
+    prepare.hidden = false;
 }
 prepare.addEventListener('click', async () => {
     prepare.disabled = true;
