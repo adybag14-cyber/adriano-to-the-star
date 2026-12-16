@@ -445,6 +445,8 @@ class BroadbandChecker {
         this.currentIframe = null;
         this.currentPage = 1;
         this.pageSize = 24;
+        this.snapshotDay = '';
+        this.catalogueMode = 'loading';
 
         // User Data
         this.bookmarks = [];
@@ -490,6 +492,8 @@ class BroadbandChecker {
      */
     async init() {
         this.loadUserData();
+        const directory = document.getElementById('broadband-directory');
+        if (directory) directory.hidden = false;
         await this.loadProviders();
         this.setupEventListeners();
         this.renderSavedProviders();
@@ -514,8 +518,11 @@ class BroadbandChecker {
             if (!response.ok) throw new Error('Failed to load provider data');
 
             const data = await response.json();
-            const providerList = data.providers || [];
+            if (!Array.isArray(data.providers) || !data.providers.length) throw new Error('Provider snapshot is empty or invalid');
+            const providerList = data.providers;
             this.lastUpdated = data.last_updated;
+            this.snapshotDay = this.formatRecordedDay(data.last_updated);
+            this.catalogueMode = 'snapshot';
 
             // Process providers with enhanced data
             this.providers = providerList.map(p => {
@@ -558,6 +565,11 @@ class BroadbandChecker {
                     isBusiness: this.isBusinessProvider(cleanName),
                     status: finalStatus,
                     lastChecked: p.last_checked,
+                    sourceRecord: true,
+                    sourcePrice: p.price,
+                    sourceSpeed: p.speed,
+                    sourceOffer: p.deal_name,
+                    sourceStatus: p.status,
                     price: finalPrice,
                     speed: finalSpeed,
                     deal_name: finalDealName,
@@ -582,7 +594,8 @@ class BroadbandChecker {
                         isRural: this.isRuralProvider(name),
                         isBusiness: this.isBusinessProvider(name),
                         status: data.status,
-                        lastChecked: new Date().toISOString(),
+                        lastChecked: null,
+                        sourceRecord: false,
                         price: cheapestDeal.price,
                         speed: cheapestDeal.speed,
                         deal_name: cheapestDeal.name,
@@ -602,7 +615,7 @@ class BroadbandChecker {
             console.log(`✅ Loaded ${this.providers.length} providers`);
 
         } catch (error) {
-            console.error('Error loading providers:', error);
+            console.warn('The local provider snapshot could not load. Showing undated reference examples.', error);
             // Use known provider data as fallback
             this.loadFallbackProviders();
         }
@@ -617,7 +630,9 @@ class BroadbandChecker {
      * @returns {void}
      */
     loadFallbackProviders() {
-        console.log('⚠️ Loading fallback provider data...');
+        this.lastUpdated = null;
+        this.snapshotDay = '';
+        this.catalogueMode = 'fallback';
 
         this.providers = Object.entries(this.knownProviderData).map(([name, data]) => {
             const cheapestDeal = data.deals?.reduce((min, d) =>
@@ -634,7 +649,8 @@ class BroadbandChecker {
                 isRural: this.isRuralProvider(name),
                 isBusiness: this.isBusinessProvider(name),
                 status: data.status,
-                lastChecked: new Date().toISOString(),
+                lastChecked: null,
+                sourceRecord: false,
                 price: cheapestDeal.price,
                 speed: cheapestDeal.speed,
                 deal_name: cheapestDeal.name,
@@ -656,11 +672,16 @@ class BroadbandChecker {
      * @returns {void}
      */
     displayLastUpdated() {
-        const lastUpdatedEl = document.getElementById('last-updated');
-        if (lastUpdatedEl && this.lastUpdated) {
-            const date = new Date(this.lastUpdated);
-            lastUpdatedEl.textContent = `Data last updated: ${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
+        const label = document.getElementById('broadband-directory-heading');
+        const caption = document.getElementById('broadband-source-caption');
+        if (!label || !caption) return;
+        if (this.catalogueMode === 'fallback') {
+            label.textContent = 'Snapshot unavailable · Undated examples';
+            caption.textContent = 'These bundled examples have no recorded verification date. No provider websites were checked.';
+            return;
         }
+        label.textContent = this.snapshotDay ? 'Directory snapshot · ' + this.snapshotDay : 'Directory snapshot · Date not recorded';
+        caption.textContent = 'Archived observations and separately marked undated examples, not current prices.';
     }
 
     /**
@@ -924,6 +945,8 @@ class BroadbandChecker {
             return;
         }
 
+        const count = document.getElementById('broadband-result-count');
+        if (count) count.textContent = this.filteredProviders.length + ' of ' + this.providers.length + ' entries';
         if (this.filteredProviders.length === 0) {
             resultsContainer.innerHTML = '';
             noResults.hidden = false;
@@ -947,16 +970,18 @@ class BroadbandChecker {
             pager.className = 'provider-pager';
             pager.setAttribute('aria-label', 'Provider result pages');
             pager.innerHTML = `
-                <button type="button" data-page-action="previous" ${this.currentPage === 1 ? 'disabled' : ''}>Previous</button>
+                <button type="button" data-page-action="previous" data-ita-charge ${this.currentPage === 1 ? 'disabled' : ''}>Previous</button>
                 <span aria-live="polite">Page ${this.currentPage} of ${pageCount} · ${this.filteredProviders.length} providers</span>
-                <button type="button" data-page-action="next" ${this.currentPage === pageCount ? 'disabled' : ''}>Next</button>
+                <button type="button" data-page-action="next" data-ita-charge ${this.currentPage === pageCount ? 'disabled' : ''}>Next</button>
             `;
             pager.addEventListener('click', event => {
                 const action = event.target.closest('button')?.dataset.pageAction;
                 if (!action) return;
                 this.currentPage += action === 'next' ? 1 : -1;
                 this.renderProviders();
-                document.getElementById('provider-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                const heading = document.getElementById('broadband-results-heading');
+                heading?.focus({preventScroll:true});
+                heading?.scrollIntoView({behavior:'instant', block:'nearest'});
             });
             resultsContainer.appendChild(pager);
         }
@@ -997,91 +1022,42 @@ class BroadbandChecker {
      * @param {Object} provider - Provider object
      * @returns {string} HTML string for deals section
      */
+    formatRecordedDay(value) {
+        const date = /^\d{4}-\d{2}-\d{2}/.exec(String(value || ''))?.[0];
+        if (!date) return '';
+        const utc = new Date(date + 'T00:00:00Z');
+        return Number.isNaN(utc.getTime()) || utc.toISOString().slice(0, 10) !== date ? '' :
+            new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'}).format(utc);
+    }
+
+    formatPrice(value) {
+        return value == null || value === '' ? 'Not recorded' : '£' + this.escapeHtml(String(value)) + ' / month';
+    }
+
+    officialLink(provider) {
+        const link = this.safeProviderUrl(provider?.website || '');
+        return link ? '<a class="signal-action" href="' + link + '" target="_blank" rel="noopener noreferrer" data-ita-charge>Open listed provider website <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></a>' :
+            '<p>No HTTPS provider website is listed in this archive.</p>';
+    }
+
     renderDeals(provider) {
-        // Check if provider is ceased/offline - don't show price check button
-        const status = (provider.status || '').toLowerCase();
-        const isCeased = status === 'ceased' || status.includes('offline') || status.includes('error');
-        const hasWebsite = provider.website && provider.website.trim() !== '';
-
-        // Show known deals if available
-        if (provider.knownDeals && provider.knownDeals.length > 0) {
-            const cheapest = provider.knownDeals.reduce((min, d) =>
-                parseFloat(d.price) < parseFloat(min.price) ? d : min
-            );
-
-            return `
-                <div class="provider-deals">
-                    <div class="deal-card">
-                        <div class="deal-speed">${cheapest.speed}</div>
-                        <div class="deal-price">From £${cheapest.price}/mo</div>
-                        <div class="deal-note">${cheapest.name}</div>
-                    </div>
-                    ${provider.knownDeals.length > 1 ? `
-                        <div class="more-deals">
-                            <button class="show-all-deals-btn" data-provider="${this.escapeHtml(provider.name)}">
-                                View all ${provider.knownDeals.length} deals →
-                            </button>
-                        </div>
-                    ` : ''}
-                    ${hasWebsite && !isCeased ? `
-                        <div class="more-deals" style="margin-top: 8px;">
-                            <button class="check-price-btn" data-provider="${this.escapeHtml(provider.name)}" data-url="${this.escapeHtml(provider.website)}">
-                                View offer snapshot
-                            </button>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-        }
-
-        // Fallback to scraped price/speed
-        if (provider.price || provider.speed) {
-            const speedDisplay = provider.speed || (provider.hasGigabit ? '1 Gbps+' : 'Fast Speed');
-            const priceDisplay = provider.price ? `From £${provider.price}/mo` : 'Check Website';
-
-            return `
-                <div class="provider-deals">
-                    <div class="deal-card">
-                        <div class="deal-speed">${speedDisplay}</div>
-                        <div class="deal-price">${priceDisplay}</div>
-                        <div class="deal-note">${provider.deal_name || 'Standard Deal'}</div>
-                    </div>
-                    ${hasWebsite && !isCeased ? `
-                        <div class="more-deals" style="margin-top: 8px;">
-                            <button class="check-price-btn" data-provider="${this.escapeHtml(provider.name)}" data-url="${this.escapeHtml(provider.website)}">
-                                View offer snapshot
-                            </button>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-        }
-
-        // If no price data but has website, show check button
-        if (!hasWebsite) return '';
-
-        if (isCeased) {
-            const speedText = provider.hasGigabit ? '1 Gbps+ Available' : 'Broadband Available';
-            return `
-                <div class="provider-deals">
-                    <div class="deal-card generic-deal">
-                        <div class="deal-speed">${speedText}</div>
-                        <div class="deal-note" style="color: rgba(255,255,255,0.5);">Provider no longer trading</div>
-                    </div>
-                </div>
-            `;
-        }
-
-        // Generic indicator with live price check button for all providers with website
-        const speedText = provider.hasGigabit ? '1 Gbps+ Available' : 'Broadband Available';
+        const archived = provider.sourcePrice != null ? this.formatPrice(provider.sourcePrice) : '';
+        const known = provider.knownDeals?.length ? provider.knownDeals : [];
+        const first = known.reduce((lowest, entry) => !lowest || Number(entry.price) < Number(lowest.price) ? entry : lowest, null);
+        const archiveTag = provider.sourceRecord;
+        const hasReference = Boolean(first);
+        const shownAmount = archived || (first ? this.formatPrice(first.price) : 'No price recorded');
+        const shownSpeed = provider.sourceSpeed || first?.speed;
+        const origin = archived ? 'Directory snapshot price' : hasReference ? 'Undated reference price' : 'No price in this entry';
         return `
             <div class="provider-deals">
-                <div class="deal-card generic-deal">
-                    <div class="deal-speed">${speedText}</div>
-                    <div class="deal-note">Check website for current deals</div>
-                    <button class="check-price-btn" data-provider="${this.escapeHtml(provider.name)}" data-url="${this.escapeHtml(provider.website)}">
-                        View offer snapshot
-                    </button>
+                <div class="deal-card">
+                    <div class="deal-price">${shownAmount}</div>
+                    ${shownSpeed ? `<div class="deal-note">${this.escapeHtml(shownSpeed)} · ${archiveTag && provider.sourceSpeed ? 'snapshot' : 'undated reference'}</div>` : ''}
+                    <span class="signal-card-source">${origin}</span>
+                </div>
+                <div class="more-deals">
+                    <button type="button" class="show-all-deals-btn signal-action" data-provider="${this.escapeHtml(provider.name)}" data-ita-charge>${known.length || archived ? 'View recorded offers' : 'View offer notes'}</button>
                 </div>
             </div>
         `;
@@ -1100,7 +1076,7 @@ class BroadbandChecker {
         document.querySelectorAll('.show-all-deals-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const providerName = btn.getAttribute('data-provider');
-                this.showAllDealsModal(providerName);
+                this.showAllDealsModal(providerName, btn);
             });
         });
 
@@ -1108,7 +1084,7 @@ class BroadbandChecker {
         document.querySelectorAll('.check-price-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const providerName = btn.getAttribute('data-provider');
-                this.showAllDealsModal(providerName);
+                this.showAllDealsModal(providerName, btn);
             });
         });
     }
@@ -1178,69 +1154,65 @@ class BroadbandChecker {
      * @param {string} providerName - Name of the provider
      * @returns {void}
      */
-    showAllDealsModal(providerName) {
-        const provider = this.providers.find(p => p.name === providerName);
-        if (!provider || !provider.knownDeals) return;
-
-        let modal = document.getElementById('deals-modal');
-        if (modal) modal.remove();
-
-        modal = document.createElement('div');
-        modal.id = 'deals-modal';
-        modal.className = 'provider-viewer-modal';
-        modal.style.display = 'flex';
-
+    openSnapshotDialog({id, title, kicker, body, opener, comparison = false}) {
+        const prior = document.getElementById(id);
+        if (prior?.open) return;
+        prior?.remove();
+        const modal = document.createElement('dialog');
+        modal.id = id;
+        modal.className = 'signal-dossier' + (comparison ? ' signal-comparison' : '');
+        modal.setAttribute('aria-labelledby', id + '-title');
         modal.innerHTML = `
-            <div class="viewer-overlay"></div>
-            <div class="viewer-container" style="height: auto; max-height: 90vh; max-width: 600px;">
-                <div class="viewer-header">
-                    <h2 class="viewer-title">${this.escapeHtml(providerName)} - All Deals</h2>
-                    <button class="viewer-btn close-btn">✕</button>
-                </div>
-                <div style="padding: 2rem; overflow-y: auto;">
-                    <div class="deals-list">
-                        ${provider.knownDeals.map(deal => `
-                            <div class="deal-item" style="
-                                padding: 1.5rem;
-                                margin-bottom: 1rem;
-                                background: rgba(0,0,0,0.3);
-                                border: 2px solid rgba(186, 148, 79, 0.3);
-                                border-radius: 10px;
-                            ">
-                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <div>
-                                        <div style="font-size: 1.3rem; font-weight: 600; color: #ba944f;">${deal.name}</div>
-                                        <div style="font-size: 1.1rem; color: #4ade80; margin-top: 0.5rem;">${deal.speed}</div>
-                                    </div>
-                                    <div style="text-align: right;">
-                                        <div style="font-size: 1.5rem; font-weight: 700; color: #fff;">£${deal.price}</div>
-                                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.6);">per month</div>
-                                    </div>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                    <div style="margin-top: 2rem; text-align: center;">
-                        <a href="${this.safeProviderUrl(provider.website)}" target="_blank" rel="noopener noreferrer" class="provider-link provider-external-btn" style="display: inline-block; padding: 1rem 2rem;">
-                            Visit ${this.escapeHtml(providerName)} Website →
-                        </a>
-                    </div>
-                </div>
-            </div>
+            <header class="signal-dossier-head">
+                <div><span class="signal-kicker">${this.escapeHtml(kicker)}</span><h2 id="${id}-title">${this.escapeHtml(title)}</h2></div>
+                <button type="button" class="signal-action close-btn" aria-label="Close" autofocus data-ita-charge>Close</button>
+            </header>
+            <section class="signal-dossier-body">${body}</section>
         `;
-
         document.body.appendChild(modal);
+        const closer = modal.querySelector('.close-btn');
+        closer.addEventListener('click', () => modal.close());
+        modal.addEventListener('click', event => {
+            if (event.target !== modal) return;
+            const box = modal.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close();
+        });
+        modal.addEventListener('keydown', event => {
+            if (event.key !== 'Tab' || event.defaultPrevented) return;
+            const items = [...modal.querySelectorAll('button:not([disabled]),a[href]')].filter(element => element.getClientRects().length);
+            if (!items.length) return;
+            const start = items[0], last = items[items.length - 1], current = document.activeElement;
+            if (event.shiftKey && (current === start || !modal.contains(current))) {
+                event.preventDefault(); last.focus();
+            } else if (!event.shiftKey && (current === last || !modal.contains(current))) {
+                event.preventDefault(); start.focus();
+            }
+        });
+        modal.addEventListener('close', () => {
+            modal.remove();
+            const target = opener?.isConnected && !opener.disabled ? opener : document.getElementById('provider-search');
+            target?.focus({preventScroll:true});
+        }, {once:true});
+        modal.showModal();
+    }
 
-        const closeBtn = modal.querySelector('.close-btn');
-        const overlay = modal.querySelector('.viewer-overlay');
-        const close = () => modal.remove();
-
-        if (closeBtn) {
-            closeBtn.addEventListener('click', close);
-        }
-        if (overlay) {
-            overlay.addEventListener('click', close);
-        }
+    showAllDealsModal(providerName, opener = document.activeElement) {
+        const provider = this.providers.find(p => p.name === providerName);
+        if (!provider) return;
+        const local = provider.sourceRecord && (provider.sourcePrice != null || provider.sourceSpeed || provider.sourceOffer);
+        const known = provider.knownDeals?.length ? provider.knownDeals : [];
+        const escape = this.escapeHtml.bind(this);
+        this.openSnapshotDialog({
+            id:'deals-modal',title:providerName + ' offer notes',kicker:'02 / Offer evidence',opener,
+            body:`
+                <p>These are archived observations and reference examples, not quotes. The snapshot’s price and speed fields need not describe the same plan.</p>
+                <h3>Directory snapshot${local && this.snapshotDay ? ' · ' + escape(this.snapshotDay) : ''}</h3>
+                ${local ? `<ul class="signal-offers"><li><strong>${this.formatPrice(provider.sourcePrice)}</strong><span>${escape(provider.sourceOffer || 'Offer name not recorded')} · ${escape(provider.sourceSpeed || 'Speed not recorded')}</span></li></ul>` : '<p>No offer was recorded for this provider in the loaded snapshot.</p>'}
+                <h3>Undated reference examples</h3>
+                ${known.length ? `<ul class="signal-offers">${known.map(deal => `<li><strong>${this.formatPrice(deal.price)}</strong><span>${escape(deal.name)} · ${escape(deal.speed)}</span></li>`).join('')}</ul>` : '<p>No bundled offer examples for this entry.</p>'}
+                ${this.officialLink(provider)}
+            `
+        });
     }
 
     /**
@@ -1257,7 +1229,7 @@ class BroadbandChecker {
         let statusText = 'Unknown Status';
         let statusIcon = '❓';
 
-        const status = (provider.status || '').toLowerCase();
+        const status = (provider.sourceRecord ? provider.sourceStatus || '' : '').toLowerCase();
 
         if (status === 'active' || status === 'active_blocked' || status === 'likely_active') {
             statusClass = 'status-active';
@@ -1297,14 +1269,22 @@ class BroadbandChecker {
             statusIcon = '⚠';
         }
 
-        const lastCheckedDate = provider.lastChecked ? new Date(provider.lastChecked).toLocaleDateString() : '';
+        const lastCheckedDate = this.formatRecordedDay(provider.lastChecked);
+        if (!provider.sourceRecord) {
+            statusClass = 'status-unknown';
+            statusText = 'Undated reference';
+            statusIcon = '◌';
+        } else {
+            const archived = (provider.sourceStatus || '').trim();
+            statusText = archived ? 'Snapshot: ' + archived.replaceAll('_', ' ') : 'Snapshot status not recorded';
+        }
         const isBookmarked = this.bookmarks.includes(provider.name);
         const isCompared = this.comparison.includes(provider.name);
         const hasPrice = !!provider.price || (provider.knownDeals && provider.knownDeals.length > 0);
 
         return `
         <div class="provider-card ${hasPrice ? 'has-price' : ''}" data-entrance="fadeIn" data-provider-index="${index}">
-            <button class="provider-bookmark-btn ${isBookmarked ? 'active' : ''}" data-name="${this.escapeHtml(provider.name)}" title="${isBookmarked ? 'Remove from Saved' : 'Save Provider'}">
+            <button type="button" class="provider-bookmark-btn ${isBookmarked ? 'active' : ''}" data-name="${this.escapeHtml(provider.name)}" aria-label="Bookmark ${this.escapeHtml(provider.name)}" aria-pressed="${isBookmarked}" data-ita-charge>
                 ${isBookmarked ? '★' : '☆'}
             </button>
             
@@ -1314,30 +1294,32 @@ class BroadbandChecker {
             </div>
             
             <div class="provider-status ${statusClass}">
-                <span class="status-icon">${statusIcon}</span>
-                <span class="status-text">${statusText}</span>
-                ${lastCheckedDate ? `<span class="last-checked">Checked: ${lastCheckedDate}</span>` : ''}
+                <span class="status-icon" aria-hidden="true">${statusIcon}</span>
+                <span class="status-text">${this.escapeHtml(statusText)}</span>
             </div>
 
+            <p class="signal-record-kind">${lastCheckedDate ? `Record date: ${lastCheckedDate}` : 'Record date not supplied'}</p>
             <div class="provider-type">${this.escapeHtml(provider.type)}</div>
-            ${provider.hasFibre ? '<div class="provider-info">✓ Fibre Available</div>' : ''}
-            ${provider.hasGigabit ? '<div class="provider-info" style="color: #4ade80; font-weight: 600;">🚀 Gigabit Speeds Available</div>' : ''}
+            ${provider.hasFibre ? '<div class="provider-info">Fibre tag (not address coverage)</div>' : ''}
+            ${provider.hasGigabit ? '<div class="provider-info" style="color: #4ade80; font-weight: 600;">Gigabit tag (not address coverage)</div>' : ''}
             ${this.renderDeals(provider)}
             
-            ${provider.website ? `
+            ${this.safeProviderUrl(provider.website) ? `
                 <div class="provider-actions">
-                    <button class="provider-link provider-view-btn" data-url="${this.escapeHtml(provider.website)}" data-name="${this.escapeHtml(provider.name)}">
+                    <button type="button" class="provider-link provider-view-btn signal-action" data-ita-charge data-url="${this.escapeHtml(provider.website)}" data-name="${this.escapeHtml(provider.name)}">
                         Preview provider
                     </button>
                     <a href="${this.safeProviderUrl(provider.website)}" target="_blank" rel="noopener noreferrer" class="provider-link provider-external-btn">
-                        ↗ Open in New Tab
+                        Listed website
                     </a>
                 </div>
                     ` : '<div class="provider-info provider-unlisted">Website: Check provider directly</div>'}
             
             <div class="compare-container">
-                <input type="checkbox" id="compare-${index}" class="compare-checkbox" data-provider="${this.escapeHtml(provider.name)}" ${isCompared ? 'checked' : ''}>
-                <label for="compare-${index}" class="compare-label">Compare</label>
+                <label class="signal-pick" for="compare-${index}">
+                    <input type="checkbox" id="compare-${index}" class="compare-checkbox" data-provider="${this.escapeHtml(provider.name)}" aria-label="Compare ${this.escapeHtml(provider.name)}" data-ita-charge ${isCompared ? 'checked' : ''}>
+                    <span class="signal-checkmark" aria-hidden="true"></span><span>Compare</span>
+                </label>
             </div>
         </div>
     `;
@@ -1356,7 +1338,7 @@ class BroadbandChecker {
                 const url = btn.getAttribute('data-url');
                 const name = btn.getAttribute('data-name');
                 if (url) {
-                    this.openProviderInPage(url, name);
+                    this.openProviderInPage(url, name, btn);
                     this.addToHistory(name);
                 }
             });
@@ -1371,47 +1353,24 @@ class BroadbandChecker {
      * @param {string} providerName - Name of the provider
      * @returns {void}
      */
-    openProviderInPage(url, providerName) {
-        document.getElementById('provider-viewer-modal')?.remove();
+    openProviderInPage(url, providerName, opener = document.activeElement) {
         const provider = this.providers.find(item => item.name === providerName);
-        const safeUrl = (() => {
-            try {
-                const parsed = new URL(url);
-                return /^https:$/.test(parsed.protocol) ? parsed.href : '';
-            } catch { return ''; }
-        })();
-        const modal = document.createElement('div');
-        modal.id = 'provider-viewer-modal';
-        modal.className = 'provider-viewer-modal';
-        modal.setAttribute('role', 'dialog');
-        modal.setAttribute('aria-modal', 'true');
-        modal.setAttribute('aria-labelledby', 'provider-preview-title');
-        modal.style.display = 'flex';
-        modal.innerHTML = `
-            <div class="viewer-overlay" data-close-preview></div>
-            <section class="viewer-container provider-preview-card">
-                <header class="viewer-header">
-                    <div><span class="snapshot-kicker">BUILD-CACHED DIRECTORY</span><h2 id="provider-preview-title" class="viewer-title">${this.escapeHtml(providerName)}</h2></div>
-                    <button type="button" class="viewer-btn close-btn" aria-label="Close provider preview">✕</button>
-                </header>
-                <div class="provider-preview-content">
-                    <p>This preview is assembled from the website's same-origin provider catalogue. No scraper, cloud pricing function, or embedded third-party page was contacted.</p>
-                    <dl>
-                        <div><dt>Status</dt><dd>${this.escapeHtml(provider?.status || 'Unverified')}</dd></div>
-                        <div><dt>Type</dt><dd>${this.escapeHtml(provider?.type || 'Not specified')}</dd></div>
-                        <div><dt>Catalogue date</dt><dd>${this.escapeHtml(this.lastUpdated || 'Not supplied')}</dd></div>
-                        <div><dt>Recorded offers</dt><dd>${provider?.knownDeals?.length || 0}</dd></div>
-                    </dl>
-                    ${safeUrl ? `<a class="provider-link provider-external-btn" href="${this.escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Open the provider's authoritative website ↗</a>` : '<p class="no-data">No verified provider URL is recorded.</p>'}
-                </div>
-            </section>`;
-        document.body.appendChild(modal);
-        document.body.style.overflow = 'hidden';
-        const close = () => { modal.remove(); document.body.style.overflow = ''; };
-        modal.querySelector('.close-btn')?.addEventListener('click', close);
-        modal.querySelector('[data-close-preview]')?.addEventListener('click', close);
-        modal.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-        modal.querySelector('.close-btn')?.focus();
+        if (!provider) return;
+        const date = this.formatRecordedDay(provider.lastChecked);
+        const escape = this.escapeHtml.bind(this);
+        this.openSnapshotDialog({
+            id:'provider-viewer-modal',title:providerName,kicker:'01 / Archive entry',opener,
+            body:`
+                <p>${provider.sourceRecord ? 'This entry comes from the saved directory. The status and speed are historical signals, not a fresh provider check.' : 'This is an undated bundled example. No date or current verification is recorded.'}</p>
+                <dl>
+                    <div><dt>Record date</dt><dd>${escape(date || 'Not recorded')}</dd></div>
+                    <div><dt>Directory status</dt><dd>${escape(provider.sourceRecord ? provider.sourceStatus || 'Not recorded' : 'Not verified')}</dd></div>
+                    <div><dt>Directory type tag</dt><dd>${escape(provider.type || 'Not recorded')}</dd></div>
+                    <div><dt>Undated offer examples</dt><dd>${provider.knownDeals?.length || 0}</dd></div>
+                </dl>
+                ${this.officialLink(provider)}
+            `
+        });
     }
 
     /**
@@ -1490,6 +1449,7 @@ class BroadbandChecker {
      */
     closeViewer() {
         const modal = document.getElementById('provider-viewer-modal');
+        if (modal instanceof HTMLDialogElement) { if (modal.open) modal.close(); return; }
         if (modal) {
             modal.style.display = 'none';
             document.body.style.overflow = '';
@@ -1759,24 +1719,17 @@ class BroadbandChecker {
      * @param {string} providerName - Name of the provider
      * @returns {void}
      */
-    toggleCompare(providerName) {
+    toggleCompare(providerName, selector) {
         const index = this.comparison.indexOf(providerName);
-        if (index === -1) {
-            if (this.comparison.length >= 3) {
-                alert('You can compare up to 3 providers at a time.');
-                return;
-            }
-            this.comparison.push(providerName);
-        } else {
-            this.comparison.splice(index, 1);
+        if (index === -1 && this.comparison.length >= 3) {
+            if (selector) selector.checked = false;
+            this.renderComparisonBar('Three selected. Clear one before adding another.');
+            return;
         }
-
+        if (index === -1) this.comparison.push(providerName);
+        else this.comparison.splice(index, 1);
+        if (selector) selector.checked = index === -1;
         this.renderComparisonBar();
-
-        const checkbox = document.querySelector(`.compare-checkbox[data-provider="${providerName}"]`);
-        if (checkbox) {
-            checkbox.checked = index === -1;
-        }
     }
 
     /**
@@ -1855,30 +1808,26 @@ class BroadbandChecker {
      * @private
      * @returns {void}
      */
-    renderComparisonBar() {
+    renderComparisonBar(message = '') {
         const bar = document.getElementById('comparison-bar');
         const countEl = document.getElementById('compare-count');
         const clearBtn = document.getElementById('clear-compare-btn');
         const viewBtn = document.getElementById('view-compare-btn');
-
-        if (!bar || !countEl) return;
-
-        countEl.textContent = this.comparison.length;
-
-        if (this.comparison.length > 0) {
-            bar.classList.add('visible');
-        } else {
-            bar.classList.remove('visible');
-        }
-
+        if (!bar || !countEl || !clearBtn || !viewBtn) return;
+        const count = this.comparison.length;
+        countEl.textContent = message || (
+            count + ' of 3 selected. ' + (count < 2 ? 'Choose ' + (count === 1 ? 'one or two more providers.' : 'two or three providers.') : 'Compare their archived entries.')
+        );
+        clearBtn.disabled = count === 0;
+        viewBtn.disabled = count < 2;
         if (!bar._listenersAttached) {
             clearBtn.addEventListener('click', () => {
                 this.comparison = [];
+                document.querySelectorAll('.compare-checkbox:checked').forEach(input => { input.checked = false; });
                 this.renderComparisonBar();
-                this.renderProviders();
+                document.getElementById('provider-search')?.focus({preventScroll:true});
             });
-
-            viewBtn.addEventListener('click', () => this.renderComparisonModal());
+            viewBtn.addEventListener('click', () => this.renderComparisonModal(viewBtn));
             bar._listenersAttached = true;
         }
     }
@@ -1889,87 +1838,31 @@ class BroadbandChecker {
      * @private
      * @returns {void}
      */
-    renderComparisonModal() {
-        let modal = document.getElementById('comparison-modal');
-        if (modal) modal.remove();
-
-        modal = document.createElement('div');
-        modal.id = 'comparison-modal';
-        modal.className = 'provider-viewer-modal';
-        modal.style.display = 'flex';
-
-        const providersToCompare = this.comparison
-            .map(name => this.providers.find(p => p.name === name))
-            .filter(p => p);
-
-        modal.innerHTML = `
-            <div class="viewer-overlay"></div>
-            <div class="viewer-container" style="height: auto; max-height: 90vh;">
-                <div class="viewer-header">
-                    <h2 class="viewer-title">Compare Providers</h2>
-                    <button class="viewer-btn close-btn">✕</button>
-                </div>
-                <div class="comparison-grid">
-                    ${providersToCompare.map(p => {
-            const cheapestDeal = p.knownDeals?.reduce((min, d) =>
-                parseFloat(d.price) < parseFloat(min.price) ? d : min
-            ) || {};
-
+    renderComparisonModal(opener = document.activeElement) {
+        const compared = this.comparison.map(name => this.providers.find(p => p.name === name)).filter(Boolean);
+        if (compared.length < 2) return;
+        const escape = this.escapeHtml.bind(this);
+        const records = compared.map(provider => {
+            const best = (provider.knownDeals || []).reduce((minimum, offer) => !minimum || Number(offer.price) < Number(minimum.price) ? offer : minimum, null);
+            const recDate = this.formatRecordedDay(provider.lastChecked);
             return `
-                        <div class="comparison-column">
-                            <div class="comparison-header">
-                                <h3 style="color: #ba944f; font-size: 1.5rem; margin-bottom: 0.5rem;">${p.name}</h3>
-                                ${p.hasGigabit ? '<span class="gigabit-badge">⚡ 1 Gbps+</span>' : ''}
-                            </div>
-                            
-                            <div class="comparison-row">
-                                <div class="row-label">Type</div>
-                                <div class="row-value">${p.type}</div>
-                            </div>
-                            
-                            <div class="comparison-row">
-                                <div class="row-label">Speed</div>
-                                <div class="row-value ${p.hasGigabit ? 'highlight-value' : ''}">
-                                    ${cheapestDeal.speed || p.speed || (p.hasGigabit ? 'Up to 1 Gbps' : 'Standard Speed')}
-                                </div>
-                            </div>
-                            
-                            <div class="comparison-row">
-                                <div class="row-label">Price (from)</div>
-                                <div class="row-value">£${cheapestDeal.price || p.price || 'Check Website'}/mo</div>
-                            </div>
-                            
-                            <div class="comparison-row">
-                                <div class="row-label">Fibre</div>
-                                <div class="row-value">${p.hasFibre ? '✅ Available' : '❌ Not Specified'}</div>
-                            </div>
-                            
-                            <div class="comparison-row">
-                                <div class="row-label">Status</div>
-                                <div class="row-value">${p.status === 'active' ? '<span style="color:#4ade80">Active</span>' : p.status}</div>
-                            </div>
-                            
-                            <div style="margin-top: 2rem; text-align: center;">
-                                <a href="${this.safeProviderUrl(p.website)}" target="_blank" rel="noopener noreferrer" class="provider-link provider-external-btn" style="width: 100%;">Visit Website</a>
-                            </div>
-                        </div>
-                    `}).join('')}
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-
-        const closeBtn = modal.querySelector('.close-btn');
-        const overlay = modal.querySelector('.viewer-overlay');
-        const close = () => modal.remove();
-
-        if (closeBtn) {
-            closeBtn.addEventListener('click', close);
-        }
-        if (overlay) {
-            overlay.addEventListener('click', close);
-        }
+                <article>
+                    <h3>${escape(provider.name)}</h3>
+                    <dl>
+                        <div><dt>Record date</dt><dd>${escape(recDate || 'Not recorded')}</dd></div>
+                        <div><dt>Snapshot price</dt><dd>${this.formatPrice(provider.sourcePrice)}</dd></div>
+                        <div><dt>Snapshot speed</dt><dd>${escape(provider.sourceSpeed || 'Not recorded')}</dd></div>
+                        <div><dt>Lowest bundled example · undated</dt><dd>${this.formatPrice(best?.price)}</dd></div>
+                        <div><dt>Directory status</dt><dd>${escape(provider.sourceRecord ? provider.sourceStatus || 'Not recorded' : 'Not verified')}</dd></div>
+                    </dl>
+                    ${this.officialLink(provider)}
+                </article>
+            `;
+        }).join('');
+        this.openSnapshotDialog({
+            id:'comparison-modal',title:'Compare archive entries',kicker:'03 / Side by side',opener,comparison:true,
+            body:'<p>Compare the saved observations and undated examples separately. Price and speed fields need not describe the same plan. No current prices or address checks are shown.</p><div class="signal-compare-grid">' + records + '</div>'
+        });
     }
 
     /**
@@ -1987,6 +1880,7 @@ class BroadbandChecker {
                 e.stopPropagation();
                 const name = newBtn.getAttribute('data-name');
                 this.toggleBookmark(name);
+                if (e.detail === 0) [...document.querySelectorAll('.provider-bookmark-btn')].find(button => button.dataset.name === name)?.focus({preventScroll:true});
             });
         });
 
@@ -1996,7 +1890,7 @@ class BroadbandChecker {
 
             newBox.addEventListener('change', (e) => {
                 const name = newBox.getAttribute('data-provider');
-                this.toggleCompare(name);
+                this.toggleCompare(name, newBox);
             });
         });
     }
