@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Dashboard - Adriano To The Star</title>
+    <title>Mission Workspace | Adriano To The Star</title>
     
-    <meta name="description" content="Manage your exoplanet collection, track your discoveries, and view your member statistics on Adriano To The Star.">
+    <meta name="description" content="Review the saved worlds, personal claim records and interactions kept in this browser. A local profile is optional.">
     <meta name="keywords" content="Dashboard, Exoplanet Claims, Space Discovery, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/dashboard.html">
     <!-- Open Graph -->
     <meta property="og:title" content="My Dashboard - Adriano To The Star">
-    <meta property="og:description" content="Your portal to exoplanet discovery and galactic analysis.">
+    <meta property="og:description" content="Your browser-local mission workspace for saved worlds and personal observation records.">
     <meta property="og:url" content="https://adrianotothestar.com/dashboard.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
@@ -41,6 +41,8 @@
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="dashboard-widgets-styles.css">
     <link rel="stylesheet" href="members-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
     <link rel="stylesheet" href="i18n-styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,29 +73,38 @@
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>MY DASHBOARD</h1>
-            <p class="page-subtitle">Your browser-local mission workspace</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first atlas-sentence">Mission </span><em class="atlas-last atlas-sentence atlas-stop">workspace</em></h1>
+            <p class="page-subtitle">Saved worlds and activity from this browser.</p>
         </section>
 
         <section class="content-section">
             <div class="content-container">
-                <div id="logged-out-view" style="text-align: center; padding: 1.25rem 0;">
-                    <h2>Private local workspace</h2>
-                    <p>This dashboard reads only this browser’s saved activity. A local profile is optional and does not create a server account.</p>
-                    <a class="cta-button" href="members.html">Manage local profile</a>
-                </div>
-
                 <div id="logged-in-view">
                     <div class="dashboard-header">
-                        <h2 id="welcome-message">Welcome back!</h2>
+                        <h2 id="welcome-message">Local mission overview</h2>
                         <p id="user-email"></p>
+                        <a class="dashboard-profile-link" id="dashboard-profile-link" href="members.html" data-ita-charge>Local profile <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M3 8h9M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
                     </div>
+                    <p class="dashboard-record-note">Personal records, not scientific confirmations or ownership.</p>
                     <div class="stats-grid" id="stats-grid">
-                        <div class="stat-card"><div class="stat-label">Total Claimed</div><div class="stat-value" id="stat-total">0</div></div>
-                        <div class="stat-card"><div class="stat-label">Confirmed</div><div class="stat-value" id="stat-confirmed">0</div></div>
+                        <div class="stat-card"><div class="stat-label">Claim records</div><div class="stat-value" id="stat-total">0</div></div>
+                        <div class="stat-card"><div class="stat-label">Marked active or confirmed</div><div class="stat-value" id="stat-confirmed">0</div></div>
                     </div>
-                    <div id="claims-container" aria-live="polite"></div>
+                    <div id="claims-container"></div>
                 </div>
+                <aside id="logged-out-view" class="dashboard-local-rail" aria-labelledby="dashboard-local-heading">
+                    <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false" fill="none">
+                        <circle cx="26" cy="26" r="19" opacity=".38" stroke="currentColor"/>
+                        <circle cx="26" cy="26" r="12" opacity=".57" stroke="currentColor" stroke-dasharray="1 3"/>
+                        <path d="M7 26h38m-19-19v38" stroke="currentColor" opacity=".44"/>
+                        <path d="M11 36q12-6 28-24M25 26l14-14" stroke="currentColor" stroke-width="1.25" opacity=".86"/>
+                        <circle cx="34" cy="17" r="2" fill="currentColor"/>
+                    </svg>
+                    <div>
+                        <h2 id="dashboard-local-heading">Optional local profile</h2>
+                        <p>A profile is not required to see this dashboard. It does not create a server account.</p>
+                    </div>
+                </aside>
             </div>
         </section>
     </main>
@@ -106,6 +117,38 @@
       .dashboard-local-controls button { min-height: 44px; padding: .55rem 1rem; border: 1px solid #357789; border-radius: .7rem; background: #102333; color: #e0f6ff; cursor: pointer; }
       .dashboard-local-controls button:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
       .dashboard-claims-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 1rem; }
+      body[data-stellar-page="dashboard"] main .dashboard-header { border-block-start:0; padding:.06rem 0 .65rem; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.25rem 1rem; }
+      body[data-stellar-page="dashboard"] main .dashboard-header h2 { grid-column:1; margin:0; }
+      body[data-stellar-page="dashboard"] main .dashboard-header #user-email { grid-column:1; grid-row:2; margin:.22rem 0 0; line-height:1.4; font-size:.87rem; }
+      body[data-stellar-page="dashboard"] main .dashboard-header > a { grid-column:2; grid-row:1 / span 2; justify-self:end; }
+      @media(max-width:520px) {
+          body[data-stellar-page="dashboard"] main .dashboard-header { grid-template-columns:minmax(0,1fr); }
+          body[data-stellar-page="dashboard"] main .dashboard-header > a { grid-column:1; grid-row:3; justify-self:start; margin-block:.43rem .08rem; }
+      }
+      .dashboard-record-note { color:#b7cadf; font-size:.86rem; line-height:1.45; margin:.42rem 0 .58rem; }
+      body[data-stellar-page="dashboard"] #logged-in-view .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:.72rem; margin-block:.73rem 1.1rem; }
+      body[data-stellar-page="dashboard"] #logged-in-view .stat-card { display:grid; align-content:start; gap:.45rem; min-width:0; background:linear-gradient(118deg,#121e32,rgba(6,14,25,.91)); border-color:#41536d; border-block-start-color:#97bdd8; padding:.82rem .91rem; }
+      body[data-stellar-page="dashboard"] #logged-in-view .stat-label { color:#c6d7e8;font-size:.8rem;line-height:1.3;text-transform:none;letter-spacing:0; }
+      body[data-stellar-page="dashboard"] #logged-in-view .stat-value { color:#e8f4ff; font-variant-numeric:tabular-nums; }
+      .dashboard-local-rail { display:grid; grid-template-columns:50px minmax(0,1fr); align-items:center; gap:.85rem; margin-block:1.7rem .3rem; padding:1rem; border:1px solid #354961; border-radius:.7rem; background:linear-gradient(118deg,#0e1c2f,#09101b); }
+      .dashboard-local-rail > svg { color:#9cdbeb; width:50px; height:50px; }
+      .dashboard-local-rail h2 { font-size:1.13rem; line-height:1.2; margin:.05rem 0 .32rem; }
+      .dashboard-local-rail p { color:#bacbdd; font-size:.88rem; line-height:1.45; margin:0; }
+      body[data-stellar-page="dashboard"] .dashboard-profile-link { display:inline-flex; align-items:center; justify-content:center; gap:.49rem; min-height:44px; padding:.5rem .75rem; border-radius:.5rem; background:rgba(4,6,10,.83)!important; color:#eef6ff!important; border:1px solid #97a9bf; font-weight:650; text-decoration:none; }
+      body[data-stellar-page="dashboard"] .dashboard-profile-link:focus-visible { outline:2px solid #d7f5ff; outline-offset:3px; }
+      .dashboard-export-note { max-inline-size:52ch; color:#bfd0e1; margin:0; font-size:.83rem; line-height:1.5; }
+      @media(max-width:620px) {
+          .dashboard-local-rail { grid-template-columns:38px minmax(0,1fr); padding:.8rem; gap:.55rem .68rem; }
+          .dashboard-local-rail > svg { width:38px; height:38px; }
+          .dashboard-local-rail > a { grid-column:2; justify-self:start; }
+          body[data-stellar-page="dashboard"] #logged-in-view .stat-card { padding:.67rem .68rem; }
+      }
+      @media(forced-colors:active) {
+          body[data-stellar-page="dashboard"] #logged-in-view .stat-card,.dashboard-local-rail { background:Canvas!important; color:CanvasText!important; border-color:CanvasText!important; }
+          body[data-stellar-page="dashboard"] #logged-in-view :is(.stat-value,.stat-label),.dashboard-record-note,.dashboard-local-rail p,.dashboard-export-note,.dashboard-local-rail > svg { color:CanvasText!important; }
+          body[data-stellar-page="dashboard"] .dashboard-profile-link { background:ButtonFace!important; color:ButtonText!important; border-color:ButtonText!important; }
+          body[data-stellar-page="dashboard"] .dashboard-profile-link:is(:focus-visible,[data-ita-charge-static]) { outline:2px solid Highlight!important; }
+      }
     </style>
     <script src="auth-local.js" defer></script>
     <script src="dashboard-local.js" defer></script>

@@ -29,6 +29,7 @@
 
     render() {
       const data = this.snapshot();
+      const knownControl = ['dashboard-refresh', 'dashboard-export', 'dashboard-reset'].find(id => document.activeElement?.id === id);
       document.getElementById('welcome-message').textContent = data.user
         ? `Welcome, ${data.user.fullName || data.user.username}`
         : 'Local mission overview';
@@ -42,7 +43,7 @@
 
       const controls = document.createElement('section');
       controls.className = 'dashboard-local-controls';
-      controls.innerHTML = `<h3>Workspace controls</h3><p>Saved worlds: <strong>${data.favourites.length}</strong> · Recent interaction records: <strong>${data.interactions.length}</strong> · Language: <strong>${data.language.toUpperCase()}</strong></p><div><button type="button" id="dashboard-refresh">Refresh</button><button type="button" id="dashboard-export">Export snapshot</button><button type="button" id="dashboard-reset">Clear dashboard activity</button></div><p id="dashboard-status" role="status" aria-live="polite">Snapshot generated ${new Date(data.generatedAt).toLocaleString()}.</p>`;
+      controls.innerHTML = `<h3>Review or export local activity</h3><p>Saved worlds: <strong>${data.favourites.length}</strong> · Recent interaction records: <strong>${data.interactions.length}</strong> · Language: <strong>${data.language.toUpperCase()}</strong></p><div><button type="button" id="dashboard-refresh">Refresh</button><button type="button" id="dashboard-export">Export snapshot</button><button type="button" id="dashboard-reset">Clear local activity…</button></div><p class="dashboard-export-note">The snapshot contains saved activity and the local profile username and identifier, if present. Review before sharing.</p><p id="dashboard-status" role="status" aria-live="polite">Snapshot generated ${new Date(data.generatedAt).toLocaleString()}.</p>`;
       target.append(controls);
 
       const list = document.createElement('section');
@@ -74,6 +75,7 @@
       document.getElementById('dashboard-refresh').addEventListener('click', () => this.render());
       document.getElementById('dashboard-export').addEventListener('click', () => this.export(data));
       document.getElementById('dashboard-reset').addEventListener('click', () => this.reset());
+      if (knownControl) document.getElementById(knownControl)?.focus({ preventScroll: true });
     }
 
     export(data) {
@@ -88,7 +90,11 @@
 
     reset() {
       if (!confirm('Clear local claims, favourites, saved planets, interaction history, and newsletter plan from this browser?')) return;
-      keys.forEach(key => localStorage.removeItem(key));
+      try { keys.forEach(key => localStorage.removeItem(key)); }
+      catch {
+        document.getElementById('dashboard-status').textContent = 'Browser storage prevented a complete clear. Review the stored activity before trying again.';
+        return;
+      }
       this.render();
       document.getElementById('dashboard-status').textContent = 'Dashboard activity was cleared from this browser. Local profiles and encrypted notebooks were preserved.';
     }

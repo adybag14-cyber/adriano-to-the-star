@@ -43,7 +43,7 @@ export const SITE_PAGES = [
   ['broadband-checker.html', 'Broadband Deal Checker | Adriano To The Star', 'Compare broadband deal information with the Adriano To The Star experimental broadband checker and review its availability guidance.'],
   ['brotli2-memory-profiler.html', 'Brotli2 Memory Profiler | Adriano To The Star', 'Inspect Brotli2 compression memory scenarios with an interactive profiling utility from the Adriano To The Star engineering lab.'],
   ['business-promise.html', 'Business Promise | Adriano To The Star', 'Read the Adriano To The Star commitment to transparent claims, responsible experimentation, practical innovation, and clear customer expectations.'],
-  ['dashboard.html', 'Member Dashboard | Adriano To The Star', 'Manage your Adriano To The Star profile, saved discoveries, claimed exoplanets, and member activity from one dashboard.'],
+  ['dashboard.html', 'Mission Workspace | Adriano To The Star', 'Review the saved worlds, personal claim records and interactions kept in this browser. A local profile is optional.'],
   ['database-analytics.html', 'Exoplanet Database Analytics | Adriano To The Star', 'Explore visual summaries and analytical views of the Adriano To The Star exoplanet database.'],
   ['database.html', 'Exoplanet Database | Adriano To The Star', 'Search NASA and Paris Observatory exoplanet catalogues by institution and discovery facility, with source evidence, separate candidate statuses and measurement uncertainties.'],
   ['education.html', 'Galactic Education | Adriano To The Star', 'Explore Solar System planets and catalogue-based observer skies with cited stellar coordinates, orbital geometry and clearly stated exoplanet evidence limits.', { background: 'catalogue-sky' }],
