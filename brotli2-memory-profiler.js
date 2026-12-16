@@ -80,6 +80,8 @@
       }
       const run = {
         worker: null, timer: null, phase: 'preparing',
+        deadline: performance.now() + RUN_LIMIT_MS,
+        verifiedResults: null,
         expected: FIXTURES.filter(size => size <= maximum),
         before: UNMEASURED,
         controller: new AbortController()
@@ -94,10 +96,11 @@
       this.setRunning(true);
       if (moveFocus) this.cancelButton.focus({preventScroll:true});
       this.setStatus('Preparing the isolated worker…', 'running');
-      run.timer = setTimeout(() => this.finish(run, 'Run stopped at the eight-second deadline. No result was kept.', 'warning'), RUN_LIMIT_MS);
+      run.timer = setTimeout(() => this.finishAtDeadline(run), Math.max(0, run.deadline - performance.now()));
 
       run.before = await this.sampleWithinBudget(run);
       if (!this.isCurrent(run)) return;
+      if (performance.now() >= run.deadline) { this.finishAtDeadline(run); return; }
 
       try {
         const workerUrl = new URL('brotli2-memory-worker.js', scriptUrl);
@@ -122,6 +125,7 @@
 
     async receive(run, worker, message) {
       if (!this.isCurrent(run) || run.worker !== worker || run.phase !== 'worker' || !message) return;
+      if (performance.now() >= run.deadline) { this.finishAtDeadline(run); return; }
       if (message.type === 'progress') {
         if (message.total !== run.expected.length || !Number.isInteger(message.completed) ||
             message.completed < 1 || message.completed > message.total || message.completed < this.progress.value) return;
@@ -142,10 +146,22 @@
         this.finish(run, 'The worker result did not verify. No result is available for download.', 'error');
         return;
       }
+      // The codec has finished in time. The optional sampler must not make that verified result late.
+      run.verifiedResults = results;
       this.setStatus('Finishing optional memory diagnostics…', 'running');
       const after = await this.sampleWithinBudget(run);
       if (!this.isCurrent(run)) return;
       this.finish(run, results.length + ' byte-for-byte round trips verified.', 'complete', results, run.before, after);
+    }
+
+    finishAtDeadline(run) {
+      if (!this.isCurrent(run)) return;
+      const results = run.verifiedResults;
+      if (results) {
+        this.finish(run, results.length + ' byte-for-byte round trips verified.', 'complete', results, run.before, UNMEASURED);
+        return;
+      }
+      this.finish(run, 'Run stopped at the eight-second deadline. No result was kept.', 'warning');
     }
 
     validateResults(results, expected) {
