@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  if (document.documentElement.dataset.itaChargeEngine === 'true') return;
+  document.documentElement.dataset.itaChargeEngine = 'true';
   const marker = '[data-ita-charge]';
   const active = new Map();
   const SVG = 'http://www.w3.org/2000/svg';
@@ -73,7 +75,8 @@
   }
 
   function charge(el, event, source) {
-    clear(el);
+    // Leave only the intended control active when quick taps move across rows.
+    for (const target of active.keys()) clear(target);
     if (muted() || typeof Element.prototype.animate !== 'function') {
       el.setAttribute('data-ita-charge-static','');
       active.set(el,{timer:setTimeout(() => clear(el),690),source});

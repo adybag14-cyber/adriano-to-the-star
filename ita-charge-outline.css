@@ -63,3 +63,10 @@ html body input[data-ita-charge]:is([type="checkbox"],[type="radio"]) {
   }
 }
 
+
+/* Default mobile paint should not flash orange underneath the new outline. Apply
+   only when the actual replacement feedback is running, never to other controls. */
+html[data-ita-charge-engine="true"] body [data-ita-charge],
+html[data-ita-charge-engine="true"] body label:has(input[data-ita-charge]) {
+  -webkit-tap-highlight-color: transparent !important;
+}
