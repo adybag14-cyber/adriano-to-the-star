@@ -62,26 +62,146 @@
         .mechgen-container :focus-visible { outline:3px solid #fff; outline-offset:3px; }
         @media (max-width:720px) { .mechgen-controls { flex-direction:column; align-items:stretch !important; } .mechgen-frame-container { height:70dvh; min-height:520px; } }
         @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay {
+  --relay-ink:#f0f7fb;--relay-muted:#c1d2df;--relay-cue:#b9ebee;--relay-line:#587083;
+  width:min(1170px,calc(100% - 34px));box-sizing:border-box;padding-top:0!important;margin-inline:auto;
+}
+.mechanism-relay [hidden] {display:none!important}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header:has(> .atlas-engraving) {
+  margin:.75rem auto 1.2rem!important;padding:clamp(1.1rem,3vw,2.2rem) min(31%,350px) 1.05rem 0!important;
+}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header h1 {
+  font-size:clamp(2.44rem,5.4vw,5.2rem)!important;line-height:1.03!important;margin:.28rem 0 .48rem;
+}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header h1 + p {
+  color:var(--relay-muted);font-size:clamp(1rem,1.35vw,1.19rem)!important;line-height:1.45!important;margin:.3rem 0 0;
+}
+.mechanism-relay .relay-kicker {margin:0;color:var(--relay-cue);font:700 .72rem/1.42 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}
+.mechanism-relay :is(.relay-bay,.relay-standby,.relay-viewer) {
+  box-sizing:border-box;margin:0 0 .85rem;padding:clamp(.85rem,2.4vw,1.5rem);border:1px solid var(--relay-line);border-radius:16px;
+  background:linear-gradient(122deg,#142c3a 0%,#101b29 57%,#111b2a 100%);color:var(--relay-ink);box-shadow:0 20px 70px #0006;
+}
+.mechanism-relay :is(.relay-bay,.relay-standby,.relay-viewer) {overflow-anchor:none}
+.mechanism-relay .relay-bay-heading {display:flex;align-items:center;justify-content:space-between;gap:.4rem .75rem;flex-wrap:wrap;margin:0 0 .65rem}
+.mechanism-relay :is(.relay-bay-heading,.relay-standby) h2 {margin:.18rem 0 0;font-size:clamp(1.18rem,2.6vw,1.72rem);line-height:1.2;color:var(--relay-ink)}
+.mechanism-relay .relay-state {display:block;padding:.28rem .53rem;border:1px solid #6b8593;border-radius:8px;background:#0a1723;color:var(--relay-ink);font-size:.77rem;line-height:1.28}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay form.relay-controls {
+  display:grid;grid-template-columns:minmax(160px,1fr) max-content max-content;gap:.43rem .58rem;margin:0;
+}
+.mechanism-relay .relay-controls > label {grid-column:1/-1;margin:0;font:600 .85rem/1.3 system-ui,sans-serif;color:var(--relay-ink)}
+.mechanism-relay .relay-controls #mechgen-backend-url {grid-row:2;grid-column:1;min-width:0;width:100%;height:44px;color:var(--relay-ink);background:#091526;padding:.4rem .67rem;border:1px solid #819cac;border-radius:9px;font:500 .95rem/1.32 system-ui,sans-serif}
+.mechanism-relay .relay-controls #mechgen-connect {grid-row:2;grid-column:2}
+.mechanism-relay .relay-controls #mechgen-reset {grid-row:2;grid-column:3}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay .relay-controls :is(#mechgen-connect,#mechgen-reset,#mechgen-forget)[data-ita-charge] {
+  box-sizing:border-box;min-height:44px;padding:.43rem .65rem;border:1px solid #8ea5b5!important;border-radius:9px!important;
+  background:rgba(3,6,10,.86)!important;color:#f2f7fc!important;font:650 .9rem/1.2 system-ui,sans-serif;transition:none;
+}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay .relay-controls :is(#mechgen-connect,#mechgen-reset,#mechgen-forget)[data-ita-charge]:is(:hover,:active):enabled {background:rgba(2,4,8,.95)!important}
+html body[data-stellar-page="mechgen"] #main-content.mechanism-relay .relay-controls :is(#mechgen-connect,#mechgen-reset,#mechgen-forget)[data-ita-charge]:disabled {color:#b3c4d0!important;background:#15232d!important;border-color:#5d7583!important;cursor:default}
+.mechanism-relay #mechgen-address-help {grid-column:1/-1;margin:.08rem 0 .22rem;color:var(--relay-muted);font:.83rem/1.35 system-ui,sans-serif}
+.mechanism-relay .relay-address-controls {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .7rem;min-width:0;margin:.2rem 0 .2rem;padding:.52rem .65rem .44rem;border:1px solid #536f83;border-radius:10px;background:rgba(4,14,23,.45)}
+.mechanism-relay .relay-address-controls legend {padding:.1rem .28rem;color:var(--relay-cue);font-size:.78rem;line-height:1.25}
+.mechanism-relay .relay-remember {position:relative;display:flex;align-items:center;gap:.5rem;min-height:44px;min-width:0;padding:.3rem .53rem .3rem 2.45rem;border:1px solid #849fae;border-radius:9px;background:#091520;color:var(--relay-ink);cursor:pointer}
+.mechanism-relay .relay-remember input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.001;border-radius:inherit}
+.mechanism-relay .relay-remember .relay-checkmark {position:absolute;left:.65rem;display:inline-block;width:1.14rem;height:1.14rem;border:1px solid #d0e6eb;border-radius:3px;pointer-events:none}
+.mechanism-relay .relay-remember input:checked + .relay-checkmark {background:#e3f2fa;color:#0a1420}
+.mechanism-relay .relay-remember input:checked + .relay-checkmark::after {content:'✓';display:block;text-align:center;font-weight:800;line-height:1.06rem}
+.mechanism-relay .relay-remember:has(input:focus-visible,input[data-ita-charge-static]) {outline:2px solid #fff;outline-offset:3px}
+.mechanism-relay .relay-remember:has(input:disabled) {cursor:default;opacity:.8}
+.mechanism-relay #mechgen-memory-help {color:var(--relay-muted);grid-column:1/2;grid-row:2;margin:.04rem 0 .12rem;font-size:.78rem;line-height:1.35}
+.mechanism-relay #mechgen-forget {grid-column:2;grid-row:1}
+.mechanism-relay #mechgen-storage-status {grid-column:1/-1;margin:.16rem 0;min-height:1.1em;color:var(--relay-muted);font-size:.79rem;line-height:1.36}
+.mechanism-relay #mechgen-status {margin:.65rem 0 0;min-height:1.55em;text-align:left;color:var(--relay-ink);font:.88rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.mechanism-relay .relay-nojs {margin:.62rem 0 0;color:var(--relay-muted)}
+.mechanism-relay .relay-standby {display:grid;grid-template-columns:3.1rem minmax(0,1fr);align-items:center;gap:.7rem}
+.mechanism-relay .relay-port {display:block;color:var(--relay-cue);width:3.1rem}
+.mechanism-relay :is(.relay-standby,.relay-viewer) p:not(.relay-kicker) {margin:.32rem 0 0;color:var(--relay-muted);font-size:.86rem;line-height:1.43}
+.mechanism-relay .relay-viewer .mechgen-frame-container {height:clamp(240px,65dvh,740px);min-height:0;margin:.65rem 0 0;background:#0a1420;border:1px solid #6e8798;border-radius:10px}
+.mechanism-relay .relay-viewer .mechgen-frame {height:100%;width:100%;display:block}
+.mechanism-relay :is(.relay-action,#mechgen-backend-url):focus-visible {outline:2px solid #fff!important;outline-offset:3px}
+@media(max-width:820px) {
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header:has(> .atlas-engraving) {margin:.42rem 0 .8rem!important;padding:1.12rem 0 .91rem!important}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header h1 {font-size:clamp(2.47rem,10.8vw,3.36rem)!important;max-width:76%}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header .atlas-engraving {position:absolute;inset:.9rem 0 auto auto;width:min(21%,103px);max-height:none;margin:0}
+}
+@media(max-width:600px) {
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay form.relay-controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mechanism-relay .relay-controls #mechgen-backend-url {grid-column:1/-1}
+ .mechanism-relay #mechgen-address-help {grid-row:3}
+ .mechanism-relay #mechgen-status {min-height:2.8em}
+ .mechanism-relay .relay-controls #mechgen-connect {grid-row:4;grid-column:1}
+ .mechanism-relay .relay-controls #mechgen-reset {grid-row:4;grid-column:2}
+ .mechanism-relay .relay-address-controls {grid-template-columns:minmax(0,1fr)}
+ .mechanism-relay #mechgen-forget {grid-row:3;grid-column:1;justify-self:start}
+}
+@media(max-height:450px) and (min-width:551px) {
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header:has(> .atlas-engraving) {margin:.26rem 0 .5rem!important;padding:.43rem 0 .52rem!important}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header h1 {font-size:2.18rem!important}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header h1+p {font-size:.91rem!important}
+ .mechanism-relay .relay-bay {padding:.65rem .86rem}
+}
+@media(forced-colors:active) {
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay > .mechgen-header .atlas-engraving {display:none}
+ .mechanism-relay :is(.relay-bay,.relay-standby,.relay-viewer,.relay-address-controls,.relay-remember,.relay-state) {background:Canvas;color:CanvasText;border-color:CanvasText}
+ .mechanism-relay .relay-remember .relay-checkmark {border-color:ButtonText}
+ .mechanism-relay .relay-remember input:checked + .relay-checkmark {forced-color-adjust:none;color:HighlightText;background:Highlight}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay .relay-controls :is(#mechgen-connect,#mechgen-reset,#mechgen-forget)[data-ita-charge] {background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important}
+ html body[data-stellar-page="mechgen"] #main-content.mechanism-relay .relay-controls :is(#mechgen-connect,#mechgen-reset,#mechgen-forget)[data-ita-charge]:disabled {color:GrayText!important;background:ButtonFace!important}
+ .mechanism-relay .relay-remember:has(input:focus-visible,input[data-ita-charge-static]),
+ .mechanism-relay :is(.relay-action,#mechgen-backend-url):focus-visible {outline-color:Highlight!important}
+}
     </style>
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
 </head>
 <body>
-    <main id="main-content" class="mechgen-container" tabindex="-1">
+    <main id="main-content" class="mechgen-container mechanism-relay" tabindex="-1">
         <div class="mechgen-header">
+            <p class="relay-kicker">LABS / EXTERNAL VIEWER</p>
             <h1>MechGen</h1>
-            <p>Advanced Organic Reaction Mechanism Synthesis & Visualization</p>
+            <p>Open a reaction-mechanism viewer you already run. This page does not start a service or verify that one is available.</p>
         </div>
-
-        <div class="mechgen-controls" style="margin-bottom: 12px; display: flex; gap: 15px; align-items: center; justify-content: center;">
-            <label for="mechgen-backend-url">Service URL</label>
-            <input id="mechgen-backend-url" type="url" inputmode="url" placeholder="http://localhost:8001/" aria-describedby="mechgen-status" style="flex: 1; padding: 12px; border-radius: 10px; background: #000; border: 1px solid #67e8f9; color: #fff;">
-            <button id="mechgen-connect" type="button" class="btn btn-primary">Connect this session</button>
-            <button id="mechgen-reset" type="button" class="btn">Disconnect</button>
-        </div>
-        <p id="mechgen-status" role="status" aria-live="polite">No service is connected. The public site never starts a local or remote backend.</p>
-
-        <div class="mechgen-frame-container">
-            <iframe id="mechgen-frame" class="mechgen-frame" title="MechGen UI" sandbox="allow-forms allow-modals allow-popups allow-scripts allow-same-origin"></iframe>
-        </div>
+        <section class="relay-bay" aria-labelledby="relay-controls-heading">
+            <div class="relay-bay-heading">
+                <div><p class="relay-kicker">01 / Session dock</p><h2 id="relay-controls-heading">Viewer controls</h2></div>
+                <span class="relay-state" id="mechgen-badge" aria-hidden="true">No viewer open</span>
+            </div>
+            <form class="mechgen-controls relay-controls" id="mechgen-connect-form">
+                <label for="mechgen-backend-url">Service address</label>
+                <input id="mechgen-backend-url" type="url" inputmode="url" placeholder="http://localhost:8001/" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="mechgen-address-help" required disabled>
+                <p id="mechgen-address-help">Use HTTP only on this device’s loopback address, or HTTPS for a remote service. Do not put credentials in the address.</p>
+                <button id="mechgen-connect" type="submit" class="relay-action" data-ita-charge disabled>Open this session</button>
+                <button id="mechgen-reset" type="button" class="relay-action" data-ita-charge disabled>Disconnect viewer</button>
+                <fieldset class="relay-address-controls" id="mechgen-memory" hidden>
+                    <legend>Remembering an address is optional</legend>
+                    <label class="relay-remember" for="mechgen-remember">
+                        <input id="mechgen-remember" type="checkbox" data-ita-charge aria-describedby="mechgen-memory-help">
+                        <span class="relay-checkmark" aria-hidden="true"></span>
+                        <span>Remember this base address on this browser</span>
+                    </label>
+                    <p id="mechgen-memory-help">New saved addresses keep the scheme, host, port and path only. No credentials, query strings or section fragments are saved. No viewer opens automatically.</p>
+                    <button id="mechgen-forget" type="button" class="relay-action" data-ita-charge disabled>Forget saved address</button>
+                    <p id="mechgen-storage-status" role="status"></p>
+                </fieldset>
+            </form>
+            <p id="mechgen-status" role="status">No viewer is open.</p>
+            <noscript><p class="relay-nojs">JavaScript is required to open this viewer. Nothing is connected; use your own MechGen service directly if you have one.</p></noscript>
+        </section>
+        <section class="relay-standby" id="mechgen-standby" aria-labelledby="relay-idle-heading">
+            <div class="relay-port" aria-hidden="true"><svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.15">
+                <circle cx="27" cy="27" r="21" opacity=".63"/><circle cx="27" cy="27" r="14" opacity=".52" stroke-dasharray="2 4"/>
+                <path d="M5 27h17m10 0h17M27 5v17m0 10v17M14 14l6 6m14 14 6 6" opacity=".76"/>
+                <circle cx="27" cy="27" r="4" fill="currentColor"/><circle cx="44" cy="15" r="1.7" fill="currentColor"/>
+            </svg></div>
+            <div><p class="relay-kicker">02 / Viewer aperture</p><h2 id="relay-idle-heading">No viewer open</h2><p>Nothing reconnects here until you choose to open it. A remote viewer has its own privacy and security boundary.</p></div>
+        </section>
+        <section class="relay-viewer" id="mechgen-viewer" hidden aria-labelledby="relay-viewer-heading">
+            <div class="relay-bay-heading"><div><p class="relay-kicker">02 / Viewer aperture</p><h2 id="relay-viewer-heading">Requested viewer</h2></div></div>
+            <p>Check the contents below. A service may decline embedding, and this page cannot check its health.</p>
+            <div class="mechgen-frame-container">
+                <iframe id="mechgen-frame" class="mechgen-frame" title="Requested MechGen viewer" sandbox="allow-forms allow-modals allow-popups allow-scripts allow-same-origin"></iframe>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -90,67 +210,151 @@
     </footer>
 
     <script>
-        (function () {
-            var frame = document.getElementById('mechgen-frame');
-            var input = document.getElementById('mechgen-backend-url');
-            var connectBtn = document.getElementById('mechgen-connect');
-            var resetBtn = document.getElementById('mechgen-reset');
-            var status = document.getElementById('mechgen-status');
+(() => {
+    'use strict';
 
-            const emptyState = `<style>html{height:100%;background:#080a10;color:#d8dce6;font:16px/1.6 system-ui,sans-serif}section{min-height:100vh;display:grid;place-items:center;text-align:center}div{max-width:38rem;padding:2rem}h2{color:#67e8f9;letter-spacing:.08em}</style><section><div><h2>MechGen backend not connected</h2><p>Enter the URL of a running MechGen web service above and choose <strong>Connect</strong>. The public site does not assume a localhost service is available.</p></div></section>`;
+    const KEY = 'MECHGEN_WEB_URL';
+    const form = document.getElementById('mechgen-connect-form');
+    const input = document.getElementById('mechgen-backend-url');
+    const connect = document.getElementById('mechgen-connect');
+    const disconnect = document.getElementById('mechgen-reset');
+    const remember = document.getElementById('mechgen-remember');
+    const forget = document.getElementById('mechgen-forget');
+    const memory = document.getElementById('mechgen-memory');
+    const storageStatus = document.getElementById('mechgen-storage-status');
+    const status = document.getElementById('mechgen-status');
+    const badge = document.getElementById('mechgen-badge');
+    const standby = document.getElementById('mechgen-standby');
+    const viewer = document.getElementById('mechgen-viewer');
+    let frame = document.getElementById('mechgen-frame');
 
-            function showEmptyState() {
-                frame.removeAttribute('src');
-                frame.srcdoc = emptyState;
-                status.textContent = 'No service is connected. The public site never starts a local or remote backend.';
+    const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+    function validate(raw) {
+        let url;
+        try { url = new URL(raw); } catch { return { error: 'Enter a valid HTTP or HTTPS service address.' }; }
+        if (!['http:', 'https:'].includes(url.protocol)) return {error:'Only HTTP and HTTPS addresses are supported.'};
+        const local = LOOPBACK.has(url.hostname);
+        if (url.protocol === 'http:' && !local) return {error:'Use HTTPS for a remote address. Plain HTTP is limited to your loopback service.'};
+        if (url.username || url.password) return {error:'Remove embedded usernames or passwords from this address.'};
+        return {url, local, remembered: url.origin + url.pathname};
+    }
+
+    function inspectStored(prefill) {
+        try {
+            const existing = localStorage.getItem(KEY);
+            remember.disabled = false;
+            forget.disabled = existing === null;
+            if (existing === null) {
+                storageStatus.textContent = 'No address is saved in this browser.';
+                return;
             }
-
-            function applyUrl(rawUrl) {
-                const value = String(rawUrl || '').trim();
-                if (!value) {
-                    showEmptyState();
-                    return;
-                }
-                let parsed;
-                try {
-                    parsed = new URL(value);
-                } catch {
-                    input?.setCustomValidity('Enter a valid http:// or https:// URL.');
-                    input?.reportValidity();
-                    return;
-                }
-                if (!['http:', 'https:'].includes(parsed.protocol)) {
-                    input?.setCustomValidity('Only http:// and https:// URLs are supported.');
-                    input?.reportValidity();
-                    return;
-                }
-                const localHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname);
-                if (parsed.protocol === 'http:' && !localHost) {
-                    input?.setCustomValidity('Plain HTTP is allowed only for a loopback service. Use HTTPS for any remote service.');
-                    input?.reportValidity();
-                    return;
-                }
-                if (!localHost && !confirm(`Load the external MechGen service at ${parsed.origin} inside this sandboxed frame for this session?`)) return;
-                input?.setCustomValidity('');
-                frame.removeAttribute('srcdoc');
-                frame.src = parsed.href;
-                if (input) input.value = parsed.href;
-                localStorage.setItem('MECHGEN_WEB_URL', parsed.href);
-                status.textContent = `Connecting this session to ${parsed.origin}. The service has its own privacy and security boundary.`;
+            const checked = validate(existing);
+            if (checked.error) {
+                storageStatus.textContent = 'A legacy address is stored but cannot be prefilled safely. It was not modified.';
+                return;
             }
+            if (prefill) input.value = checked.remembered;
+            storageStatus.textContent = existing === checked.remembered
+                ? 'A base address is available from this browser. Nothing was opened.'
+                : 'Only the base of the older address is shown. Its saved record was not changed.';
+        } catch {
+            remember.disabled = true;
+            forget.disabled = false;
+            storageStatus.textContent = 'Saved address storage could not be read. You can still open a viewer without saving.';
+        }
+    }
 
-            connectBtn?.addEventListener('click', () => applyUrl(input?.value));
-            input?.addEventListener('input', () => input.setCustomValidity(''));
-            resetBtn?.addEventListener('click', () => {
-                localStorage.removeItem('MECHGEN_WEB_URL');
-                if (input) input.value = '';
-                showEmptyState();
-            });
+    function rememberAddress(base) {
+        try {
+            localStorage.setItem(KEY, base);
+        } catch {
+            storageStatus.textContent = 'The viewer request was made, but the browser could not save the base address.';
+            return;
+        }
+        try {
+            if (localStorage.getItem(KEY) !== base) throw new Error('Not confirmed');
+            storageStatus.textContent = 'Base address remembered in this browser. Any query and section were left out.';
+            forget.disabled = false;
+        } catch {
+            storageStatus.textContent = 'A save was requested, but this browser did not let this page confirm it.';
+            forget.disabled = false;
+        }
+    }
 
-            const savedUrl = localStorage.getItem('MECHGEN_WEB_URL');
-            if (savedUrl && input) input.value = savedUrl;
-            showEmptyState();
-        })();
+    function forgetAddress() {
+        try {
+            localStorage.removeItem(KEY);
+        } catch {
+            storageStatus.textContent = 'The browser did not let this page remove the saved address.';
+            return;
+        }
+        try {
+            if (localStorage.getItem(KEY) !== null) throw new Error('Not confirmed');
+            forget.disabled = true;
+            remember.checked = false;
+            remember.disabled = false;
+            storageStatus.textContent = 'The saved address was removed. The current viewer, if any, is unchanged.';
+            input.focus({preventScroll:true});
+        } catch {
+            storageStatus.textContent = 'Removal was requested, but this browser did not let this page confirm it.';
+        }
+    }
+
+    function freshFrame() {
+        // Removing the old browsing context prevents a failed storage operation
+        // or an earlier frame event from keeping its viewer active.
+        const replacement = frame.cloneNode(false);
+        replacement.removeAttribute('src');
+        replacement.removeAttribute('srcdoc');
+        frame.replaceWith(replacement);
+        frame = replacement;
+        return replacement;
+    }
+
+    function disconnectViewer() {
+        freshFrame();
+        viewer.hidden = true;
+        standby.hidden = false;
+        disconnect.disabled = true;
+        badge.textContent = 'No viewer open';
+        status.textContent = 'Viewer disconnected. The address field and any saved address are unchanged.';
+        input.focus({preventScroll:true});
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const checked = validate(input.value.trim());
+        if (checked.error) {
+            input.setCustomValidity(checked.error);
+            input.reportValidity();
+            return;
+        }
+        if (!checked.local && !window.confirm('Request the external viewer at ' + checked.url.origin + ' in this sandboxed frame?')) {
+            status.textContent = 'The request was cancelled. No new viewer was opened.';
+            return;
+        }
+        input.setCustomValidity('');
+        freshFrame().src = checked.url.href;
+        input.value = checked.url.href;
+        standby.hidden = true;
+        viewer.hidden = false;
+        disconnect.disabled = false;
+        badge.textContent = 'Viewer requested';
+        status.textContent = 'Viewer requested from ' + checked.url.origin + '. Check the frame; this page cannot verify the service.';
+        if (remember.checked && !remember.disabled) {
+            remember.checked = false;
+            rememberAddress(checked.remembered);
+        }
+    });
+    input.addEventListener('input', () => input.setCustomValidity(''));
+    disconnect.addEventListener('click', disconnectViewer);
+    forget.addEventListener('click', forgetAddress);
+
+    input.disabled = false;
+    connect.disabled = false;
+    memory.hidden = false;
+    inspectStored(true);
+})();
     </script>
 </body>
 </html>

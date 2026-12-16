@@ -59,7 +59,7 @@ export const SITE_PAGES = [
   ['hiv-market-analysis.html', 'HIV Market Analysis | Adriano To The Star', 'Review a strategic assessment of HIV epidemiology, institutional procurement, customer focus, and market planning in southern Africa.'],
   ['loyalty.html', 'Local Learning Badges | Adriano To The Star', 'See browser-local learning badges and open your mission workspace. This page does not offer redeemable rewards.'],
   ['marketplace.html', 'Planet Marketplace | Adriano To The Star', 'Explore clearly described experimental exoplanet claims, rentals, collectibles, and space-project crowdfunding concepts.'],
-  ['mechgen.html', 'MechGen AI Reaction Design Studio | Adriano To The Star', 'Explore organic reaction mechanisms with AI-assisted chemical analysis and molecular rendering in the experimental MechGen studio.'],
+  ['mechgen.html', 'MechGen AI Reaction Design Studio | Adriano To The Star', 'Open an existing MechGen reaction-mechanism viewer for this session. This page does not start a backend or verify service availability.'],
   ['members.html', 'Local Profile | Adriano To The Star', 'Open or create a browser-local profile and use your local workspace. This is not a public member directory or online account.'],
   ['messaging.html', 'Local Draft Desk | Adriano To The Star', 'Organize notes and unsent drafts inside this browser. This local draft desk does not send messages or encrypt drafts.'],
   ['monitor.html', 'Website System Monitor | Adriano To The Star', 'Check this browser\'s local delivery, storage estimates and API exposure without testing remote service health.'],
