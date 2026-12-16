@@ -958,3 +958,22 @@ body[data-stellar-family="home"] .hero-actions button.soundtrack[aria-pressed="t
     border-color: Highlight !important;
   }
 }
+
+/* Reveal the original shared forward-flight field through the new hero.
+   Keep its one worker behind text and art. No-JS, forced colours and print
+   retain the original solid/still treatment. */
+@media screen and (forced-colors: none) {
+  body.ita-universe-enabled[data-stellar-family="home"] {
+    --ita-flight-opacity: .85;
+    --ita-flight-edge: rgba(2, 3, 9, .38);
+  }
+  body.ita-universe-enabled[data-stellar-family="home"] .hero-stage {
+    background: transparent;
+  }
+}
+@media screen and (forced-colors: none) and (min-width: 761px) and (min-aspect-ratio: 81/100) {
+  /* Feather only the negative space to port; the bright ring and limb stay intact. */
+  body.ita-universe-enabled[data-stellar-family="home"] .hero-stage .planet-system {
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .08) 13%, rgba(0, 0, 0, .42) 25%, #000 48%);
+  }
+}
