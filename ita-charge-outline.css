@@ -57,7 +57,8 @@ html body input[data-ita-charge]:is([type="checkbox"],[type="radio"]) {
     text-decoration: underline;
   }
   html body [data-ita-charge]:is(a[href],button,[role="checkbox"],[role="radio"],[role="switch"]):is(:disabled,[aria-disabled="true"]) { color: GrayText !important; }
-  html body [data-ita-charge]:is(:focus-visible,[data-ita-charge-static]) {
+  /* Keep active focus outside the pressed/expanded inset state. */
+  html body [data-ita-charge]:is(a[href],button,input,[role="checkbox"],[role="radio"],[role="switch"]):is(:focus-visible,[data-ita-charge-static]) {
     outline: 2px solid Highlight !important;
     outline-offset: 3px !important;
   }
