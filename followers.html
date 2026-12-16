@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Followers - Adriano To The Star</title>
+    <title>Connections Preview - Adriano To The Star</title>
     
     <meta name="description" content="Explore Followers on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
     <meta name="keywords" content="Followers, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/followers.html">
     <!-- Open Graph -->
-    <meta property="og:title" content="Followers - Adriano To The Star">
+    <meta property="og:title" content="Connections Preview - Adriano To The Star">
     <meta property="og:description" content="Explore Followers on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
     <meta property="og:url" content="https://adrianotothestar.com/followers.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Followers - Adriano To The Star">
+    <meta name="twitter:title" content="Connections Preview - Adriano To The Star">
     <meta name="twitter:description" content="Explore Followers on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     
@@ -43,13 +43,13 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://adrianotothestar.com/index.html" }
-          , { "@type": "ListItem", "position": 2, "name": "Followers", "item": "https://adrianotothestar.com/followers.html" }
+          , { "@type": "ListItem", "position": 2, "name": "Connections Preview", "item": "https://adrianotothestar.com/followers.html" }
         ]
       },
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Followers - Adriano To The Star",
+        "name": "Connections Preview - Adriano To The Star",
         "speakable": { "@type": "SpeakableSpecification", "xpath": ["/html/head/title", "/html/head/meta[@name=\"description\"]/@content"] },
         "url": "https://adrianotothestar.com/followers.html"
       }
@@ -62,6 +62,53 @@
     <link rel="stylesheet" href="groups-styles.css">
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer></script>
+    <style>
+      body[data-stellar-page="followers"] main#main-content .page-hero {
+        min-height:0!important;padding-block:clamp(1.9rem,4vw,4rem) clamp(1.05rem,2.4vw,2.4rem)!important;
+      }
+      body[data-stellar-page="followers"] .page-title::after { content:none!important;display:none!important; }
+      body[data-stellar-page="followers"] .connections-preview-section { padding-block:clamp(.7rem,2vw,1.5rem)!important; }
+      .connections-preview-panel {
+        display:grid;grid-template-columns:minmax(0,1.15fr) minmax(10rem,.85fr);align-items:center;
+        width:min(100%,56rem);box-sizing:border-box;gap:clamp(.65rem,3vw,1.7rem);
+        margin:0;padding:clamp(.88rem,3vw,1.8rem);border:1px solid #70869c;border-radius:14px;
+        background:linear-gradient(115deg,#101e30f2,#060c17ef);color:#eef5fc;box-shadow:0 15px 38px #0005;
+      }
+      .connection-copy { min-width:0; }
+      .connections-preview-panel .connection-kicker {
+        margin:0 0 .5rem;color:#e5b894;font:590 .73rem/1.35 var(--atlas-mono,monospace);letter-spacing:.12em; 
+      }
+      body[data-stellar-page="followers"] main .connection-copy h2 {
+        margin:.35rem 0 .64rem;font-size:clamp(1.28rem,2.9vw,2.15rem);line-height:1.15;text-align:left;
+      }
+      .connection-copy p { margin:.53rem 0;color:#c7d6e6;line-height:1.48; }
+      .connection-actions { display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.68rem 0 0; }
+      .connection-actions :is(a,button) {
+        display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;max-width:100%;padding:.4rem .68rem;
+        color:#edf5ff;background:#080d17db;border:1px solid #879bac;border-radius:8px;text-decoration:none;font:610 .94rem/1.25 var(--atlas-sans,sans-serif);
+      }
+      .connection-actions button[hidden] { display:none!important; }
+      .connection-actions :is(a,button):hover { background:#14263a;border-color:#e0eff9; }
+      .connection-actions :is(a,button):focus-visible { outline:2px solid #e5f7ff;outline-offset:3px; }
+      .connection-engraving { display:block;width:min(100%,19rem);height:auto;min-width:0;justify-self:center; }
+      .connection-engraving .relay-trace { stroke:#b3cde7; }
+      .connection-engraving .relay-carrier { stroke:#ffb28c; }
+      @media(max-width:650px) {
+        .connections-preview-panel { grid-template-columns:minmax(0,1fr); }
+        .connection-engraving { width:min(100%,13.3rem);justify-self:center; }
+      }
+      @media(max-width:900px) and (max-height:450px) {
+        body[data-stellar-page="followers"] main#main-content .page-hero { padding-block:.92rem 1rem!important; }
+      }
+      @media(forced-colors:active) {
+        .connections-preview-panel,.connection-actions :is(a,button) { color:CanvasText;background:Canvas;border-color:CanvasText;box-shadow:none; }
+        .connections-preview-panel :is(.connection-kicker,p,h2) { color:CanvasText; }
+        .connection-actions :is(a,button):focus-visible { outline-color:Highlight; }
+        .connection-engraving :is(.relay-trace,.relay-carrier) { stroke:CanvasText; }
+      }
+    </style>
     <link rel="stylesheet" href="i18n-styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,36 +142,48 @@
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
-            <h1 class="page-title" data-scroll-animate>Followers</h1>
-            <p class="page-subtitle">A browser-local connection preview. No public follower feed is shown.</p>
+            <h1 class="page-title" data-scroll-animate><span class="atlas-first">Connections </span><em class="atlas-last atlas-stop">preview</em></h1>
+            <p class="page-subtitle">A quiet waypoint to the browser-local profile, not a public social feed.</p>
         </section>
-
-        <section class="content-section" data-entrance="slideUp">
+        <section class="content-section connections-preview-section" aria-labelledby="connections-preview-heading">
             <div class="content-container">
-                <div class="section-header">
-                    <h2>Connections preview</h2>
-                    <div class="user-info">
-                        <span class="user-display"></span>
-                        <a class="login-button" href="members.html">Member profile</a>
-                        <button class="logout-button" onclick="authManager.logout()" style="display: none;">Logout</button>
-                    </div>
-                </div>
-
-                <div id="logged-out-view" style="text-align: center; padding: 3rem 0;">
-                    <h2>No public followers in this preview</h2>
-                    <p>You can manage your browser-local profile on the Members page.</p>
-                    <a class="cta-button" href="members.html">Open member profile</a>
-                </div>
-
-                <div id="logged-in-view" style="display: none;">
-                    <div id="followers-list" class="followers-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
-                        <div class="follower-card" style="background: rgba(0, 0, 0, 0.4); border: 2px solid rgba(103, 232, 249, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
-                            <div style="font-size: 3rem; margin-bottom: 0.5rem;">👤</div>
-                            <h3>Profile preview</h3>
-                            <p>No follower feed is loaded here.</p>
+                <article class="connections-preview-panel">
+                    <div class="connection-copy">
+                        <p class="connection-kicker">I.T.A. / RELAY STANDBY</p>
+                        <h2 id="connections-preview-heading">No public follower feed</h2>
+                        <p>This page does not show a list of followers or a public follower count. To manage your browser-local profile, go to Members.</p>
+                        <div class="connection-actions">
+                            <a href="members.html" data-ita-charge>Open local profile</a>
+                            <button class="logout-button" type="button" onclick="authManager.logout()" style="display:none" data-ita-charge>Sign out of local profile</button>
                         </div>
                     </div>
-                </div>
+                    <svg class="connection-engraving" viewBox="0 0 302 198" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="relay-halo">
+                                <stop stop-color="#ffbd90" stop-opacity=".63"/>
+                                <stop offset=".24" stop-color="#ee9d77" stop-opacity=".22"/>
+                                <stop offset="1" stop-color="#ee9d77" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="relay-dish" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+                                <stop stop-color="#415673"/><stop offset=".53" stop-color="#14263c"/><stop offset="1" stop-color="#070e1b"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M17 32h30m-30 0v25m268-25h-30m30 0v25M17 166h30m-30 0v-25m268 25h-30m30 0v-25" fill="none" class="relay-trace" stroke-width=".9" opacity=".48"/>
+                        <g fill="none" class="relay-trace" stroke-width=".8" opacity=".29">
+                            <path d="M27 145h246M35 124h232M29 102h243M35 80h232M29 58h245"/>
+                            <path d="M76 41v117M113 42v115m37-115v115m37-115v115m37-117v117" stroke-dasharray="2.5 6"/>
+                        </g>
+                        <ellipse cx="149" cy="145" rx="69" ry="13" fill="#020710" opacity=".82"/>
+                        <circle cx="182" cy="77" r="55" fill="url(#relay-halo)"/>
+                        <path d="M106 151h81l-11-8h-54zM137 141l11-35 13 4-8 31" fill="url(#relay-dish)" class="relay-trace" stroke-width="1"/>
+                        <path d="M85 96c24 34 66 47 106 19l-25-50c-21 9-45 21-81 31z" fill="url(#relay-dish)" class="relay-trace" stroke-width="1"/>
+                        <path d="M85 96c4-10 25-23 55-35 18-7 32-9 39-5 10 7-9 20-41 34-23 10-46 14-53 6z" fill="#111e30" class="relay-trace" stroke-width="1.2"/>
+                        <path d="M103 97l67-30m-29 40 36-36m-11 38 15-37" fill="none" class="relay-trace" stroke-width=".75" opacity=".64"/>
+                        <path d="M152 92l27-15" fill="none" class="relay-carrier" stroke-width="1.32" stroke-linecap="round"/>
+                        <circle cx="182" cy="76" r="3.1" fill="#ffd4a7" class="relay-carrier"/>
+                        <path d="M198 57q15 8 20 22m-12-35q23 11 31 33m-23-47q30 13 41 45" fill="none" class="relay-carrier" stroke-width=".95" stroke-linecap="round" opacity=".66"/>
+                    </svg>
+                </article>
             </div>
         </section>
     </main>

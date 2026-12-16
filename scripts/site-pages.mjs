@@ -51,7 +51,7 @@ export const SITE_PAGES = [
   ['events.html', 'Events | Adriano To The Star', 'Discover astronomy, community, learning, and space-exploration events from Adriano To The Star.'],
   ['exoplanet-pioneer.html', 'Exoplanet Pioneer Colony Simulation | Adriano To The Star', 'Build a research colony on Kepler-186f, manage resources, explore modeled scenarios, and learn through an advanced browser simulation.'],
   ['file-storage.html', 'File Storage | Adriano To The Star', 'Review file-storage tools and availability for Adriano To The Star member content and project data.'],
-  ['followers.html', 'Followers | Adriano To The Star', 'View follower relationships and community connections on Adriano To The Star.'],
+  ['followers.html', 'Connections Preview | Adriano To The Star', 'Open the browser-local profile tools. This preview does not show public follower lists or counts.'],
   ['forum.html', 'Forum Topic Index | Adriano To The Star', 'Read two astronomy discussion starting points and an example note. This is a static index with a separate link to local group topics.'],
   ['games.html', 'Browser Games Archive | Adriano To The Star', 'Explore the Adriano To The Star browser-games archive, including preserved classics and space-themed experiences.'],
   ['groups.html', 'Groups Notebook | Adriano To The Star', 'Browse group topics and keep notes in this browser’s static Groups notebook. This edition does not publish those notes.'],
