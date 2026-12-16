@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pageLastModified } from './sitemap-lastmod.mjs';
+import { addIllustrativeReadout } from './prepare-illustrative-readout.mjs';
 import { FLIGHT_EXEMPT_PAGES, INDEXABLE_LABS, SITE_ORIGIN, SITE_PAGES, canonicalUrl } from './site-pages.mjs';
 import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './shared-site-header.mjs';
 import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
@@ -317,6 +318,9 @@ await Promise.all(FLIGHT_EXEMPT_PAGES.map(async ({ path: relativePath, reason })
   let html = await fs.readFile(file, 'utf8');
   html = removeHeadTag(html, /\s*<meta\b[^>]*name=["']ita-flight-exempt["'][^>]*>/gi);
   html = html.replace(/<\/head>/i, `  <meta name="ita-flight-exempt" content="${escapeHtml(reason)}">\n</head>`);
+  if (relativePath === 'analysis/plots/hiv_southern_africa_choropleth.html') {
+    html = addIllustrativeReadout(html);
+  }
   await fs.writeFile(file, html, 'utf8');
 }));
 
