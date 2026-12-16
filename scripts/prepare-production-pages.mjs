@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { pageLastModified } from './sitemap-lastmod.mjs';
 import { FLIGHT_EXEMPT_PAGES, INDEXABLE_LABS, SITE_ORIGIN, SITE_PAGES, canonicalUrl } from './site-pages.mjs';
 import { extractHomeHeader, applySharedHeader, applyInstrumentRail } from './shared-site-header.mjs';
 import { STELLAR_WORKSPACES } from './stellar-workspaces.mjs';
@@ -57,19 +57,6 @@ const retiredSupabaseScriptPattern = /\s*<script\b[^>]*src=["'][^"']*(?:@supabas
 const googleFontPattern = /\s*<(?:link|style)\b[^>]*(?:fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>(?:<\/style>)?/gi;
 const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const escapeJsonForHtml = value => JSON.stringify(value, null, 2).replaceAll('<', '\\u003c');
-
-function releaseDate() {
-  const candidates = [process.env.SITE_RELEASE_DATE, process.env.CI_COMMIT_TIMESTAMP];
-  try {
-    candidates.push(execFileSync('git', ['show', '-s', '--format=%cI', 'HEAD'], { encoding: 'utf8' }).trim());
-  } catch {}
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const parsed = new Date(candidate);
-    if (!Number.isNaN(parsed.valueOf())) return parsed.toISOString().slice(0, 10);
-  }
-  throw new Error('Unable to determine an accurate release date for the sitemap.');
-}
 
 function removeUnsupportedStructuredData(value) {
   if (Array.isArray(value)) return value.map(removeUnsupportedStructuredData).filter(item => item !== null);
@@ -333,22 +320,17 @@ await Promise.all(FLIGHT_EXEMPT_PAGES.map(async ({ path: relativePath, reason })
   await fs.writeFile(file, html, 'utf8');
 }));
 
-const lastmod = releaseDate();
 const sitemapPages = [...SITE_PAGES.filter(page => page.indexable), ...INDEXABLE_LABS];
-function gitLastModified(page) {
-  const candidates = [page.path, 'scripts/site-pages.mjs', 'scripts/prepare-production-pages.mjs'];
-  try {
-    const commitDate = execFileSync('git', ['log', '-1', '--format=%cI', '--', ...candidates], { encoding: 'utf8' }).trim();
-    if (commitDate) return new Date(commitDate).toISOString().slice(0, 10);
-  } catch {}
-  return lastmod;
-}
-
-const sitemapEntries = sitemapPages.map(page => ({ page, lastmod: gitLastModified(page) }));
-const sitemapLastmod = sitemapEntries.map(entry => entry.lastmod).sort().at(-1) || lastmod;
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries.map(({ page, lastmod: pageLastmod }) => `  <url>\n    <loc>${canonicalUrl(page)}</loc>\n    <lastmod>${pageLastmod}</lastmod>\n  </url>`).join('\n')}\n</urlset>\n`;
-const sitemapIndex = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap>\n    <loc>${SITE_ORIGIN}/sitemap.xml</loc>\n    <lastmod>${sitemapLastmod}</lastmod>\n  </sitemap>\n</sitemapindex>\n`;
+const markup = new Map(await Promise.all(sitemapPages.map(async ({ path: route }) =>
+  [route, await fs.readFile(path.join(publicRoot, route), 'utf8')])));
+const lastModified = pageLastModified(sitemapPages, markup, {
+  labPaths: new Set(INDEXABLE_LABS.map(page => page.path)),
+});
+const dateLine = date => date ? `\n    <lastmod>${date}</lastmod>` : '';
+const sitemapLastmod = [...lastModified.values()].sort().at(-1);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map(page => `  <url>\n    <loc>${canonicalUrl(page)}</loc>${dateLine(lastModified.get(page.path))}\n  </url>`).join('\n')}\n</urlset>\n`;
+const sitemapIndex = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap>\n    <loc>${SITE_ORIGIN}/sitemap.xml</loc>${dateLine(sitemapLastmod)}\n  </sitemap>\n</sitemapindex>\n`;
 await fs.writeFile(path.join(publicRoot, 'sitemap.xml'), sitemap, 'utf8');
 await fs.writeFile(path.join(publicRoot, 'sitemap_index.xml'), sitemapIndex, 'utf8');
 
-console.log(`Prepared ${SITE_PAGES.length} public pages, ${experimentalPages.length} bounded project labs, ${FLIGHT_EXEMPT_PAGES.length} explicit flight-rendering exemptions, and ${sitemapPages.length} indexable sitemap URLs for ${lastmod}.`);
+console.log(`Prepared ${SITE_PAGES.length} public pages, ${experimentalPages.length} bounded project labs, ${FLIGHT_EXEMPT_PAGES.length} explicit flight-rendering exemptions, and ${sitemapPages.length} indexable sitemap URLs (${lastModified.size} dates with verifiable history).`);

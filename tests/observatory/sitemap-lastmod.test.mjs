@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { pageLastModified } from '../../scripts/sitemap-lastmod.mjs';
+
+const old = '2026-04-01';
+const cd = day => '2026-04-' + String(day).padStart(2, '0');
+const routes = ['a.html','b.html','business-promise.html','experimental/lab/index.html','experimental/lab-two/index.html'];
+const pages = routes.map(path => ({ path }));
+const labs = new Set(routes.slice(3));
+const ancestor = (scope, suffix) => scope + '/' + suffix;
+const header = '<header class="site-header"><a href="/catalog">Catalogue</a></header>';
+const page = (body, head = '') => '<!doctype html><html lang="en"><head>' + head + '</head><body>' + body + '</body></html>';
+const ordinary = src => page('<header data-shared-site-header="home-v1"></header><main>Editorial page.</main>', src);
+const html = new Map([
+  [routes[0], ordinary('<script src="navigation.js" defer></script><script src="entry.js" defer></script><link rel="stylesheet" href="shared.css">')],
+  [routes[1], ordinary('<script src="navigation.js" defer></script><link rel="stylesheet" href="shared.css">')],
+  [routes[2], ordinary('<script src="navigation.js" defer></script><script src="animations.js" defer></script><link rel="stylesheet" href="shared.css">')],
+  [routes[3], page('<main>A lab.</main>', '<script src="../../lab-runtime.js"></script>')],
+  [routes[4], page('<main>Another lab.</main>')]
+]);
+const registry = (bTitle = 'B', reordered = false, origin = 'https://example.invalid') => {
+  const rows = [
+    "['a.html', 'A', 'First route', { breadcrumbI18n:'common.a', indexable:true }]",
+    "['b.html', '" + bTitle + "', 'Second route']",
+    "['business-promise.html', 'Business Promise', 'Control']",
+  ];
+  if (reordered) {
+    rows.reverse();
+    rows[2] = "['a.html', 'A', 'First route', { indexable:true, /* no output */ breadcrumbI18n:'common.a' }]";
+  }
+  return "export const SITE_ORIGIN = '" + origin + "';\n" +
+    "export const INDEXABLE_LABS = [{path:'experimental/lab/index.html',title:'Lab',description:'Experiment'},{path:'experimental/lab-two/index.html',title:'Lab two',description:'Experiment'}];\n" +
+    "export const FLIGHT_EXEMPT_PAGES = [];\n" +
+    "export const SITE_PAGES = [\n" + rows.join(',\n') + "\n];\n" +
+    'export function canonicalUrl(page) { return SITE_ORIGIN + "/" + page.path; }\n';
+};
+const compiler = (day = 1, description = 'Museum copy', labCopy = 'Lab disclosure') => `const themePages = {'landing':['business-promise']};
+function stellarTheme(html) {
+  return html;
+}
+const homeHeader = 'owned nav';
+function removeUnsupportedStructuredData(value) {
+  return {...value, description: '${description}', attachedLink:'/catalogue'};
+}
+await Promise.all(SITE_PAGES.map(transformPage));
+const experimentalPages = [
+  ['experimental/lab/index.html', '${labCopy}'],
+  ['experimental/lab-two/index.html', 'Other lab']
+];
+await Promise.all(experimentalPages.map(renderLab));
+await Promise.all(FLIGHT_EXEMPT_PAGES.map(renderExempt));
+const dateOnly = ${day};
+`;
+function fixture() {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'sitemap-dates-git-'));
+  const git = (args, env = {}) => execFileSync('git', args, { cwd, encoding:'utf8', stdio:['ignore', 'pipe', 'pipe'], env:{...process.env,...env} }).trim();
+  git(['init','-q']); git(['config','user.email','database-fixture@example.invalid']); git(['config','user.name','Fictional fixture']); git(['config','commit.gpgsign','false']);
+  function write(file, source) {
+    const location = ancestor(cwd,file);
+    mkdirSync(path.dirname(location), { recursive:true });
+    writeFileSync(location, source);
+  }
+  function commit(day, label, files) {
+    for (const [file, source] of Object.entries(files)) write(file, source);
+    git(['add','--','.']);
+    const stamp = cd(day) + 'T13:00:00+00:00';
+    git(['commit','-q','-m',label], { GIT_AUTHOR_DATE:stamp,GIT_COMMITTER_DATE:stamp });
+  }
+  commit(1,'original authored sources', {
+    ...Object.fromEntries(html), 'index.html':page(header+'<main>Home before.</main>'),
+    'scripts/site-pages.mjs':registry(), 'scripts/prepare-production-pages.mjs':compiler(),
+    'scripts/shared-site-header.mjs':'export const label = "Catalogue";',
+    'entry.js':"import { copy } from './entry-copy.js'; export const title = copy;",
+    'entry-copy.js':'export const copy = "Original";',
+    'navigation.js':'export const go = "/catalog";', 'animations.js':'/* an idle animation */',
+    'lab-runtime.js':'export const view = "original";', 'shared.css':':root{}',
+  });
+  return { cwd, git, write, commit, get:()=>Object.fromEntries(pageLastModified(pages,html,{cwd,labPaths:labs})), cleanup:()=>rmSync(cwd,{recursive:true,force:true}) };
+}
+const dates = (...days) => Object.fromEntries(routes.map((r,i)=>[r,days[i] ? cd(days[i]) : old]));
+test('real Git: sibling metadata, row/property reorder and sitemap-only edits do not misdate other URLs', t => {
+  const f=fixture(); t.after(f.cleanup);
+  assert.deepEqual(f.get(),dates());
+  f.commit(2,'change B metadata only',{ 'scripts/site-pages.mjs':registry('B refined') });
+  assert.deepEqual(f.get(),dates(1,2));
+  f.commit(3,'reorder/comment without any output change',{ 'scripts/site-pages.mjs':registry('B refined',true) });
+  assert.deepEqual(f.get(),dates(1,2));
+  f.commit(4,'alter unrelated date code',{ 'scripts/prepare-production-pages.mjs':compiler(4) });
+  assert.deepEqual(f.get(),dates(1,2));
+  f.commit(5,'home body alone, not reused elsewhere',{ 'index.html':page(header+'<main>Different observatory hero</main>') });
+  assert.deepEqual(f.get(),dates(1,2));
+});
+test('real Git: page files, statically linked runtime, shared navigation, and actual shared header receive scoped dates', t => {
+  const f=fixture(); t.after(f.cleanup);
+  f.commit(2,'A runtime dependency',{ 'entry-copy.js':'export const copy = "Changed";' });
+  assert.deepEqual(f.get(),dates(2));
+  f.commit(3,'optional ambient design changes only',{ 'animations.js':'/* new animation only */','shared.css':':root{color:navy}' });
+  assert.deepEqual(f.get(),dates(2));
+  f.commit(4,'shared navigation instruction',{ 'navigation.js':'export const go = "/new-citations";' });
+  assert.deepEqual(f.get(),dates(4,4,4));
+  f.commit(5,'shared visible header link',{ 'index.html':page(header.replace('/catalog','/articles')+'<main>Home before.</main>') });
+  assert.deepEqual(f.get(),dates(5,5,5));
+  f.commit(6,'direct document and lab runtime',{ 'a.html':ordinary('<h2>New chapter</h2>'),'lab-runtime.js':'export const view = "updated";' });
+  assert.deepEqual(f.get(),dates(6,5,5,6));
+  assert.equal(readFileSync(ancestor(f.cwd,'business-promise.html'),'utf8'),html.get(routes[2]));
+});
+test('real Git: shared structured-data and lab disclosure have different applicability; canonical origin is global', t => {
+  const f=fixture(); t.after(f.cleanup);
+  f.commit(2,'normal renderer emits shared structured update',{ 'scripts/prepare-production-pages.mjs':compiler(1,'A new verified description') });
+  assert.deepEqual(f.get(),dates(2,2,2));
+  f.commit(3,'one lab updates the usage disclosure',{ 'scripts/prepare-production-pages.mjs':compiler(1,'A new verified description','More precise lab capabilities') });
+  assert.deepEqual(f.get(),dates(2,2,2,3));
+  f.commit(4,'true canonical origin change',{ 'scripts/site-pages.mjs':registry('B',false,'https://new.example.invalid') });
+  assert.deepEqual(f.get(),dates(4,4,4,4,4));
+});
+test('real Git: a versioned dynamic script belongs to its consumer, not unrelated pages', t => {
+  const f=fixture(); t.after(f.cleanup);
+  const generated = new Map(html);
+  generated.set(routes[3], page('<main>Versioned lesson.</main>', '<script src="../../boot.js"></script>'));
+  f.commit(2,'introduce a static-literal dynamic script loader',{
+    'boot.js':`const versionedUrl = name => new URL(name, location.href);
+const startup = name => new Promise(resolve => {
+  const node = document.createElement("script");
+  node.src = versionedUrl(name).href;
+  document.head.append(node);
+});
+startup("lesson.js");
+const load = x => x;
+load("irrelevant.js");`,
+    'lesson.js':'const projectedStars = 20;', 'irrelevant.js':'const color = "pink";'
+  });
+  f.commit(3,'functional script changes',{ 'lesson.js':'const projectedStars = 30;' });
+  f.commit(4,'unrelated generic load call',{ 'irrelevant.js':'const color = "blue";' });
+  assert.deepEqual(Object.fromEntries(pageLastModified(pages,generated,{cwd:f.cwd,labPaths:labs})),dates(1,1,1,3));
+});
+test('no repository or shallow boundary is not an invented release date; visible commits in shallow git count', t => {
+  const f=fixture(); t.after(f.cleanup);
+  const bare = mkdtempSync(path.join(tmpdir(),'sitemap-dates-no-git-'));
+  t.after(()=>rmSync(bare,{recursive:true,force:true}));
+  assert.equal(pageLastModified(pages,html,{cwd:bare,labPaths:labs}).size,0);
+  f.commit(2,'an unrelated file at the later shallow boundary',{ 'notes.txt':'No page output.' });
+  f.commit(3,'touch only A',{ 'a.html':ordinary('This change is genuine') });
+  const shallow = ancestor(bare,'shallow');
+  execFileSync('git',['clone','-q','--depth','1',pathToFileURL(f.cwd).href,shallow]);
+  assert.equal(pageLastModified(pages,html,{cwd:shallow,labPaths:labs}).size,0);
+  const two = ancestor(bare,'two');
+  execFileSync('git',['clone','-q','--depth','2',pathToFileURL(f.cwd).href,two]);
+  assert.deepEqual(Object.fromEntries(pageLastModified(pages,html,{cwd:two,labPaths:labs})), { 'a.html': cd(3) });
+});
