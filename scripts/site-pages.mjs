@@ -72,7 +72,7 @@ export const SITE_PAGES = [
   ['shop.html', 'Artwork Downloads | Adriano To The Star', 'Preview and download the original Law of Universe artwork as a free 1612 × 945 PNG. No account or checkout is needed.'],
   ['space-dashboard.html', 'Mission Data Array | Adriano To The Star', 'Browse dated launch, mission and exoplanet snapshots with their sources and fallback status.'],
   ['star-maps.html', 'Interactive Star Maps | Adriano To The Star', 'Explore stars, exoplanet systems, and astronomical context with interactive maps from Adriano To The Star.'],
-  ['starsector-login.html', 'Starsector Access Portal | Adriano To The Star', 'Access the Adriano To The Star launch portal for the separately hosted Starsector browser experience.'],
+  ['starsector-login.html', 'Starsector Browser Launcher | Adriano To The Star', 'Continue to the separately hosted StarsectorQuick browser launcher on GitHub Pages. There is no sign-in form on this page.'],
   ['starsector.html', 'Opening Starsector | Adriano To The Star', 'Redirect to the separately hosted Starsector browser experience.', { indexable: false }],
   ['stellar-ai.html', 'Stellar AI Cosmic Assistant | Adriano To The Star', 'Explore the Stellar AI experiment for space-data questions, celestial context, and clearly labeled AI-assisted responses.'],
   ['total-war-2.html', 'Total War: Medieval II - Definitive Edition | Adriano To The Star', 'Explore Total War: Medieval II - Definitive Edition, including the Kingdoms expansion. This archive links to the official Steam listing; it does not host the game.'],
