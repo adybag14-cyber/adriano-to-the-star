@@ -1,6 +1,6 @@
 /**
  * AI Model Performance Metrics
- * Track performance, accuracy, and usage statistics for AI models
+ * Observe local AI request timing, outcomes and estimated token counts
  */
 
 class AIModelPerformanceMetrics {
@@ -286,28 +286,54 @@ class AIModelPerformanceMetrics {
         const html = `
             <div class="ai-metrics-dashboard">
                 <div class="metrics-header">
-                    <h2>Model activity</h2>
-                    ${summary.totalRequests ? '' : '<p class="metrics-quiet">No requests recorded. A success rate and average response time need at least one measurement.</p>'}
+                    <div class="metrics-intake" data-ready="${Boolean(summary.totalRequests)}">
+                        <div>
+                            <span class="metrics-eyebrow">Tab-local instrument</span>
+                            <h2>${summary.totalRequests ? 'Model activity' : 'Awaiting the first request'}</h2>
+                            <p>${summary.totalRequests ?
+                              'A completion is a request that finished without an error, not an assessment of the answer. Tokens are estimated from text length.' :
+                              'No activity has been captured in this tab. When an instrument records a request here, its timing and completion status will appear. This screen does not test answer accuracy.'}</p>
+                        </div>
+                        ${summary.totalRequests ? '' : `<svg class="metrics-reticle" viewBox="0 0 176 112" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
+                            <path class="metrics-reticle-axis" d="M7 56h162M88 7v98"/>
+                            <path class="metrics-reticle-aperture" d="M15 39V21h24m98 0h24v18m0 34v18h-24m-98 0H15V73"/>
+                            <path d="M88 29a32 27 0 1 1 0 54 32 27 0 1 1 0-54Zm-44 27h-8m104 0h-8M88 24v-7m0 78v-7"/>
+                            <circle class="metrics-reticle-key" cx="88" cy="56" r="2" fill="currentColor" stroke="none"/>
+                        </svg>`}
+                    </div>
                     <div class="metrics-summary">
                         <div class="summary-card">
                             <div class="summary-value">${summary.totalRequests}</div>
-                            <div class="summary-label">Total Requests</div>
+                            <div class="summary-label">Recorded requests</div>
                         </div>
                         <div class="summary-card">
                             <div class="summary-value">${summary.totalRequests ? summary.successRate.toFixed(1) + '%' : 'N/A'}</div>
-                            <div class="summary-label">Success Rate</div>
+                            <div class="summary-label">Completed without error</div>
                         </div>
                         <div class="summary-card">
                             <div class="summary-value">${this.metrics.responseTimes.length ? summary.averageResponseTime + ' ms' : 'N/A'}</div>
-                            <div class="summary-label">Avg Response Time</div>
+                            <div class="summary-label">Average response</div>
                         </div>
                         <div class="summary-card">
                             <div class="summary-value">${this.formatNumber(this.getTotalTokens())}</div>
-                            <div class="summary-label">Total Tokens</div>
+                            <div class="summary-label">Estimated tokens</div>
                         </div>
                     </div>
+                <div class="dashboard-actions" role="group" aria-label="Model activity actions">
+                    <button type="button" class="btn-refresh" onclick="window.aiModelMetrics().refresh()">
+                        Refresh
+                    </button>
+                    <button type="button" class="btn-export" onclick="window.aiModelMetrics().exportMetrics()">
+                        Export JSON
+                    </button>
+                    <button type="button" class="btn-export" onclick="window.aiModelMetrics().exportMetricsCSV()">
+                        Export CSV
+                    </button>
+                </div>
+                <p class="metrics-export-note">Exports can include the first 100 characters of recorded prompts.</p>
                 </div>
 
+                ${summary.totalRequests ? `
                 <div class="charts-section">
                     <div class="chart-container">
                         <h3>Response Time Trend</h3>
@@ -349,7 +375,7 @@ class AIModelPerformanceMetrics {
                             </div>
                             <div class="model-stats">
                                 <div class="stat-row">
-                                    <span class="stat-label">Success Rate:</span>
+                                    <span class="stat-label">Completed without error:</span>
                                     <span class="stat-value" style="color: ${model.successRate >= 90 ? '#44ff44' : model.successRate >= 70 ? '#ffd700' : '#ff4444'};">
                                         ${model.successRate.toFixed(1)}%
                                     </span>
@@ -359,13 +385,15 @@ class AIModelPerformanceMetrics {
                                     <span class="stat-value">${model.averageResponseTime}ms</span>
                                 </div>
                                 <div class="stat-row">
-                                    <span class="stat-label">Total Tokens:</span>
+                                    <span class="stat-label">Estimated tokens:</span>
                                     <span class="stat-value">${this.formatNumber(model.totalTokens)}</span>
                                 </div>
                             </div>
                         </div>
                     `).join('')}
                 </div>
+
+                ` : ''}
 
                 ${summary.errors > 0 ? `
                 <div class="errors-section">
@@ -382,17 +410,6 @@ class AIModelPerformanceMetrics {
                 </div>
                 ` : ''}
 
-                <div class="dashboard-actions">
-                    <button class="btn-refresh" onclick="window.aiModelMetrics().refresh()">
-                        🔄 Refresh
-                    </button>
-                    <button class="btn-export" onclick="window.aiModelMetrics().exportMetrics()">
-                        📥 Export JSON
-                    </button>
-                    <button class="btn-export" onclick="window.aiModelMetrics().exportMetricsCSV()">
-                        📊 Export CSV
-                    </button>
-                </div>
             </div>
         `;
 
@@ -406,7 +423,9 @@ class AIModelPerformanceMetrics {
     refresh() {
         const container = document.querySelector('.ai-metrics-dashboard')?.parentElement;
         if (container) {
+            const retainFocus = container.contains(document.activeElement) && document.activeElement?.matches('.btn-refresh');
             this.displayDashboard(container.id);
+            if (retainFocus) container.querySelector('.btn-refresh')?.focus({ preventScroll: true });
         }
     }
 

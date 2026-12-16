@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Model Performance Metrics - Adriano To The Star</title>
     
-    <meta name="description" content="Explore AI Model Performance Metrics on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
     <meta name="keywords" content="AI Model Performance Metrics, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/ai-metrics-dashboard.html">
     <!-- Open Graph -->
     <meta property="og:title" content="AI Model Performance Metrics - Adriano To The Star">
-    <meta property="og:description" content="Explore AI Model Performance Metrics on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta property="og:description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
     <meta property="og:url" content="https://adrianotothestar.com/ai-metrics-dashboard.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AI Model Performance Metrics - Adriano To The Star">
-    <meta name="twitter:description" content="Explore AI Model Performance Metrics on Adriano To The Star. Your portal to exoplanet discovery, space exploration, and AI-driven galactic analysis in the Kepler Archive.">
+    <meta name="twitter:description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     
     <script type="application/ld+json">
@@ -87,17 +87,63 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+<style>
+        #ai-metrics-container { --readout-ice:#dbe7ff; --readout-ink:#aebed4; --readout-edge:#344357; --readout-signal:#a0eff2; }
+        #ai-metrics-container .ai-metrics-dashboard { width:100%; min-width:0; margin-inline:auto; }
+        #ai-metrics-container .metrics-intake {
+            display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,12rem); align-items:center; gap:1.8rem;
+            border:1px solid var(--readout-edge); padding:clamp(1rem,3vw,2rem); border-radius:1.1rem;
+            background:radial-gradient(ellipse at 90% 0%,rgba(71,161,177,.18),transparent 53%), linear-gradient(153deg,#111e30,#080e1a 69%);
+            color:var(--readout-ice);
+        }
+        #ai-metrics-container .metrics-intake[data-ready="true"] { grid-template-columns:minmax(0,1fr); background:#0b1422; }
+        #ai-metrics-container .metrics-eyebrow { display:flex; align-items:center; gap:.65em; color:var(--readout-signal); font:600 .75rem/1.45 ui-monospace,monospace; letter-spacing:.11em; text-transform:uppercase; }
+        #ai-metrics-container .metrics-eyebrow::before { content:""; display:block; inline-size:.49rem; block-size:.49rem; border:1px solid currentColor; transform:rotate(45deg); }
+        #ai-metrics-container .metrics-intake h2 { color:#f1f5fe!important; font-weight:600; font-size:clamp(1.6rem,4vw,2.55rem); line-height:1.08; margin:.4rem 0 .61rem; letter-spacing:-.032em; }
+        #ai-metrics-container .metrics-intake p { margin:0; max-width:62ch; color:var(--readout-ink); line-height:1.53; }
+        #ai-metrics-container .metrics-reticle { display:block; width:100%; max-height:8.6rem; color:#87e6eb; opacity:.68; }
+        #ai-metrics-container .metrics-reticle .metrics-reticle-axis { stroke:#9eb1d4; opacity:.55; stroke-dasharray:2 6; }
+        #ai-metrics-container .metrics-reticle .metrics-reticle-aperture { stroke-width:1.25; }
+        #ai-metrics-container .metrics-reticle-key { color:var(--readout-signal); }
+        #ai-metrics-container .metrics-summary { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; margin:1rem 0; }
+        #ai-metrics-container .summary-card { box-sizing:border-box; min-height:6rem; padding:.8rem .9rem; border:1px solid var(--readout-edge); border-radius:.65rem; }
+        #ai-metrics-container .summary-value { font:600 clamp(1.2rem,3vw,1.85rem)/1.24 ui-monospace,monospace; letter-spacing:-.06em; margin-bottom:.28rem; }
+        #ai-metrics-container .summary-label { font-size:.81rem; line-height:1.16; }
+        #ai-metrics-container .model-card, #ai-metrics-container .chart-container { min-width:0; }
+        #ai-metrics-container .models-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+        #ai-metrics-container .dashboard-actions { justify-content:flex-start; flex-wrap:wrap; margin:0 0 .48rem; gap:.4rem; }
+        #ai-metrics-container .dashboard-actions button { min-height:44px; min-inline-size:max-content; white-space:nowrap; padding:.45rem .77rem; border-radius:.5rem; }
+        #ai-metrics-container .metrics-export-note { margin:0 0 .9rem; color:var(--readout-ink); font-size:.78rem; line-height:1.5; }
+        #ai-metrics-container .request-prompt, #ai-metrics-container .error-message { overflow-wrap:anywhere; }
+        @media(max-width:640px) {
+            #ai-metrics-container .metrics-intake { grid-template-columns:minmax(0,1fr); gap:.65rem; }
+            #ai-metrics-container .metrics-reticle { display:none; }
+            #ai-metrics-container .metrics-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            #ai-metrics-container .charts-section { grid-template-columns:minmax(0,1fr); }
+            #ai-metrics-container .summary-card { min-height:4.6rem; padding:.64rem .63rem; }
+        }
+        @media(forced-colors:active) {
+            #ai-metrics-container .metrics-intake,#ai-metrics-container .summary-card { border-color:CanvasText!important; background:Canvas!important; }
+            #ai-metrics-container .metrics-intake h2,#ai-metrics-container .metrics-intake p,#ai-metrics-container .metrics-eyebrow,#ai-metrics-container .metrics-export-note { color:CanvasText!important; }
+            #ai-metrics-container .dashboard-actions button { color:ButtonText!important; background:ButtonFace!important; border:1px solid ButtonText!important; }
+            #ai-metrics-container :is(.chart-bar,.usage-fill) {
+                forced-color-adjust:none; background:Highlight!important; border:1px solid CanvasText!important;
+            }
+            #ai-metrics-container .chart-bar .bar-value { forced-color-adjust:none; color:CanvasText!important; }
+            #ai-metrics-container .dashboard-actions button:focus-visible { outline:2px solid Highlight!important; outline-offset:3px; }
+        }
+    </style>
 </head>
 <body>
     <main>
         <section class="page-hero" data-entrance="fadeIn">
             <h1 class="page-title">AI Model Performance Metrics</h1>
-            <p class="page-subtitle">Track performance, accuracy, and usage statistics for AI models</p>
+            <p class="page-subtitle">Inspect request activity, timing, and estimated token usage recorded in this browser tab.</p>
         </section>
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <div id="ai-metrics-container"></div>
+                <div id="ai-metrics-container"><noscript>Turn on JavaScript to see this tab’s model activity. No requests are made just by opening this page.</noscript></div>
             </div>
         </section>
     </main>
