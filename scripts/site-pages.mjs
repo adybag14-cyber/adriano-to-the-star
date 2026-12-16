@@ -75,7 +75,7 @@ export const SITE_PAGES = [
   ['starsector-login.html', 'Starsector Access Portal | Adriano To The Star', 'Access the Adriano To The Star launch portal for the separately hosted Starsector browser experience.'],
   ['starsector.html', 'Opening Starsector | Adriano To The Star', 'Redirect to the separately hosted Starsector browser experience.', { indexable: false }],
   ['stellar-ai.html', 'Stellar AI Cosmic Assistant | Adriano To The Star', 'Explore the Stellar AI experiment for space-data questions, celestial context, and clearly labeled AI-assisted responses.'],
-  ['total-war-2.html', 'Medieval II: Total War Archive | Adriano To The Star', 'Explore the Adriano To The Star Medieval II: Total War archive and browser-play information.'],
+  ['total-war-2.html', 'Total War: Medieval II - Definitive Edition | Adriano To The Star', 'Explore Total War: Medieval II - Definitive Edition, including the Kingdoms expansion. This archive links to the official Steam listing; it does not host the game.'],
   ['tracker.html', 'Stellar Neighbourhood Tracker | Adriano To The Star', 'Explore a responsive 3D map of nearby stars, confirmed exoplanet hosts, and recent NASA mission discoveries using an authoritative build-time research snapshot.']
 ].map(([path, title, description, options = {}]) => ({ path, title, description, indexable: true, ...options }));
 
