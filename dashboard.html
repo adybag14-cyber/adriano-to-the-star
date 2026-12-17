@@ -86,11 +86,16 @@
                         <a class="dashboard-profile-link" id="dashboard-profile-link" href="members.html" data-ita-charge>Local profile <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M3 8h9M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
                     </div>
                     <p class="dashboard-record-note">Personal records, not scientific confirmations or ownership.</p>
-                    <div class="stats-grid" id="stats-grid">
-                        <div class="stat-card"><div class="stat-label">Claim records</div><div class="stat-value" id="stat-total">0</div></div>
-                        <div class="stat-card"><div class="stat-label">Marked active or confirmed</div><div class="stat-value" id="stat-confirmed">0</div></div>
+                    <section class="dashboard-data-standby" id="dashboard-standby" aria-labelledby="dashboard-standby-title">
+                        <h3 id="dashboard-standby-title">Local activity hasn’t been read</h3>
+                        <p>This readout needs the page’s JavaScript. An unavailable read is not a count of zero.</p>
+                        <nav aria-label="Workspace recovery"><a href="dashboard.html">Reload Mission Workspace</a><a href="database.html">Browse the World Database</a></nav>
+                    </section>
+                    <div class="stats-grid" id="stats-grid" hidden>
+                        <div class="stat-card"><div class="stat-label">Claim records</div><div class="stat-value" id="stat-total">Not read</div></div>
+                        <div class="stat-card"><div class="stat-label">Marked active or confirmed</div><div class="stat-value" id="stat-confirmed">Not read</div></div>
                     </div>
-                    <div id="claims-container"></div>
+                    <div id="claims-container" hidden></div>
                 </div>
                 <aside id="logged-out-view" class="dashboard-local-rail" aria-labelledby="dashboard-local-heading">
                     <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false" fill="none">
@@ -110,6 +115,19 @@
     </main>
 
     <style>
+      body[data-stellar-page="dashboard"] #logged-in-view [hidden] { display:none!important; }
+      .dashboard-data-standby,.dashboard-data-caution { padding:.8rem .95rem; border:1px solid #61798f; border-radius:.65rem; background:#122030; color:#dcebf6; }
+      .dashboard-data-standby :is(h3,p) {margin:.22rem 0 .4rem;}
+      .dashboard-data-standby nav {display:flex;flex-wrap:wrap;gap:.2rem .9rem;}
+      .dashboard-data-standby a {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em;color:#d6efff;}
+      .dashboard-data-standby a:focus-visible {outline:2px solid #eef7ff;outline-offset:2px;}
+      body[data-stellar-page="dashboard"] #logged-in-view .stat-value[data-reading]:not([data-reading="ready"]) {font-size:clamp(.93rem,3.5vw,1.3rem);line-height:1.2;}
+      body[data-stellar-page="dashboard"] .dashboard-local-controls button:disabled {cursor:default;opacity:.68;}
+      @media (forced-colors:active) {
+          .dashboard-data-standby,.dashboard-data-caution {color:CanvasText;background:Canvas;border-color:CanvasText;}
+          .dashboard-data-standby a {color:LinkText;}
+          .dashboard-data-standby a:focus-visible {outline-color:Highlight;}
+      }
       #logged-in-view .stats-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1.5rem 0; }
       #logged-in-view .stat-card, .dashboard-claims-grid article { padding: 1rem; border: 1px solid #34566c; border-radius: .8rem; background: #0a192a; }
       #logged-in-view .stat-value { font-size: 2rem; font-weight: 700; color: #8fefff; }
