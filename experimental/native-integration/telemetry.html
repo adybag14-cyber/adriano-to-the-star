@@ -47,6 +47,14 @@
       .signal-serial .telemetry-startup { padding:.65rem .85rem; }
     }
     @media (forced-colors:active) {
+      body.signal-serial #send-btn[data-ita-charge] {
+        forced-color-adjust:none;
+        transition:none !important;
+        color:ButtonText !important;
+        background:ButtonFace !important;
+        border-color:ButtonText !important;
+      }
+      body.signal-serial #send-btn[data-ita-charge]:disabled { color:GrayText !important; }
       .signal-serial .signal-tools #simulate-btn:enabled {
         color:ButtonText;
         background:ButtonFace;
@@ -146,7 +154,7 @@
         </div>
         <div class="command-line" id="telemetry-command" hidden>
           <input type="text" id="cmd-input" aria-label="Telemetry command" autocomplete="off" placeholder="Enter command…" disabled>
-          <button type="button" id="send-btn" disabled>SEND</button>
+          <button type="button" id="send-btn" data-ita-charge disabled>SEND</button>
         </div>
         <p class="signal-note" id="command-note">Commands stay in this browser unless a device is connected.</p>
       </div>
