@@ -166,18 +166,19 @@
                     </div>
                     <div id="upload-progress" class="upload-progress" role="status" aria-live="polite"></div>
                 </section>
+                <p class="vault-quota-note"><span id="vault-read-status" role="status">The vault has not opened. This page needs JavaScript and browser storage to read your files.</span> <a id="vault-retry" href="">Retry opening the vault</a></p>
                 <div class="storage-stats">
                     <div class="stat-card">
                         <div class="stat-icon">💾</div>
-                        <div class="stat-info"><div class="stat-label">Vault size</div><div class="stat-value" id="storage-used">0 MB</div></div>
+                        <div class="stat-info"><div class="stat-label">Vault size</div><div class="stat-value" id="storage-used">—</div></div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon">📊</div>
-                        <div class="stat-info"><div class="stat-label">Estimated site limit</div><div class="stat-value" id="storage-limit">Checking…</div></div>
+                        <div class="stat-info"><div class="stat-label">Estimated site limit</div><div class="stat-value" id="storage-limit">Not checked</div></div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon" aria-hidden="true">🗂️</div>
-                        <div class="stat-info"><div class="stat-label">File count</div><div class="stat-value" id="file-count">0</div></div>
+                        <div class="stat-info"><div class="stat-label">File count</div><div class="stat-value" id="file-count">—</div></div>
                     </div>
                 </div>
 
@@ -194,9 +195,9 @@
                         <h2>📂 Files on this device</h2>
                         <div class="file-actions">
                             <label class="visually-hidden" for="search-files">Search files</label>
-                            <input id="search-files" class="search-input" type="search" placeholder="Search files">
+                            <input id="search-files" class="search-input" type="search" placeholder="Search files" disabled>
                             <label class="visually-hidden" for="sort-files">Sort files</label>
-                            <select id="sort-files" class="sort-select">
+                            <select id="sort-files" class="sort-select" disabled>
                                 <option value="date-desc">Newest first</option>
                                 <option value="date-asc">Oldest first</option>
                                 <option value="name-asc">Name A–Z</option>
@@ -211,7 +212,6 @@
                 </div>
             </div>
         </div>
-        <noscript>The local file vault needs JavaScript and browser storage. No files are copied while the vault is unavailable.</noscript>
     </main>
 
     <script src="file-storage.js" defer></script>

@@ -6,6 +6,7 @@
   const STORE_NAME = 'files';
   const DB_VERSION = 1;
   const MAX_FILE_SIZE = 100 * 1024 * 1024;
+  const QUOTA_TIMEOUT_MS = 2500;
 
   const byId = id => document.getElementById(id);
   const formatBytes = value => {
@@ -21,11 +22,13 @@
       this.db = null;
       this.files = [];
       this.usage = 0;
-      this.quota = 0;
+      this.readable = false;
+      this.refreshGeneration = 0;
     }
 
     async init() {
-      if (!('indexedDB' in window)) {
+      this.showReadStatus('Opening the browser-local vault…', true);
+      if (!window.indexedDB) {
         this.renderFatal('This browser does not support the private file vault.');
         return;
       }
@@ -44,7 +47,15 @@
             store.createIndex('createdAt', 'createdAt');
           }
         };
-        request.onsuccess = () => resolve(request.result);
+        let blocked = false;
+        request.onblocked = () => {
+          blocked = true;
+          reject(new Error('Another tab is blocking the local vault. Close the other vault tab, then try again.'));
+        };
+        request.onsuccess = () => {
+          if (blocked) request.result.close();
+          else resolve(request.result);
+        };
         request.onerror = () => reject(request.error || new Error('Could not open browser storage.'));
       });
     }
@@ -76,7 +87,7 @@
       });
       ['dragenter', 'dragover'].forEach(type => uploadArea?.addEventListener(type, event => {
         event.preventDefault();
-        uploadArea.classList.add('drag-over');
+        if (this.readable) uploadArea.classList.add('drag-over');
       }));
       ['dragleave', 'drop'].forEach(type => uploadArea?.addEventListener(type, event => {
         event.preventDefault();
@@ -91,6 +102,7 @@
     }
 
     async addFiles(files) {
+      if (!this.readable) return;
       const status = byId('upload-progress');
       for (const file of files) {
         if (!file.size || file.size > MAX_FILE_SIZE) {
@@ -117,43 +129,84 @@
     }
 
     async refresh() {
-      this.files = await new Promise((resolve, reject) => {
-        const request = this.db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
-      });
-      this.usage = this.files.reduce((sum, file) => sum + (file.size || 0), 0);
-      this.quota = 0;
+      const generation = ++this.refreshGeneration;
+      if (!this.readable) this.showReadStatus('Reading files stored in this browser…', true);
+      let files;
       try {
-        const estimate = await navigator.storage?.estimate?.();
-        if (Number.isFinite(estimate?.quota) && estimate.quota > 0) this.quota = estimate.quota;
-      } catch {
-        // The site-wide estimate is optional. It must not block the local vault.
+        files = await this.transaction('readonly', store => store.getAll());
+        if (!Array.isArray(files)) throw new Error('Browser storage did not return a file list.');
+      } catch (error) {
+        if (generation === this.refreshGeneration) this.renderFatal(error?.message);
+        return;
       }
-      this.renderStats();
+      if (generation !== this.refreshGeneration) return;
+
+      this.files = files;
+      this.usage = files.reduce((sum, file) => sum + (file.size || 0), 0);
+      this.readable = true;
+      byId('storage-used').textContent = formatBytes(this.usage);
+      byId('file-count').textContent = String(files.length);
+      this.setControls(true);
+      this.showReadStatus(files.length ? 'Files on this device are ready.' : 'The local vault is ready. No files are stored here.', false);
       this.renderFiles();
+      this.renderQuota('checking');
+      void this.refreshQuota(generation);
     }
 
-    renderStats() {
-      const percentage = this.quota ? Math.min(100, (this.usage / this.quota) * 100) : 0;
-      byId('storage-used').textContent = formatBytes(this.usage);
-      byId('storage-limit').textContent = this.quota ? formatBytes(this.quota) : 'Not reported';
-      byId('file-count').textContent = String(this.files.length);
+    async refreshQuota(generation) {
+      let timer;
+      let quota;
+      try {
+        const estimate = await Promise.race([
+          navigator.storage?.estimate?.(),
+          new Promise(resolve => { timer = setTimeout(resolve, QUOTA_TIMEOUT_MS); })
+        ]);
+        if (Number.isFinite(estimate?.quota) && estimate.quota > 0) quota = estimate.quota;
+      } catch {
+        // An optional site-wide estimate must not block the local vault.
+      } finally {
+        clearTimeout(timer);
+      }
+      if (generation === this.refreshGeneration && this.readable) {
+        this.renderQuota(quota ? 'ready' : 'unavailable', quota);
+      }
+    }
+
+    showReadStatus(message, recovery) {
+      byId('vault-read-status').textContent = message;
+      const retry = byId('vault-retry');
+      if (recovery) {
+        retry.hidden = false;
+      } else if (document.activeElement === retry) {
+        retry.addEventListener('blur', () => {
+          if (this.readable) retry.hidden = true;
+        }, { once: true });
+      } else {
+        retry.hidden = true;
+      }
+    }
+
+    setControls(enabled) {
+      for (const id of ['browse-btn', 'search-files', 'sort-files']) byId(id).disabled = !enabled;
+      byId('clear-vault').disabled = !enabled || this.files.length === 0;
+    }
+
+    renderQuota(state, quota) {
+      const percentage = quota ? Math.min(100, (this.usage / quota) * 100) : 0;
+      byId('storage-limit').textContent = quota ? formatBytes(quota) : state === 'checking' ? 'Checking…' : 'Not available';
+      byId('vault-storage-meter').hidden = !quota;
+      if (!quota) return;
       byId('storage-percentage').textContent = `${percentage.toFixed(1)}%`;
-      byId('progress-text').textContent = this.quota
-        ? `${formatBytes(this.usage)} in this vault out of the estimated ${formatBytes(this.quota)} site limit`
-        : `${formatBytes(this.usage)} in this vault`;
+      byId('progress-text').textContent =
+        `${formatBytes(this.usage)} in this vault out of the estimated ${formatBytes(quota)} site limit`;
       byId('progress-fill').style.width = `${percentage}%`;
       const progressbar = document.querySelector('.progress-bar[role="progressbar"]');
       progressbar?.setAttribute('aria-valuenow', percentage.toFixed(1));
       progressbar?.setAttribute('aria-valuetext', byId('progress-text').textContent);
-      const meter = byId('vault-storage-meter');
-      if (meter) meter.hidden = !this.quota;
-      byId('browse-btn').disabled = false;
-      byId('clear-vault').disabled = this.files.length === 0;
     }
 
     renderFiles() {
+      if (!this.readable) return;
       const target = byId('files-list');
       const query = (byId('search-files')?.value || '').trim().toLocaleLowerCase();
       const sort = byId('sort-files')?.value || 'date-desc';
@@ -197,6 +250,7 @@
     }
 
     async handleFileAction(event) {
+      if (!this.readable) return;
       const button = event.target.closest('[data-file-action]');
       if (!button) return;
       const file = this.files.find(item => item.id === button.dataset.id);
@@ -215,7 +269,7 @@
     }
 
     async clearVault() {
-      if (!this.files.length || !confirm('Permanently delete every file from this browser-local vault?')) return;
+      if (!this.readable || !this.files.length || !confirm('Permanently delete every file from this browser-local vault?')) return;
       await this.transaction('readwrite', store => store.clear());
       byId('upload-progress').textContent = 'The local vault has been cleared.';
       await this.refresh();
@@ -236,13 +290,12 @@
     }
 
     renderFatal(message) {
-      byId('browse-btn').disabled = true;
-      byId('clear-vault').disabled = true;
+      this.readable = false;
+      this.setControls(false);
       byId('storage-used').textContent = '—';
-      byId('storage-limit').textContent = 'Not available';
       byId('file-count').textContent = '—';
-      const meter = byId('vault-storage-meter');
-      if (meter) meter.hidden = true;
+      this.renderQuota('unavailable');
+      this.showReadStatus('Files could not be read from this browser.', true);
       const error = document.createElement('div');
       error.className = 'error-state';
       const title = document.createElement('h2');
