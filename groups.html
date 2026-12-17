@@ -263,24 +263,24 @@
     </dialog>
 
     <!-- Modals -->
-    <div id="login-modal" class="modal">
+    <div id="login-modal" class="modal" hidden aria-hidden="true">
         <div class="modal-content">
             <div class="modal-header"><h2>🔐 Member Login</h2><button class="close-modal" onclick="hideModal('login-modal')">×</button></div>
             <form id="login-form" onsubmit="handleLogin(event)">
-                <div class="form-group"><label>Username or Email</label><input type="text" id="login-username" required></div>
-                <div class="form-group"><label>Password</label><input type="password" id="login-password" required></div>
+                <div class="form-group"><label for="login-username">Username or Email</label><input type="text" id="login-username" required></div>
+                <div class="form-group"><label for="login-password">Password</label><input type="password" id="login-password" required></div>
                 <button type="submit" class="submit-btn">Login</button>
             </form>
         </div>
     </div>
 
-    <div id="register-modal" class="modal">
+    <div id="register-modal" class="modal" hidden aria-hidden="true">
         <div class="modal-content">
             <div class="modal-header"><h2>📝 Create Account</h2><button class="close-modal" onclick="hideModal('register-modal')">×</button></div>
             <form id="register-form" onsubmit="handleRegister(event)">
-                <div class="form-group"><label>Username</label><input type="text" id="register-username" required></div>
-                <div class="form-group"><label>Email</label><input type="email" id="register-email" required></div>
-                <div class="form-group"><label>Password</label><input type="password" id="register-password" required minlength="8"></div>
+                <div class="form-group"><label for="register-username">Username</label><input type="text" id="register-username" required></div>
+                <div class="form-group"><label for="register-email">Email</label><input type="email" id="register-email" required></div>
+                <div class="form-group"><label for="register-password">Password</label><input type="password" id="register-password" required minlength="8"></div>
                 <button type="submit" class="submit-btn">Create Account</button>
             </form>
         </div>
