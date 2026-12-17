@@ -7,10 +7,89 @@
         <link rel="stylesheet" href="../../ita-charge-outline.css" />
         <link rel="stylesheet" href="forge-v5.css" />
         <script src="../../ita-charge-outline.js" defer></script>
+        <style>
+body[data-forge-view] .forge-recovery [hidden],body[data-forge-view] .forge-recovery[hidden] {display:none!important}
+body[data-forge-view]:not([data-forge-view="ready"]) :is(.forge-controls,#loading,#forge-telemetry,#stellar-lab-visibility,#canvas-container canvas) {visibility:hidden}
+.forge-recovery {
+    box-sizing:border-box;position:fixed;z-index:5;inset:0;overflow:auto;overscroll-behavior:contain;
+    padding:clamp(16px,3vw,60px);padding-block-end:max(64px,calc(env(safe-area-inset-bottom,0px) + 54px));
+    color:#e9f2fc;font:450 .91rem/1.45 system-ui,sans-serif;background:radial-gradient(ellipse at 75% 42%,#102133 0%,#070d19 46%,#03060e 100%);
+}
+.forge-recovery-grid {
+    display:grid;gap:clamp(16px,4vw,64px);grid-template-columns:minmax(0,24rem) minmax(0,1fr);
+    align-items:center;max-inline-size:82rem;min-block-size:100%;margin-inline:auto;
+}
+.forge-recovery-copy {
+    max-inline-size:34rem;padding:clamp(15px,2.6vw,34px);border:1px solid #47617d;border-radius:13px;
+    background:rgba(4,9,17,.86);box-shadow:0 14px 54px rgba(1,3,9,.38);
+}
+.forge-recovery-kicker,.forge-recovery-caption {
+    color:#a6cbdc;letter-spacing:.08em;font:600 .72rem/1.45 ui-monospace,monospace;
+}
+.forge-recovery-kicker {margin:0 0 .6rem;}
+.forge-recovery h2 {margin:0;font:680 clamp(1.42rem,3vw,2.1rem)/1.12 system-ui,sans-serif;color:#f3f8ff;}
+.forge-recovery-status {margin:.78rem 0 .36rem;color:#d0dfef;font:450 .91rem/1.55 system-ui,sans-serif;}
+.forge-recovery-links {display:flex;flex-wrap:wrap;gap:2px 18px;}
+.forge-recovery-links a {display:inline-flex;align-items:center;min-block-size:44px;color:#e4f5ff;text-underline-offset:.23em}
+.forge-recovery-links a:focus-visible {outline:2px solid #eaf6ff;outline-offset:2px;}
+.forge-recovery-figure {
+    inline-size:min(100%,calc(100dvh - 108px),531px);justify-self:center;margin:0;text-align:center;
+}
+.forge-recovery-figure img {
+    display:block;inline-size:100%;block-size:auto;aspect-ratio:1;object-fit:contain;
+    border:1px solid #334a68;border-radius:50%;background:#040b16;
+}
+.forge-recovery-caption {margin:.55rem 0 0;letter-spacing:.045em;}
+body[data-forge-view="ready"] .forge-recovery[data-ready-retain] {
+    inset:14px 14px auto auto;inline-size:min(27rem,calc(100vw - 28px));max-block-size:calc(100dvh - 28px);
+    z-index:1040;padding:0;background:none;
+}
+body[data-forge-view="ready"] .forge-recovery[data-ready-retain] .forge-recovery-grid {display:block;min-block-size:0;}
+@media(max-width:650px) and (min-height:421px),(max-width:519px) {
+    .forge-recovery-grid {grid-template-columns:minmax(0,1fr);align-content:start;}
+    .forge-recovery-copy {inline-size:100%;justify-self:center;}
+    .forge-recovery-figure {inline-size:min(100%,64dvh,470px);}
+}
+@media(max-height:420px) {
+    .forge-recovery-copy {padding:12px 15px;}
+    .forge-recovery-status {margin:.5rem 0 .18rem;font-size:.84rem;}
+    .forge-recovery-grid {gap:12px;}
+}
+@media(forced-colors:active) {
+    .forge-recovery,.forge-recovery-copy {background:Canvas;color:CanvasText;box-shadow:none;}
+    .forge-recovery-copy,.forge-recovery-figure img {border-color:CanvasText;}
+    .forge-recovery :is(h2,.forge-recovery-kicker,.forge-recovery-caption,.forge-recovery-status) {color:CanvasText;}
+    .forge-recovery-links a {color:LinkText;}
+    .forge-recovery-links a:focus-visible {outline-color:Highlight;}
+}
+        </style>
     </head>
-    <body>
+    <body data-forge-view="static">
         <main id="canvas-container" aria-label="Procedural planet rendering"></main>
         <div id="loading" role="status">Building Planetary Forge v5…</div>
+        <section class="forge-recovery" id="forge-recovery" aria-labelledby="forge-recovery-heading">
+            <div class="forge-recovery-grid">
+                <div class="forge-recovery-copy">
+                    <p class="forge-recovery-kicker">PLANETARY FORGE V5 · FICTIONAL WORLDS</p>
+                    <h2 id="forge-recovery-heading">Static fictional globe</h2>
+                    <p class="forge-recovery-status" id="forge-recovery-status" role="status">The live renderer is not running. This is an illustration from the simulation, not an observed exoplanet.</p>
+                    <nav class="forge-recovery-links" aria-label="Planetary Forge recovery">
+                        <a id="forge-retry" href="./index.html">Retry Planetary Forge</a>
+                        <a href="../../projects.html">Back to Projects</a>
+                    </nav>
+                </div>
+                <figure class="forge-recovery-figure" id="forge-recovery-figure" hidden>
+                    <img id="forge-recovery-image" data-src="forge-temperate-seed-73125.webp" width="531" height="531" alt="Static synthetic temperate globe with blue oceans, broad cloud bands and a sunlit edge. Not an observed exoplanet.">
+                    <figcaption class="forge-recovery-caption">TEMPERATE PRESET · SEED 731.25 · PINNED CPU RENDER</figcaption>
+                </figure>
+                <noscript>
+                    <figure class="forge-recovery-figure">
+                        <img src="forge-temperate-seed-73125.webp" width="531" height="531" alt="Static synthetic temperate globe with blue oceans, broad cloud bands and a sunlit edge. Not an observed exoplanet.">
+                        <figcaption class="forge-recovery-caption">TEMPERATE PRESET · SEED 731.25 · PINNED CPU RENDER</figcaption>
+                    </figure>
+                </noscript>
+            </div>
+        </section>
         <aside class="forge-controls" aria-labelledby="forge-title">
             <header class="forge-flight-deck">
                 <a class="back-link" href="../../projects.html">← Back to Projects</a>
@@ -89,6 +168,107 @@
         <script src="../../OrbitControls-r128.js"></script>
         <script src="../../planetary-appearance-model.js"></script>
         <script src="../../education-software-renderer.js"></script>
-        <script type="module" src="forge-v5.js"></script>
+        <script id="forge-live-module" type="module" src="forge-v5.js"></script>
+        <script>
+            (() => {
+                const body = document.body;
+                const panel = document.querySelector('.forge-controls');
+                const globe = document.getElementById('canvas-container');
+                const standby = document.getElementById('forge-recovery');
+                const label = document.getElementById('forge-recovery-heading');
+                const status = document.getElementById('forge-recovery-status');
+                const retry = document.getElementById('forge-retry');
+                const figure = document.getElementById('forge-recovery-figure');
+                const image = document.getElementById('forge-recovery-image');
+                const module = document.getElementById('forge-live-module');
+                const available = () => globe.querySelector('canvas') &&
+                    ((globe.dataset.renderer === 'cpu-preview-v5' && globe.dataset.surfaceReady === 'true') ||
+                     (globe.dataset.renderer === 'webgl2-v5' && Number(globe.dataset.frames) > 0));
+                let delay;
+                let readyRenderer;
+                let imageFailed = false;
+                const removeRetained = (event) => {
+                    if (standby.contains(event.relatedTarget)) return;
+                    standby.hidden = true;
+                    standby.removeAttribute('data-ready-retain');
+                    standby.removeEventListener('focusout', removeRetained);
+                };
+                const staticView = (message) => {
+                    clearTimeout(delay);
+                    readyRenderer = null;
+                    const focusWasInPanel = panel.contains(document.activeElement);
+                    standby.removeEventListener('focusout', removeRetained);
+                    standby.removeAttribute('data-ready-retain');
+                    standby.hidden = false;
+                    body.dataset.forgeView = 'static';
+                    label.textContent = imageFailed ? 'Static illustration unavailable' : 'Static fictional globe';
+                    status.textContent = imageFailed ? 'The local image could not load. Retry or return to Projects.' : message;
+                    figure.hidden = imageFailed;
+                    if (!imageFailed && !image.hasAttribute('src')) image.src = image.dataset.src;
+                    if (focusWasInPanel) retry.focus({preventScroll:true});
+                };
+                const wait = () => {
+                    clearTimeout(delay);
+                    const focusWasInPanel = panel.contains(document.activeElement);
+                    standby.removeEventListener('focusout', removeRetained);
+                    standby.removeAttribute('data-ready-retain');
+                    standby.hidden = false;
+                    figure.hidden = true;
+                    body.dataset.forgeView = 'waiting';
+                    label.textContent = 'Preparing a fictional world';
+                    status.textContent = 'Getting the renderer ready. You can retry the lab or return to Projects.';
+                    delay = setTimeout(() => {
+                        staticView('The renderer is taking longer than expected. This is an original simulation illustration, not an observed exoplanet.');
+                    },4600);
+                    if (focusWasInPanel) retry.focus({preventScroll:true});
+                };
+                const inspect = () => {
+                    const renderer = globe.dataset.renderer;
+                    if (renderer === 'poster') {
+                        staticView('This browser could not start an interactive renderer. This still is an illustration, not an observed exoplanet.');
+                        observer.disconnect();
+                        return;
+                    }
+                    if (body.dataset.forgeView === 'ready' && renderer !== readyRenderer) wait();
+                    if (!available() || body.dataset.forgeView === 'ready') return;
+                    clearTimeout(delay);
+                    readyRenderer = renderer;
+                    body.dataset.forgeView = 'ready';
+                    figure.hidden = true;
+                    if (standby.contains(document.activeElement)) {
+                        label.textContent = 'Interactive globe ready';
+                        status.textContent = 'The renderer is active. Your focus stays on these links until you leave them.';
+                        standby.setAttribute('data-ready-retain','');
+                        standby.addEventListener('focusout', removeRetained);
+                    } else {
+                        standby.hidden = true;
+                    }
+                };
+                const observer = new MutationObserver(() => {
+                    inspect();
+                    if (readyRenderer) {
+                        observer.disconnect();
+                        observer.observe(globe,{attributes:true,attributeFilter:['data-renderer']});
+                    } else if (body.dataset.forgeView === 'waiting') {
+                        observer.observe(globe,{attributes:true,attributeFilter:['data-renderer','data-surface-ready','data-frames']});
+                    }
+                });
+                observer.observe(globe,{attributes:true,attributeFilter:['data-renderer','data-surface-ready','data-frames']});
+                module.addEventListener('error',() => {
+                    observer.disconnect();
+                    staticView('The simulation code did not load. This is an illustration from the original renderer, not an observed exoplanet.');
+                },{once:true});
+                image.addEventListener('error',() => {
+                    imageFailed = true;
+                    figure.hidden = true;
+                    if (body.dataset.forgeView === 'static') {
+                        label.textContent = 'Static illustration unavailable';
+                        status.textContent = 'The local image could not load. Retry or return to Projects.';
+                    }
+                });
+                wait();
+                inspect();
+            })();
+        </script>
     </body>
 </html>
