@@ -3,7 +3,14 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   try { history.scrollRestoration = 'manual'; } catch {}
-  if (!location.hash) requestAnimationFrame(() => scrollTo({ top: 0, left: 0, behavior: 'instant' }));
+  // Keep the clean-start behavior, but don't reset focus or a scroll position
+  // the visitor or browser already established before this script arrived.
+  const atUnmovedStart = () => document.activeElement === document.body && scrollX === 0 && scrollY === 0;
+  if (!location.hash && atUnmovedStart()) {
+    requestAnimationFrame(() => {
+      if (atUnmovedStart()) scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    });
+  }
 
   const header = document.querySelector('[data-shared-site-header]') || document.querySelector('.ita-db-header');
 
@@ -25,6 +32,33 @@
       if (integrateCommunityAuth() || ++authAttempts > 35) clearInterval(authTimer);
     }, 120);
   }
+  let pendingCatalogueMove = null;
+
+  function cancelCatalogueMove() {
+    if (!pendingCatalogueMove) return;
+    const pending = pendingCatalogueMove;
+    pendingCatalogueMove = null;
+    pending.catalogue.removeEventListener('focusout', pending.onFocusOut);
+    if (pending.frame !== null) cancelAnimationFrame(pending.frame);
+  }
+
+  function deferCatalogueMove(catalogue) {
+    if (pendingCatalogueMove?.catalogue === catalogue) return;
+    cancelCatalogueMove();
+    const pending = { catalogue, frame: null, onFocusOut: () => {
+      if (pending.frame !== null) return;
+      // Wait for the destination focus to settle: Tab can stay in this catalogue.
+      pending.frame = requestAnimationFrame(() => {
+        pending.frame = null;
+        if (pendingCatalogueMove !== pending || catalogue.contains(document.activeElement)) return;
+        cancelCatalogueMove();
+        if (catalogue.isConnected) arrangePrimaryFlow();
+      });
+    } };
+    pendingCatalogueMove = pending;
+    catalogue.addEventListener('focusout', pending.onFocusOut);
+  }
+
   function arrangePrimaryFlow() {
     const main = document.querySelector('main');
     const contentSection = main?.querySelector('section.content-section');
@@ -45,7 +79,15 @@
       databaseConsole.insertBefore(atmosphereRegistry, observatory ? observatory.nextElementSibling : databaseConsole.firstElementChild);
     }
     if (databaseConsole && catalogue && atmosphereRegistry?.nextElementSibling !== catalogue) {
-      databaseConsole.insertBefore(catalogue, atmosphereRegistry.nextElementSibling);
+      // Moving the catalogue while someone is using it can shift their view
+      // even if the browser preserves DOM focus. Keep their current position.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && catalogue.contains(active)) {
+        deferCatalogueMove(catalogue);
+      } else {
+        cancelCatalogueMove();
+        databaseConsole.insertBefore(catalogue, atmosphereRegistry.nextElementSibling);
+      }
     }
     return Boolean(contentSection && trends && claims && databaseConsole && catalogue && atmosphereRegistry);
   }
