@@ -164,7 +164,7 @@
           <div id="playback-status" role="status" aria-live="polite">Ready</div>
           <div class="ita-player-progress-row">
             <span id="current-time">0:00</span>
-            <input id="track-progress" type="range" min="0" max="1000" value="0" aria-label="Track position">
+            <input id="track-progress" type="range" min="0" max="1000" value="0" aria-label="Track position" aria-valuetext="Track duration not loaded" disabled>
             <span id="duration">0:00</span>
           </div>
           <div class="ita-player-transport">
@@ -214,7 +214,12 @@
     }
 
     bindAudio() {
-      this.audio.addEventListener('loadstart', () => this.setStatus('Loading audio…'));
+      this.audio.addEventListener('loadstart', () => {
+        this.setStatus('Loading audio…');
+        this.updateDuration();
+      });
+      this.audio.addEventListener('emptied', () => this.updateDuration());
+      this.audio.addEventListener('progress', () => this.updateProgress());
       this.audio.addEventListener('loadedmetadata', () => {
         if (this.restoreTime > 0 && Number.isFinite(this.audio.duration)) {
           this.audio.currentTime = clamp(this.restoreTime, 0, Math.max(0, this.audio.duration - 0.25));
@@ -223,6 +228,7 @@
         this.updateDuration();
       });
       this.audio.addEventListener('canplay', async () => {
+        this.updateProgress();
         this.setStatus('Ready');
         if (!this.pendingAutoplay) return;
         this.pendingAutoplay = false;
@@ -257,6 +263,7 @@
         const message = this.audio.error?.message || 'This track could not be decoded.';
         this.pendingAutoplay = false;
         this.setStatus(`Audio unavailable: ${message}`, true);
+        this.updateDuration();
         this.updatePlayButton();
       });
     }
@@ -310,6 +317,7 @@
       this.audio.pause();
       this.audio.src = track.url;
       this.audio.load();
+      this.updateDuration();
       this.updateTrackUi();
       this.setStatus('Loading audio…');
       this.saveSession();
@@ -356,9 +364,28 @@
       writePreference('localStorage', STORAGE.volume, String(Math.round(volume)));
     }
 
+    seekRanges() {
+      const { duration, readyState, error, seekable } = this.audio;
+      if (error || readyState < 1 || !Number.isFinite(duration) || duration <= 0) return [];
+      const ranges = [];
+      for (let i = 0; i < seekable.length; i++) {
+        const start = Math.max(0, seekable.start(i));
+        const end = Math.min(duration, seekable.end(i));
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start) ranges.push([start, end]);
+      }
+      return ranges;
+    }
+
     seekTo(ratio) {
-      if (!Number.isFinite(this.audio.duration)) return;
-      this.audio.currentTime = clamp(ratio, 0, 1) * this.audio.duration;
+      const ranges = this.seekRanges();
+      if (ranges.length && Number.isFinite(ratio)) {
+        const requested = clamp(ratio, 0, 1) * this.audio.duration;
+        // If only part of the track is currently seekable, use the closest available point.
+        const closest = ranges.map(([start, end]) => clamp(requested, start, end))
+          .reduce((best, point) => Math.abs(point - requested) < Math.abs(best - requested) ? point : best);
+        this.audio.currentTime = closest;
+      }
+      this.updateProgress();
     }
 
     toggleMinimize() {
@@ -435,7 +462,18 @@
       const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
       const current = Number.isFinite(this.audio.currentTime) ? this.audio.currentTime : 0;
       const slider = this.$('track-progress');
-      if (slider) slider.value = duration > 0 ? String(Math.round(current / duration * 1000)) : '0';
+      if (slider) {
+        const canSeek = this.seekRanges().length > 0;
+        if (!canSeek && !slider.disabled && document.activeElement === slider) {
+          this.$('play-pause')?.focus({ preventScroll: true });
+        }
+        slider.disabled = !canSeek;
+        slider.value = duration > 0 ? String(Math.round(clamp(current / duration, 0, 1) * 1000)) : '0';
+        const timing = duration > 0 ? `${this.formatTime(current)} of ${this.formatTime(duration)}` : '';
+        const spoken = canSeek ? timing : timing ? `${timing}; seeking unavailable`
+          : this.audio.error ? 'Audio unavailable' : 'Track duration not loaded';
+        if (slider.getAttribute('aria-valuetext') !== spoken) slider.setAttribute('aria-valuetext', spoken);
+      }
       if (this.$('current-time')) this.$('current-time').textContent = this.formatTime(current);
     }
 
