@@ -172,6 +172,13 @@
         /* The initial Blue Marble poster belongs only to the Earth reference. */
         html[data-education-target-boot] #viewer-container::before { content: none; background: none; box-shadow: none; }
         html[data-education-startup-js] #education-earth-fallback-note { display: none; }
+        #education-static-heading, #education-static-navigation { display: none; }
+        html:not([data-education-startup-js]) :is(#education-menu-toggle, #ui-sidebar) { display: none; }
+        html:not([data-education-startup-js]) #education-static-heading { display: block; }
+        html:not([data-education-startup-js]) #education-static-navigation { display: flex; flex-wrap: wrap; }
+        #education-static-heading { margin: 0 0 .35rem; font-size: clamp(1.15rem, 4vw, 1.45rem); }
+        #education-static-navigation { margin-block: .4rem .75rem; }
+        #education-static-navigation a { display: inline-flex; min-height: 44px; align-items: center; }
         #education-initial-target { display: none; }
         html[data-education-target-boot] #data-overlay > :not(#education-initial-target) { display: none; }
         html[data-education-target-boot] #education-initial-target { display: block; }
@@ -789,8 +796,14 @@
                 <a href="database.html">Open the World Database</a>
             </nav>
         </section>
+        <h1 id="education-static-heading">Planetary OS</h1>
         <h2 id="planet-name" style="border:none; margin:0;">EARTH</h2>
         <p id="education-earth-fallback-note">Static Earth reference. JavaScript is needed to load other worlds or the interactive viewer.</p>
+        <nav id="education-static-navigation" class="planet-source-links" aria-label="Static Education navigation">
+            <a href="database.html">World Database</a>
+            <a href="privacy.html">Privacy notice</a>
+            <a href="index.html">Exit simulation</a>
+        </nav>
         <div id="planet-context-label" class="planet-context-label">Observed Solar System world</div>
 
         <div class="data-row">
