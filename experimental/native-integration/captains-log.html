@@ -27,11 +27,29 @@
       overflow-wrap:anywhere;
     }
     .signal-log .log-rule { justify-content:flex-end; }
+    .signal-log .draft-noscript { padding:.75rem 1rem; margin:0; color:var(--paper); }
+    .signal-log .draft-tools { border-bottom:1px solid var(--edge,#677782); padding:.75rem 1rem; }
+    .signal-log .draft-tools :is(p,h2,h3) { margin:.35rem 0; }
+    .signal-log .draft-tools h2 { font-size:1rem; }
+    .signal-log .draft-tools h3 { font-size:.95rem; }
+    .signal-log .draft-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .signal-log .draft-tools button { min-block-size:44px; max-inline-size:100%; white-space:normal; }
+    .signal-log .draft-tools button:enabled:is(:hover,:focus-visible) { background:rgba(5,9,15,.78); border-color:currentColor; }
+    .signal-log .draft-tools :is(button,textarea):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+    .signal-log .draft-tools textarea {
+      box-sizing:border-box; display:block; inline-size:100%; margin:.45rem 0; resize:vertical;
+    }
+    .signal-log .draft-subsection { margin-block-start:.75rem; padding-block-start:.65rem; border-block-start:1px solid; }
     @media (max-width:840px) {
       .signal-log .file-strip .log-file-identity { flex:1 0 100%; max-width:none; }
     }
     @media (forced-colors:active) {
       .signal-log .log-file-identity #status-msg { color:CanvasText; }
+      .signal-log .draft-tools button:enabled,
+      .signal-log .draft-tools button:enabled:is(:hover,:focus-visible) {
+        forced-color-adjust:none; color:ButtonText; background:ButtonFace; border-color:ButtonText;
+      }
+      .signal-log .draft-tools :is(button,textarea):focus-visible { outline-color:Highlight; }
     }
   </style>
 </head>
@@ -53,9 +71,10 @@
         <p class="signal-key">04 / 05 <span aria-hidden="true"></span> Signal studies</p>
         <h1>Captain’s <em>log</em><span aria-hidden="true">.</span></h1>
       </div>
-      <p id="support-note">Checking for local file support…</p>
+      <p id="support-note">Local editor. File access and draft storage require JavaScript.</p>
     </div>
     <section class="writing-room" aria-label="Log editor">
+      <noscript><p class="draft-noscript">You can still type here, but copy your text before leaving. Draft storage and file controls are off.</p></noscript>
       <div class="file-strip">
         <div class="log-file-identity">
           <span id="current-file">Untitled.txt</span>
@@ -65,6 +84,29 @@
         <button type="button" id="save-btn" disabled>Save</button>
         <button type="button" id="save-as-btn" disabled>Save As…</button>
       </div>
+      <section class="draft-tools" id="draft-tools" aria-labelledby="draft-tools-title" hidden>
+        <h2 id="draft-tools-title">Browser draft tools</h2>
+        <div class="draft-actions">
+          <button type="button" id="retry-draft">Retry draft storage</button>
+          <button type="button" id="select-draft">Select my text to copy</button>
+        </div>
+        <section class="draft-subsection" id="draft-conflict" aria-labelledby="draft-conflict-title" hidden>
+          <h3 id="draft-conflict-title">Review the saved draft</h3>
+          <p id="draft-conflict-description"></p>
+          <div id="saved-draft-preview">
+            <label for="saved-draft">Saved text (read-only)</label>
+            <textarea id="saved-draft" rows="3" readonly></textarea>
+            <button type="button" id="select-saved-draft">Select saved text to copy</button>
+          </div>
+          <p>Using the saved draft leaves a read-only copy of your current text in this tab. It does not overwrite storage.</p>
+          <button type="button" id="use-saved-draft">Use saved draft and hold my text</button>
+        </section>
+        <section class="draft-subsection" id="draft-held" aria-labelledby="draft-held-title" hidden>
+          <h3 id="draft-held-title">Text held in this tab</h3>
+          <p>Held copies are not saved. Copy what you want to keep before closing or reloading this tab.</p>
+          <div id="held-drafts"></div>
+        </section>
+      </section>
       <div class="entry-body">
         <label for="editor" class="signal-key">Field notes</label>
         <textarea id="editor" aria-label="Captain's log editor" spellcheck="false"
@@ -93,6 +135,5 @@
       </div>
     </section>
   </main>
-  <noscript>Use a browser with JavaScript enabled to run this local experiment.</noscript>
 </body>
 </html>
