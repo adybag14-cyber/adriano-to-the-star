@@ -31,6 +31,12 @@ if (still && controls && stillNote) {
         study.hidden = false;
         controls.hidden = false;
         stillNote.hidden = true;
+        const resetBearing = chartStill ? document.getElementById('xr-bearing-reset') : null;
+        resetBearing?.addEventListener('click', () => {
+            if (bearing.valueAsNumber === 0) return;
+            bearing.valueAsNumber = 0;
+            bearing.dispatchEvent(new Event('input', { bubbles: true }));
+        });
     } else {
         const text = stillNote.querySelector('p');
         text.textContent = 'The interactive canvas is unavailable. A fictional still at 0° is available instead.';

@@ -82,6 +82,34 @@ body[data-xr-mode="AR"] .xr-chart-optic {
     outline: 2px solid #dfedff;
     outline-offset: 3px;
 }
+.xr-chart-optic #xr-bearing-reset {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+    min-inline-size: 5.4rem;
+    min-block-size: 44px;
+    padding: .25rem .52rem;
+    border: 1px solid #8eacc2;
+    border-radius: .46rem;
+    background: #0a1019;
+    color: #edf7ff;
+    font: 600 .76rem/1.22 var(--atlas-sans, system-ui);
+    white-space: nowrap;
+}
+/* Keep the scale aligned to the native bearing range. */
+.xr-chart-optic #xr-chart-controls > label { grid-column: 1; grid-row: 1; }
+.xr-chart-optic #xr-chart-controls > output { grid-column: 2; grid-row: 1; justify-self: end; }
+/* The wide figure can approach the fixed Lab status dock in the lower corner. */
+@media (min-width:841px) {
+    body[data-stellar-page="ar-star-chart"] .xr-chart-optic #xr-chart-controls {
+        padding-inline-end: max(.94rem, calc(149px - max(4vw, calc((100vw - 1540px) / 2))));
+    }
+}
+.xr-chart-optic #xr-chart-controls > input { grid-column: 1; grid-row: 2; min-inline-size: 0; }
+.xr-chart-optic #xr-chart-controls .chart-scale { grid-column: 1; grid-row: 3; }
+@media (forced-colors:active) {
+    .xr-chart-optic #xr-bearing-reset { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+}
 .xr-chart-optic .chart-scale {
     display: flex;
     justify-content: space-between;
@@ -187,6 +215,7 @@ body[data-xr-mode="AR"] .xr-chart-optic {
                     <label for="xr-bearing">Sky rotation</label>
                     <output for="xr-bearing">0°</output>
                     <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                    <button id="xr-bearing-reset" type="button">Reset to 0°</button>
                     <div class="chart-scale" aria-hidden="true"><span>−180°</span><span>0°</span><span>180°</span></div>
                 </div>
                 <div id="xr-chart-note">
