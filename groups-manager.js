@@ -56,6 +56,8 @@ class GroupsManager {
         this.posts = [];
         this.localPosts = [];
         this.workspaceReadOnly = false;
+        this.workspaceReady = false;
+        this.localSignInBound = false;
         this.lastReadableWorkspace = null;
         this.workspaceGroupRecordsReadable = true;
         this.workspaceNoteRecordsReadable = true;
@@ -232,19 +234,65 @@ class GroupsManager {
      * @returns {Promise<void>}
      */
     async init() {
-        this.trackEvent('g_ro_up_sm_an_ag_er_initialized');
-        await this.loadGroups();
-        await this.loadPosts();
-        this.render();
-        this.setupEventListeners();
-        this.updateComposerAvailability();
-        window.addEventListener('ita:auth-changed', () => {
-            this.updateComposerAvailability();
+        this.setStartupStatus('Opening the Groups workspace…');
+        try {
+            if (!window.authManager) throw new Error('Groups profile controls are unavailable.');
+            this.trackEvent('g_ro_up_sm_an_ag_er_initialized');
+            await this.loadGroups();
+            await this.loadPosts();
             this.render();
-        });
-        
-        // Auto-refresh every 30 seconds
-        this.refreshInterval = setInterval(() => this.refresh(), 30000);
+            this.setupEventListeners();
+            if (!this.localSignInBound) throw new Error('Groups sign-in controls are missing.');
+            this.workspaceReady = true;
+            this.updateComposerAvailability();
+            this.setStartupContentAvailable(true);
+            window.addEventListener('ita:auth-changed', () => {
+                this.updateComposerAvailability();
+                this.render();
+            });
+
+            // Auto-refresh every 30 seconds.
+            this.refreshInterval = setInterval(() => this.refresh(), 30000);
+            this.finishStartupNotice();
+        } catch {
+            this.workspaceReady = false;
+            this.setStartupContentAvailable(false);
+            this.updateComposerAvailability();
+            const storageNotice = document.getElementById('groups-storage-notice');
+            if (storageNotice) storageNotice.hidden = true;
+            this.setStartupStatus('Groups could not open. Retry this page or open Members to manage your browser-local profile.');
+        }
+    }
+
+    setStartupContentAvailable(available) {
+        for (const id of ['groups-list', 'posts-container', 'local-note-filter']) {
+            document.getElementById(id)?.toggleAttribute('inert', !available);
+        }
+        const legacy = document.querySelector('[data-legacy-group-filter]');
+        if (legacy) legacy.hidden = !available || this.useClientSideStorage;
+    }
+
+    setStartupStatus(message) {
+        const status = document.getElementById('groups-startup-status');
+        if (status) status.textContent = message;
+    }
+
+    finishStartupNotice() {
+        const notice = document.getElementById('groups-startup-notice');
+        if (!notice) return;
+        if (!notice.contains(document.activeElement)) {
+            notice.hidden = true;
+            return;
+        }
+        // Do not remove Members or Retry from beneath a visitor using it.
+        this.setStartupStatus(this.workspaceReadOnly ? 'Groups has opened in read-only mode.' : 'The Groups workspace is ready.');
+        const leave = event => {
+            if (!notice.contains(event.relatedTarget)) {
+                notice.hidden = true;
+                notice.removeEventListener('focusout', leave);
+            }
+        };
+        notice.addEventListener('focusout', leave);
     }
 
     trackEvent(eventName, data = {}) {
@@ -739,17 +787,19 @@ class GroupsManager {
     updateComposerAvailability() {
         const button = document.getElementById('create-post-btn');
         if (button) {
-            button.hidden = !this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.() || !this.groups.length;
+            button.hidden = !this.workspaceReady || !this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.() || !this.groups.length;
             button.textContent = this.useClientSideStorage ? 'Write a local note' : 'Create Post';
         }
         const intro = document.querySelector('.groups-notebook-intro');
         if (intro) intro.hidden = !this.useClientSideStorage;
         const login = document.getElementById('groups-profile-link');
         if (login) {
-            login.disabled = !this.canUpdateLocalWorkspace();
+            login.disabled = !this.workspaceReady || !this.localSignInBound || !this.canUpdateLocalWorkspace();
             login.textContent = this.useClientSideStorage ? 'Sign in locally' : 'Login';
         }
-        if (!this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.()) {
+        const retry = document.getElementById('retry-groups-storage');
+        if (retry) retry.disabled = !this.workspaceReady;
+        if (!this.workspaceReady || !this.canUpdateLocalWorkspace() || !authManager?.isAuthenticated?.()) {
             const dialog = document.getElementById('create-post-modal');
             if (dialog?.open) dialog.close();
         }
@@ -764,7 +814,7 @@ class GroupsManager {
         const error = document.getElementById('groups-local-login-status');
         const submit = document.getElementById('submit-groups-local-login');
         const cancel = document.getElementById('cancel-groups-local-login');
-        if (!opener || !dialog || !form || !name || !secret || !error || !submit || !cancel) return;
+        if (!opener || !dialog || !form || !name || !secret || !error || !submit || !cancel) return false;
         const local = () => this.useClientSideStorage && authManager?.isLocalPlatform;
         opener.addEventListener('click', () => {
             if (!this.canUpdateLocalWorkspace()) return;
@@ -822,6 +872,7 @@ class GroupsManager {
             this.setLocalWorkspaceStatus('Signed in to the local workspace in this browser.');
             dialog.close();
         });
+        return true;
     }
 
     setLocalWorkspaceStatus(message) {
@@ -830,7 +881,7 @@ class GroupsManager {
     }
 
     setupEventListeners() {
-        this.setupLocalSignIn();
+        this.localSignInBound = this.setupLocalSignIn();
         document.getElementById('retry-groups-storage')?.addEventListener('click', () => this.refresh(true));
         const notes = document.getElementById('posts-container');
         const topic = document.getElementById('local-note-topic');

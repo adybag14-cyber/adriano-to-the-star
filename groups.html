@@ -104,6 +104,9 @@
         body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login):focus-visible { outline:2px solid #cfedfe;outline-offset:3px; }
         .groups-storage-notice { margin:.55rem 0 1rem; padding:.72rem .86rem;border:1px solid #879daf;border-radius:.55rem;background:#111b28;color:#eff5fc; }
         .groups-storage-notice[hidden], body[data-stellar-page="groups"] #groups-profile-link:disabled { display:none!important; }
+        .groups-startup-links { display:flex; flex-wrap:wrap; gap:.35rem 1rem; }
+        .groups-startup-links a { display:inline-flex; align-items:center; min-block-size:44px; }
+        .groups-startup-links a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
         .groups-storage-notice strong { display:block;font-size:1.03rem; }
         .groups-storage-notice p { margin:.25rem 0 .56rem;color:#d0dbe6;line-height:1.4; }
         .groups-storage-notice button { min-height:44px;padding:.45rem .7rem;border:1px solid #a2b6c6;border-radius:.45rem;background:#080e16;color:#f3f7fe;font-weight:600; }
@@ -186,19 +189,25 @@
                     <h2 id="groups-topics-heading" tabindex="-1">Group topics</h2>
                     <div class="user-info">
                         <span class="user-display" data-current-user></span>
-                        <button id="groups-profile-link" class="login-button" type="button" data-ita-charge>Sign in locally</button>
+                        <button id="groups-profile-link" class="login-button" type="button" disabled data-ita-charge>Sign in locally</button>
                         <button class="logout-button" onclick="authManager.logout()" style="display: none;">Logout</button>
                     </div>
                 </div>
                 
+                <section id="groups-startup-notice" class="groups-storage-notice" aria-labelledby="groups-startup-heading">
+                    <strong id="groups-startup-heading">Groups workspace</strong>
+                    <p id="groups-startup-status" role="status">The Groups workspace has not opened. It needs JavaScript to show your browser-local topics and notes.</p>
+                    <nav class="groups-startup-links" aria-label="Groups recovery">
+                        <a href="members.html">Open Members</a>
+                        <a href="">Retry Groups</a>
+                    </nav>
+                </section>
                 <section id="groups-storage-notice" class="groups-storage-notice" aria-labelledby="groups-storage-heading" hidden>
                     <strong id="groups-storage-heading" role="status">Read-only Groups</strong>
                     <p id="groups-storage-help">Browser storage is unavailable. You can browse what this browser could read, but joining groups, writing notes and replying are turned off.</p>
-                    <button id="retry-groups-storage" type="button" aria-describedby="groups-storage-help" data-ita-charge>Retry local storage</button>
+                    <button id="retry-groups-storage" type="button" disabled aria-describedby="groups-storage-help" data-ita-charge>Retry local storage</button>
                 </section>
-                <div id="groups-list" class="groups-grid">
-                    <div class="loading">Loading groups...</div>
-                </div>
+                <div id="groups-list" class="groups-grid" inert></div>
             </div>
         </section>
 
@@ -210,10 +219,10 @@
                 </div>
                 <p class="groups-notebook-intro">These notes are stored by the static Groups workspace; they are not posted to a public discussion.</p>
                 <p id="groups-workspace-status" class="groups-workspace-status" role="status"></p>
-                <div class="filter-buttons" data-legacy-group-filter>
+                <div class="filter-buttons" data-legacy-group-filter hidden>
                     <button class="filter-group-btn active" data-group-id="">All Groups</button>
                 </div>
-                <div class="local-note-filter" id="local-note-filter" hidden>
+                <div class="local-note-filter" id="local-note-filter" hidden inert>
                     <div>
                         <label for="local-note-topic">Filter notes by topic</label>
                         <select id="local-note-topic" aria-controls="posts-container" aria-describedby="local-note-filter-results">
@@ -222,8 +231,7 @@
                     </div>
                     <p class="local-note-filter-results" id="local-note-filter-results" role="status" aria-live="polite"></p>
                 </div>
-                <div id="posts-container">
-                    <div class="loading">Loading posts...</div>
+                <div id="posts-container" inert>
                 </div>
             </div>
         </section>
