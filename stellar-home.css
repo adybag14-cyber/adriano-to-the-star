@@ -977,3 +977,23 @@ body[data-stellar-family="home"] .hero-actions button.soundtrack[aria-pressed="t
     mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .08) 13%, rgba(0, 0, 0, .42) 25%, #000 48%);
   }
 }
+
+/* Keep this fragment's heading in view on compact landscape screens. The
+   same corona becomes a backdrop here, like it is at wider breakpoints. */
+@media (max-width: 760px) and (max-height: 650px) and (orientation: landscape) {
+  body[data-stellar-family="home"] .routes-section .section-heading::before {
+    position: absolute;
+    inset: -28px calc(-1 * var(--atlas-gutter)) -36px 15%;
+    height: auto;
+    margin: 0;
+    background-size: cover;
+    background-position: right center;
+    opacity: .40;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 650px) and (orientation: landscape) and (forced-colors: active) {
+  body[data-stellar-family="home"] .routes-section .section-heading::before {
+    opacity: .34;
+  }
+}
