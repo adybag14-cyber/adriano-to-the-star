@@ -8,6 +8,7 @@ const COMPILER = 'scripts/prepare-production-pages.mjs';
 const HEADER_FACTORY = 'scripts/shared-site-header.mjs';
 const ATLAS = 'navigation.js';
 const LOCALIZER = 'i18n.js';
+const LOSSLESS_PICTURES = 'scripts/sitemap-lossless-pictures.json';
 const optionalDecoration = new Set([
   'animations.js', 'cosmic-music-player.js', 'flight-field-worker.js',
   'ita-charge-outline.js', 'ita-universe-shell.js', 'stellar-lens.js',
@@ -347,6 +348,73 @@ function attribute(tag, name) {
   return new RegExp('(?:^|\\s)' + name + '=\\s*(["\'])(.*?)\\1', 'is').exec(tag)?.[2];
 }
 
+
+// A record describes an independently reviewed lossless encoding, not an
+// assertion made by HTML. The build never accepts it for assets other than
+// the two exact Git blobs that passed decoded RGBA and browser presentation
+// comparison. No manifest entry can exempt substantive page HTML or CSS.
+function losslessPictureRecords(source) {
+  let registry;
+  try { registry = JSON.parse(source); } catch { return new Map(); }
+  if (!registry || registry.version !== 1 || !Array.isArray(registry.pictures)) return new Map();
+  const validPath = value => typeof value === 'string' && /^[\w./-]+$/.test(value) &&
+    value.split('/').every(part => part && part !== '.' && part !== '..') && !value.startsWith('/');
+  const hash = value => typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
+  const size = value => Number.isSafeInteger(value) && value >= 1 && value <= 16384;
+  const records = new Map();
+  for (const row of registry.pictures) {
+    if (!row || !validPath(row.original) || !validPath(row.alternative) ||
+        !row.original.endsWith('.png') || !row.alternative.endsWith('.webp') ||
+        !hash(row.originalBlob) || !hash(row.alternativeBlob) || row.originalBlob === row.alternativeBlob ||
+        typeof row.decodedRGBA256 !== 'string' || !/^[a-f0-9]{64}$/.test(row.decodedRGBA256) ||
+        !size(row.width) || !size(row.height) || records.has(row.alternative)) return new Map();
+    records.set(row.alternative, row);
+  }
+  return records;
+}
+
+function uniqueImageAttribute(tag, name) {
+  const fields = [...tag.matchAll(/\s+([^\s=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)]
+    .filter(field => field[1].toLowerCase() === name);
+  if (fields.length !== 1) return undefined;
+  return fields[0][2] ?? fields[0][3] ?? fields[0][4];
+}
+
+function losslessPictureProjection(html, pagePath, ref, records, gitBlobId) {
+  if (!records.size || typeof html !== 'string') return { html, eligible: false };
+  const rawPicture = /<!--[\s\S]*?-->|<(script|style|textarea|title|xmp)\b[^>]*>[\s\S]*?<\/\1\s*>|(<picture(?:\s[^>]*)?>)([\s\S]*?)(<\/picture\s*>)/gi;
+  const simplePicture = /^(\s*)(<source\b[^>]*>)(\s*)(<img\b[^>]*>)(\s*)$/i;
+  const sourceFields = /^<source\s+(?:(srcset)\s*=\s*(["'])([\w./-]+)\2\s+type\s*=\s*(["'])image\/webp\4|type\s*=\s*(["'])image\/webp\5\s+(srcset)\s*=\s*(["'])([\w./-]+)\7)\s*\/?>$/i;
+  const localUrl = value => typeof value === 'string' && /^[\w./-]+$/.test(value) ? pathFrom(value, pagePath) : undefined;
+  const fallbackOnly = /^\s*(<img\b[^>]*>)\s*$/i;
+  const knownFallback = (img, row) => localUrl(uniqueImageAttribute(img, 'src')) === row.original &&
+    uniqueImageAttribute(img, 'width') === String(row.width) &&
+    uniqueImageAttribute(img, 'height') === String(row.height) &&
+    !/\s(?:srcset|sizes)\s*(?:=|\/?>)/i.test(img) &&
+    gitBlobId(ref, row.original) === row.originalBlob;
+  let eligible = false;
+  const projected = html.replace(rawPicture, (whole, rawText, opening, children, closing) => {
+    if (rawText || !opening) return whole; // comments and literal text are not images
+    const parts = simplePicture.exec(children);
+    if (!parts) {
+      const img = fallbackOnly.exec(children)?.[1];
+      if (img && [...records.values()].some(row => knownFallback(img, row))) eligible = true;
+      return whole; // conditions, multiple alternatives, or extra markup stay dated
+    }
+    const [, lead, source, between, img, tail] = parts;
+    const attributes = sourceFields.exec(source);
+    if (!attributes) return whole;
+    const alternate = localUrl(attributes[3] ?? attributes[8]);
+    const row = records.get(alternate);
+    if (!row || !knownFallback(img, row) || gitBlobId(ref, row.alternative) !== row.alternativeBlob) return whole;
+    eligible = true;
+    // Preserve one authored indentation when there was one. Do not
+    // normalize the retained image, caption, wrapper, links or surrounding HTML.
+    return opening + (lead || between) + img + tail + closing;
+  });
+  return { html: projected, eligible };
+}
+
 function collectRefs(html, pagePath) {
   const refs = new Set();
   const include = (value) => {
@@ -464,7 +532,42 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
     return descriptor ? [parsed.origin, parsed.canonicalRule, descriptor, parsed.flight.get(pagePath) ?? null] : null;
   };
 
-  const references = new Map(pages.map(page => [page.path, collectRefs(htmlByPath.get(page.path) ?? '', page.path)]));
+  const mediaRecords = losslessPictureRecords(files.has(LOSSLESS_PICTURES) ? read('HEAD', LOSSLESS_PICTURES) : undefined);
+  const mediaBlobIds = new Map();
+  const mediaBlobId = (ref, file) => {
+    const key = ref + ':' + file;
+    if (!mediaBlobIds.has(key)) {
+      const record = git('ls-tree', '-z', ref, '--', file);
+      const [info, filename] = record?.split('\t') ?? [];
+      const id = filename === file + '\0' && /^100644 blob ([a-f0-9]{40}|[a-f0-9]{64})$/.exec(info ?? '')?.[1];
+      mediaBlobIds.set(key, id || undefined);
+    }
+    return mediaBlobIds.get(key);
+  };
+  const normalizeMedia = (source, pagePath, ref) =>
+    losslessPictureProjection(source, pagePath, ref, mediaRecords, mediaBlobId);
+  const optimizedPages = new Set();
+  const references = new Map(pages.map(page => {
+    const emitted = htmlByPath.get(page.path) ?? '';
+    const projected = normalizeMedia(emitted, page.path, 'HEAD');
+    if (projected.eligible && normalizeMedia(read('HEAD', page.path), page.path, 'HEAD').eligible) {
+      optimizedPages.add(page.path);
+      return [page.path, collectRefs(projected.html, page.path)];
+    }
+    return [page.path, collectRefs(emitted, page.path)];
+  }));
+
+  function authoredPageDate(pagePath) {
+    for (const [id, stamp] of readLog([pagePath])) {
+      const parent = parentFor(id);
+      if (parent === undefined) return formatDate(stamp);
+      const after = read(id, pagePath);
+      const before = parent === null ? undefined : read(parent, pagePath);
+      if (after === undefined || before === undefined) return formatDate(stamp);
+      if (normalizeMedia(after, pagePath, id).html !== normalizeMedia(before, pagePath, parent).html) return formatDate(stamp);
+    }
+    return undefined;
+  }
   const styleFrequency = new Map();
   for (const refs of references.values()) {
     for (const file of refs) if (file.endsWith('.css')) styleFrequency.set(file, (styleFrequency.get(file) ?? 0) + 1);
@@ -489,8 +592,10 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
       }
     }
     const hasLocalizer = seen.has(LOCALIZER) && localizer;
+    const representationOnly = optimizedPages.has(page.path);
     const latestSource = readLog([...new Set(scoped)].filter(file =>
-      files.has(file) && file !== ATLAS && !(hasLocalizer && file === LOCALIZER)), 1)[0];
+      files.has(file) && file !== ATLAS && !(hasLocalizer && file === LOCALIZER) &&
+      !(representationOnly && file === page.path)), 1)[0];
     const localized = [];
     if (hasLocalizer) {
       const inline = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
@@ -521,6 +626,7 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
     ].filter(Boolean);
     const latestShared = readLog(shared.filter(file => files.has(file)), 1)[0];
     const candidates = [
+      representationOnly && authoredPageDate(page.path),
       latestSource && parentFor(latestSource[0]) !== undefined && formatDate(latestSource[1]),
       latestShared && parentFor(latestShared[0]) !== undefined && formatDate(latestShared[1]),
       changedAt(REGISTRY, src => registry(src, page.path), page.path),
