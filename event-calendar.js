@@ -47,6 +47,14 @@ class EventCalendar {
         }
 
         this.render();
+        this.detailTouchMode = window.matchMedia?.('(forced-colors: active) and (pointer: coarse) and (any-hover: none)');
+        const clearDetailPresses = () => container.querySelectorAll('[data-calendar-touch-pressed]')
+            .forEach(control => delete control.dataset.calendarTouchPressed);
+        this.detailTouchMode?.addEventListener?.('change', clearDetailPresses);
+        window.addEventListener('blur', clearDetailPresses);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) clearDetailPresses();
+        });
         await this.loadEvents();
         this.trackEvent('event_calendar_initialized');
     }
@@ -327,8 +335,29 @@ class EventCalendar {
             });
         });
         root.querySelectorAll('[data-event-id]').forEach(control => {
-            control.addEventListener('click', () => this.showEventDetails(control.dataset.eventId, control));
+            this.bindDetailTouchPress(control);
+            control.addEventListener('click', () => {
+                delete control.dataset.calendarTouchPressed;
+                this.showEventDetails(control.dataset.eventId, control);
+            });
         });
+    }
+
+    // Keep the native touch click and the scroll/cancel sequence independent of this visual state.
+    bindDetailTouchPress(control) {
+        const clear = event => {
+            if (control.dataset.calendarTouchPressed === String(event.pointerId)) {
+                delete control.dataset.calendarTouchPressed;
+            }
+        };
+        control.addEventListener('pointerdown', event => {
+            if (!this.detailTouchMode?.matches || event.pointerType !== 'touch' || !event.isPrimary || event.button !== 0) return;
+            control.dataset.calendarTouchPressed = String(event.pointerId);
+        }, { passive: true });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+            control.addEventListener(type, clear, { passive: true });
+        }
+        control.addEventListener('blur', () => { delete control.dataset.calendarTouchPressed; });
     }
 
     /**

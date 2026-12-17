@@ -888,3 +888,15 @@ body[data-stellar-page="event-calendar"] #event-calendar-container :is(#calendar
     outline-color: Highlight;
   }
 }
+
+/* Avoid the forced-colour touch layer painting over a newly opened native event dialog. */
+@media (forced-colors: active) and (pointer: coarse) and (any-hover: none) {
+    #event-calendar-container button[data-event-id] {
+        cursor: auto;
+    }
+
+    #event-calendar-container button[data-event-id][data-calendar-touch-pressed] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
