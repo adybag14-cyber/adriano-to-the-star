@@ -184,6 +184,36 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
  html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card:disabled {color:GrayText!important}
  html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,input,select,[tabindex]):focus-visible {outline-color:Highlight!important}
 }
+/* Error details may scroll; recovery and dismissal stay in their own rows. */
+@media (max-height: 540px), (max-width: 370px) {
+ body[data-stellar-page="games"] #game-modal:has(.game-error) .game-modal-content {
+   display:grid;grid-template-rows:auto minmax(0,1fr) auto;block-size:min(36rem,calc(100dvh - 1rem));max-height:100dvh;
+ }
+ body[data-stellar-page="games"] #game-modal:has(.game-error) .game-modal-header {min-width:0;gap:.5rem;padding:.55rem .65rem!important;}
+ body[data-stellar-page="games"] #game-modal:has(.game-error) #close-game-modal { flex:0 0 44px;width:44px!important;min-width:44px;height:44px!important;min-height:44px; }
+ body[data-stellar-page="games"] #game-modal:has(.game-error) .game-modal-body {
+   min-height:0;padding:.5rem!important;display:grid;grid-template-rows:minmax(0,1fr);align-items:stretch;
+ }
+ body[data-stellar-page="games"] #game-modal:has(.game-error) #game-container {
+   min-height:0;height:auto;align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr);align-items:stretch;justify-items:stretch;box-sizing:border-box;
+ }
+ body[data-stellar-page="games"] #game-modal .game-error {
+   display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;align-self:stretch;justify-self:stretch;height:auto;box-sizing:border-box;padding:.5rem;gap:.4rem;
+ }
+ body[data-stellar-page="games"] #game-modal .archive-error-details {
+   overflow:auto;min-height:0;padding:.18rem .3rem;overscroll-behavior:contain;
+ }
+ body[data-stellar-page="games"] #game-modal .archive-error-details h3 {margin:.15rem 0 .45rem;}
+ body[data-stellar-page="games"] #game-modal .archive-error-details p {margin:.36rem 0;}
+ body[data-stellar-page="games"] #game-modal .game-error .retry-btn { min-height:44px;margin:0!important;justify-self:center; }
+ body[data-stellar-page="games"] #game-modal:has(.game-error) .game-modal-footer {
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;padding:.5rem!important;
+ }
+ body[data-stellar-page="games"] #game-modal:has(.game-error) .game-modal-footer > button {
+   margin:0;padding:.4rem .5rem;width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;
+ }
+}
+
     </style>
 </head>
 <body>

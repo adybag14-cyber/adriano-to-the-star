@@ -704,14 +704,17 @@ class RuffleGamesManager {
             // Enhanced Error Diagnostics
             const errorContainer = document.getElementById('game-container');
             if (errorContainer) {
+                const compactError = matchMedia('(max-height: 540px), (max-width: 370px)').matches;
                 errorContainer.innerHTML = `
                     <div class="game-error">
-                        <h3>Game could not start</h3>
-                        <p>Could not load game: ${this.escapeAttribute(gameName)}</p>
-                        <p class="error-details">${this.escapeAttribute(error.message)}</p>
-                        <p role="status">${headerVerified
-                            ? 'The original file, remote archive storage, or an unsupported legacy runtime feature may be responsible. This does not establish that the file is corrupt.'
-                            : 'This title’s archive check did not pass. No player was started. Other titles are checked separately.'}</p>
+                        <div class="archive-error-details" role="region" aria-label="Game error details"${compactError ? ' tabindex="0"' : ''}>
+                            <h3>Game could not start</h3>
+                            <p>Could not load game: ${this.escapeAttribute(gameName)}</p>
+                            <p class="error-details">${this.escapeAttribute(error.message)}</p>
+                            <p role="status">${headerVerified
+                                ? 'The original file, remote archive storage, or an unsupported legacy runtime feature may be responsible. This does not establish that the file is corrupt.'
+                                : 'This title’s archive check did not pass. No player was started. Other titles are checked separately.'}</p>
+                        </div>
                         <button type="button" class="retry-btn">Retry this game</button>
                     </div>
                 `;
