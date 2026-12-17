@@ -47,22 +47,23 @@
     }
 
     init() {
-      this.renderLoading();
-      this.load();
+      if (this.container) this.restart(this.container.contains(document.activeElement));
     }
 
     restart(moveFocus) {
       this.renderLoading();
-      if (moveFocus) this.container.querySelector('#analytics-loading-title')?.focus();
-      this.load(moveFocus);
+      const loadingTitle = this.container.querySelector('#analytics-loading-title');
+      if (moveFocus) loadingTitle?.focus({ preventScroll: true });
+      this.load(moveFocus ? loadingTitle : null);
     }
 
-    load(restoreFocus = false) {
+    load(focusOwner = null) {
       const stopPrevious = this.stopCurrentWorker;
       this.stopCurrentWorker = null;
       this.worker = null;
       stopPrevious?.();
-      const fail = message => this.renderError(message, restoreFocus);
+      const ownsFocus = () => focusOwner !== null && focusOwner === document.activeElement;
+      const fail = (message, restore = ownsFocus()) => this.renderError(message, restore);
       if (!('Worker' in window)) {
         fail('This browser cannot run the catalogue analyser. You can still search the local catalogue.');
         return;
@@ -99,11 +100,12 @@
             return;
           }
           this.stats = event.data.stats;
+          const restoreFocus = ownsFocus();
           try {
             this.render();
-            if (restoreFocus) this.container.querySelector('#analytics-reload')?.focus();
+            if (restoreFocus) this.container.querySelector('#analytics-reload')?.focus({ preventScroll: true });
           } catch {
-            fail('The catalogue analysis could not be displayed.');
+            fail('The catalogue analysis could not be displayed.', restoreFocus);
           }
         });
         worker.addEventListener('error', () => {
@@ -160,7 +162,7 @@
             ${ART}
             <div class="database-analytics-actions">
               <button id="analytics-reload" type="button">Reanalyse</button>
-              <button id="analytics-export" type="button">Export summary</button>
+              <button id="analytics-export" type="button" aria-describedby="analytics-export-scope">Export summary</button>
             </div>
           </header>
           <div class="database-stat-grid">
@@ -188,6 +190,7 @@
             <p><strong>Source boundary:</strong> this page makes no runtime request to a database backend and reports no global users, revenue, or transactions.</p>
             <a href="database.html">Search the full local catalogue</a>
           </footer>
+          <p id="analytics-export-scope">The JSON summary contains catalogue statistics, browser-local claim totals when available, and the time of the export. It contains no individual claim records.</p>
           <p id="database-analytics-status" role="status" aria-live="polite">Analysis complete.</p>
         </section>`;
       this.drawChart('classification-chart', ['Confirmed', 'Candidate', 'False positive', 'Other'], [stats.confirmed, stats.candidates, stats.falsePositives, stats.other]);
@@ -267,12 +270,19 @@
     }
 
     export(payload) {
-      const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = Object.assign(document.createElement('a'), { href: url, download: 'kepler-analytics-summary.json' });
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      document.getElementById('database-analytics-status').textContent = 'Summary exported.';
+      const status = document.getElementById('database-analytics-status');
+      let url;
+      try {
+        const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
+        url = URL.createObjectURL(blob);
+        const anchor = Object.assign(document.createElement('a'), { href: url, download: 'kepler-analytics-summary.json' });
+        anchor.click();
+        status.textContent = 'Summary download requested.';
+      } catch {
+        status.textContent = 'The summary download could not be started. You can try again.';
+      } finally {
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     }
   }
 
