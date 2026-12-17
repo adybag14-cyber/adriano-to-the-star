@@ -1,2 +1,266 @@
-/** Free browser-local astronomy mission planner. */
-(function(){'use strict';const key='ita_mission_plan_v1';const experiences={tracker:{name:'Stellar Neighbourhood Tracker',url:'tracker.html',task:'Map the nearest systems and compare parsec/light-year distances.'},maps:{name:'Interactive Star Maps',url:'star-maps.html',task:'Change projections and derive physical context from the selected system.'},education:{name:'Galactic Education',url:'education.html',task:'Inspect high-resolution planetary surfaces and compare atmospheric context.'},database:{name:'Kepler Database',url:'database.html',task:'Filter the catalogue and record how selection criteria change the sample.'},pioneer:{name:'Exoplanet Pioneer',url:'exoplanet-pioneer.html',task:'Run a resource and mission-design scenario, then reflect on model limitations.'}};const focusTasks={astrometry:'Explain the reference frame, parallax proxy, and uncertainty boundary.',exoplanets:'Compare transit, radial-velocity, and survey selection effects.',planetary:'Compare radius, temperature, surface, and atmospheric assumptions.',missions:'Identify constraints, trade-offs, failure modes, and evidence sources.'};class Planner{constructor(){this.plan=null;}init(){document.getElementById('mission-plan-form').addEventListener('submit',e=>{e.preventDefault();this.generate();});document.getElementById('save-mission-plan').addEventListener('click',()=>this.save());document.getElementById('export-mission-plan').addEventListener('click',()=>this.exportCalendar());document.getElementById('clear-mission-plan').addEventListener('click',()=>this.clear());let saved=null;try{saved=localStorage.getItem(key);}catch{/* Storage may be disabled. Drafting still works. */}if(saved){try{const plan=JSON.parse(saved);if(!plan||plan.version!==1||!Object.hasOwn(experiences,plan.experience)||!Object.hasOwn(focusTasks,plan.focus)||![30,60,90,120].includes(plan.duration)||(plan.start!==null&&!Number.isFinite(Date.parse(plan.start))))throw new Error('Invalid saved plan');this.plan=plan;this.restoreControls();this.render();this.status('Loaded the plan saved in this browser.');}catch{this.plan=null;this.status('This browser’s saved plan could not be read. You can generate a new one.');}}}restoreControls(){const plan=this.plan;for(const [key,value] of [['experience',plan.experience],['focus',plan.focus],['duration',String(plan.duration)]]){document.getElementById('mission-'+key).value=value;}const date=plan.start?new Date(plan.start):null;document.getElementById('mission-start').value=date?new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,date.getSeconds()?19:16):'';}generate(){const experience=document.getElementById('mission-experience').value;const focus=document.getElementById('mission-focus').value;const duration=Number(document.getElementById('mission-duration').value);const start=document.getElementById('mission-start').value;this.plan={version:1,experience,focus,duration,start:start?new Date(start).toISOString():null,createdAt:new Date().toISOString()};this.render();this.status('Route generated. It has not been booked or sent anywhere.');}render(){if(!this.plan)return;const x=experiences[this.plan.experience];const steps=[`Briefing (5 min): review the page's source and limitation notes.`,`${x.task}`,focusTasks[this.plan.focus],`Synthesis: record two findings and one uncertainty before the ${this.plan.duration}-minute session ends.`];const target=document.getElementById('mission-plan-output');target.replaceChildren();target.dataset.generated='true';const plate=document.createElement('p');plate.className='planner-stage';plate.textContent='02 / ROUTE READOUT';const heading=document.createElement('h3');heading.textContent=`${x.name} · ${this.plan.duration} minutes`;const when=document.createElement('p');when.textContent=this.plan.start?`Planned start: ${new Date(this.plan.start).toLocaleString()}`:'No start time selected. A calendar download will use one hour from the time you download it.';const list=document.createElement('ol');steps.forEach(text=>{const item=document.createElement('li');const line=document.createElement('span');line.textContent=text;item.append(line);list.append(item);});const link=document.createElement('a');link.href=x.url;link.textContent=`Open ${x.name}`;target.append(plate,heading,when,list,link);document.getElementById('save-mission-plan').disabled=false;document.getElementById('export-mission-plan').disabled=false;}save(){if(!this.plan)return;try{localStorage.setItem(key,JSON.stringify(this.plan));this.status('Plan saved in this browser only. No reservation was created.');}catch{this.status('This browser did not allow saving. Your current route is still available here.');}}exportCalendar(){if(!this.plan)return;const x=experiences[this.plan.experience];const start=this.plan.start?new Date(this.plan.start):new Date(Date.now()+3600000);const end=new Date(start.getTime()+this.plan.duration*60000);const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const escape=value=>String(value).replace(/[\\,;]/g,m=>`\\${m}`).replace(/\n/g,'\\n');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Adriano To The Star//Mission Planner//EN','BEGIN:VEVENT',`UID:${crypto.randomUUID()}@adrianotothestar.com`,`DTSTAMP:${stamp(new Date())}`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escape(`I.T.A: ${x.name}`)}`,`DESCRIPTION:${escape(`${x.task} Open https://adrianotothestar.com/${x.url}`)}`,`URL:https://adrianotothestar.com/${x.url}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n');const blob=new Blob([ics],{type:'text/calendar'});const url=URL.createObjectURL(blob);const a=Object.assign(document.createElement('a'),{href:url,download:'ita-mission-session.ics'});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);this.status('Calendar file exported locally.');}clear(){let removed=true;try{localStorage.removeItem(key);}catch{removed=false;}this.plan=null;const output=document.getElementById('mission-plan-output');delete output.dataset.generated;output.innerHTML='<p class="planner-stage">02 / ROUTE READOUT</p><h3>Your route will appear here</h3><p>Choose the controls above and generate a self-guided session.</p>';document.getElementById('save-mission-plan').disabled=true;document.getElementById('export-mission-plan').disabled=true;this.status(removed?'Local plan cleared.':'Current route cleared. This browser did not allow access to saved plans.');}status(message){document.getElementById('mission-plan-status').textContent=message;}}const init=()=>{const planner=new Planner();planner.init();window.missionPlanner=planner;};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+/* Adriano To The Star: free browser-local mission session planner. */
+(function () {
+    'use strict';
+    const key = 'ita_mission_plan_v1';
+    const experiences = {
+        tracker: {name:'Stellar Neighbourhood Tracker',url:'tracker.html',task:'Map the nearest systems and compare parsec/light-year distances.'},
+        maps: {name:'Interactive Star Maps',url:'star-maps.html',task:'Change projections and derive physical context from the selected system.'},
+        education: {name:'Galactic Education',url:'education.html',task:'Inspect high-resolution planetary surfaces and compare atmospheric context.'},
+        database: {name:'Kepler Database',url:'database.html',task:'Filter the catalogue and record how selection criteria change the sample.'},
+        pioneer: {name:'Exoplanet Pioneer',url:'exoplanet-pioneer.html',task:'Run a resource and mission-design scenario, then reflect on model limitations.'}
+    };
+    const focusTasks = {
+        astrometry:'Explain the reference frame, parallax proxy, and uncertainty boundary.',
+        exoplanets:'Compare transit, radial-velocity, and survey selection effects.',
+        planetary:'Compare radius, temperature, surface, and atmospheric assumptions.',
+        missions:'Identify constraints, trade-offs, failure modes, and evidence sources.'
+    };
+    const durations = [30,60,90,120];
+    const el = id => document.getElementById(id);
+    const offsetLabel = date => {
+        const minutes = -date.getTimezoneOffset();
+        const digits = number => String(number).padStart(2,'0');
+        return `UTC${minutes < 0 ? '−' : '+'}${digits(Math.floor(Math.abs(minutes)/60))}:${digits(Math.abs(minutes)%60)}`;
+    };
+    const localField = date => new Date(date.getTime() - date.getTimezoneOffset()*60000)
+        .toISOString().slice(0,-1).replace(/\.000$/,'').replace(/:00$/,'');
+    function localOccurrences(value) {
+        if (!value) return [];
+        const wall = Date.parse(value + 'Z');
+        if (!Number.isFinite(wall)) return [];
+        // Read the browser's offsets on both sides of the day, then round-trip
+        // each possible instant. This handles skipped slots and offsets that
+        // change by less than an hour, without assuming which zone is active.
+        const offsets = new Set();
+        for (let hour = -36; hour <= 36; hour += 6) {
+            const offset = new Date(wall + hour*3600000).getTimezoneOffset();
+            if (Number.isFinite(offset)) offsets.add(offset);
+        }
+        return Array.from(offsets, offset => new Date(wall + offset*60000))
+            .filter(date => Number.isFinite(date.getTime()) && date.getTime() - date.getTimezoneOffset()*60000 === wall)
+            .sort((a,b) => a-b);
+    }
+    class Planner {
+        constructor() {
+            this.plan = null;
+            this.generatedFrom = null;
+            this.stale = false;
+            this.lastStart = null;
+            this.choices = [];
+        }
+        init() {
+            const form = el('mission-plan-form');
+            el('mission-time-zone').textContent = `Browser time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time'}.`;
+            form.addEventListener('submit', event => { event.preventDefault(); this.generate(); });
+            const edited = event => {
+                if (event.target === el('mission-start')) {
+                    event.target.removeAttribute('aria-invalid');
+                    this.syncStart();
+                }
+                this.flagChanges();
+            };
+            form.addEventListener('input', edited);
+            form.addEventListener('change', edited);
+            el('save-mission-plan').addEventListener('click', () => this.save());
+            el('export-mission-plan').addEventListener('click', () => this.exportCalendar());
+            el('clear-mission-plan').addEventListener('click', () => this.clear());
+            let saved = null;
+            try { saved = localStorage.getItem(key); }
+            catch { /* Storage may be disabled. Drafting still works. */ }
+            if (saved) {
+                try {
+                    const plan = JSON.parse(saved);
+                    if (!plan || plan.version !== 1 || !Object.hasOwn(experiences,plan.experience) ||
+                            !Object.hasOwn(focusTasks,plan.focus) || !durations.includes(plan.duration) ||
+                            (plan.start !== null && !Number.isFinite(Date.parse(plan.start)))) {
+                        throw new Error('Invalid saved plan');
+                    }
+                    this.plan = plan;
+                    this.restoreControls();
+                    this.render();
+                    this.status('Loaded the plan saved in this browser.');
+                } catch {
+                    this.plan = null;
+                    this.generatedFrom = null;
+                    this.status('This browser’s saved plan could not be read. You can generate a new one.');
+                }
+            }
+            this.syncStart();
+            const standby = el('mission-plan-standby');
+            if (standby.contains(document.activeElement)) {
+                standby.addEventListener('focusout', event => {
+                    if (!standby.contains(event.relatedTarget)) standby.hidden = true;
+                });
+            } else standby.hidden = true;
+            form.hidden = false;
+            el('mission-plan-output').hidden = false;
+        }
+        readFields() {
+            return ['experience','focus','duration','start','occurrence'].map(field => el('mission-' + field).value);
+        }
+        syncStart(savedStart = null) {
+            const value = el('mission-start').value;
+            const select = el('mission-occurrence');
+            if (value !== this.lastStart) {
+                this.lastStart = value;
+                this.choices = localOccurrences(value);
+                const repeat = this.choices.length > 1;
+                select.replaceChildren();
+                el('mission-time-choices').hidden = !repeat;
+                select.required = repeat;
+                if (repeat) {
+                    select.add(new Option('Choose an occurrence',''));
+                    this.choices.forEach((date,index) => {
+                        select.add(new Option(`${index === 0 ? 'Earlier' : 'Later'} · ${offsetLabel(date)}`,date.toISOString()));
+                    });
+                }
+            }
+            if (savedStart && this.choices.length > 1) {
+                const exact = new Date(savedStart).toISOString();
+                if (Array.from(select.options).some(option => option.value === exact)) select.value = exact;
+            }
+        }
+        restoreControls() {
+            const plan = this.plan;
+            for (const [name,value] of [['experience',plan.experience],['focus',plan.focus],['duration',String(plan.duration)]]) {
+                el('mission-' + name).value = value;
+            }
+            el('mission-start').value = plan.start ? localField(new Date(plan.start)) : '';
+            this.syncStart(plan.start);
+        }
+        flagChanges() {
+            if (!this.generatedFrom || this.stale || this.readFields().every((value,index) => value === this.generatedFrom[index])) return;
+            this.stale = true;
+            const target = el('mission-plan-output');
+            target.dataset.stale = '';
+            target.querySelector('.planner-stage').textContent = '02 / PREVIOUS READOUT';
+            const cue = document.createElement('p');
+            cue.className = 'planner-revision';
+            cue.textContent = 'These results are from before your changes. Generate a fresh route to save or download it.';
+            target.querySelector('h3').after(cue);
+            this.setActions(false);
+            this.status('Route inputs changed. Generate again before saving or downloading.');
+        }
+        generate() {
+            this.syncStart();
+            this.flagChanges();
+            const [experience,focus,durationValue,start,occurrence] = this.readFields();
+            const duration = Number(durationValue);
+            if (!Object.hasOwn(experiences,experience) || !Object.hasOwn(focusTasks,focus) || !durations.includes(duration)) return;
+            if (start && !this.choices.length) {
+                el('mission-start').setAttribute('aria-invalid','true');
+                this.status('This local time does not occur on that date in your browser’s time zone. Choose another time.');
+                el('mission-start').focus();
+                return;
+            }
+            if (this.choices.length > 1 && !this.choices.some(date => date.toISOString() === occurrence)) {
+                this.status('Choose the earlier or later occurrence to generate this route.');
+                el('mission-occurrence').focus();
+                return;
+            }
+            el('mission-start').removeAttribute('aria-invalid');
+            const iso = this.choices.length > 1 ? occurrence : this.choices[0]?.toISOString() || null;
+            this.plan = {version:1,experience,focus,duration,start:iso,createdAt:new Date().toISOString()};
+            this.render();
+            this.status('Route generated. It has not been booked or sent anywhere.');
+        }
+        render() {
+            if (!this.plan) return;
+            this.generatedFrom = this.readFields();
+            this.stale = false;
+            const x = experiences[this.plan.experience];
+            const steps = [
+                "Briefing (5 min): review the page's source and limitation notes.",
+                x.task,
+                focusTasks[this.plan.focus],
+                `Synthesis: record two findings and one uncertainty before the ${this.plan.duration}-minute session ends.`
+            ];
+            const target = el('mission-plan-output');
+            target.replaceChildren();
+            target.dataset.generated = 'true';
+            delete target.dataset.stale;
+            const plate = document.createElement('p');
+            plate.className = 'planner-stage';
+            plate.textContent = '02 / ROUTE READOUT';
+            const heading = document.createElement('h3');
+            heading.textContent = `${x.name} · ${this.plan.duration} minutes`;
+            const when = document.createElement('p');
+            const start = this.plan.start ? new Date(this.plan.start) : null;
+            when.textContent = start ? `Planned start: ${start.toLocaleString()} (${offsetLabel(start)})` :
+                'No start time selected. A calendar download will use one hour from the time you download it.';
+            const list = document.createElement('ol');
+            steps.forEach(text => {
+                const item = document.createElement('li');
+                const line = document.createElement('span');
+                line.textContent = text;
+                item.append(line);
+                list.append(item);
+            });
+            const link = document.createElement('a');
+            link.href = x.url;
+            link.textContent = `Open ${x.name}`;
+            target.append(plate,heading,when,list,link);
+            this.setActions(true);
+        }
+        setActions(enabled) {
+            el('save-mission-plan').disabled = !enabled;
+            el('export-mission-plan').disabled = !enabled;
+        }
+        current() {
+            this.flagChanges();
+            return this.plan && !this.stale;
+        }
+        save() {
+            if (!this.current()) return;
+            try {
+                localStorage.setItem(key,JSON.stringify(this.plan));
+                this.status('Plan saved in this browser only. No reservation was created.');
+            } catch {
+                this.status('This browser did not allow saving. Your current route is still available here.');
+            }
+        }
+        exportCalendar() {
+            if (!this.current()) return;
+            let url;
+            try {
+                const x = experiences[this.plan.experience];
+                const start = this.plan.start ? new Date(this.plan.start) : new Date(Date.now()+3600000);
+                const end = new Date(start.getTime()+this.plan.duration*60000);
+                const stamp = date => date.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+                const escape = value => String(value).replace(/[\\,;]/g, char => `\\${char}`).replace(/\n/g,'\\n');
+                const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Adriano To The Star//Mission Planner//EN','BEGIN:VEVENT',
+                    `UID:${crypto.randomUUID()}@adrianotothestar.com`,`DTSTAMP:${stamp(new Date())}`,
+                    `DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escape(`I.T.A: ${x.name}`)}`,
+                    `DESCRIPTION:${escape(`${x.task} Open https://adrianotothestar.com/${x.url}`)}`,
+                    `URL:https://adrianotothestar.com/${x.url}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n');
+                const file = new Blob([ics],{type:'text/calendar'});
+                url = URL.createObjectURL(file);
+                const link = Object.assign(document.createElement('a'),{href:url,download:'ita-mission-session.ics'});
+                link.click();
+                this.status('Calendar download requested. Check your browser’s downloads.');
+            } catch {
+                this.status('Could not start the calendar download. Your current route is still available here.');
+            } finally {
+                if (url) setTimeout(() => URL.revokeObjectURL(url),1000);
+            }
+        }
+        clear() {
+            let removed = true;
+            try { localStorage.removeItem(key); }
+            catch { removed = false; }
+            this.plan = null;
+            this.generatedFrom = null;
+            this.stale = false;
+            const output = el('mission-plan-output');
+            delete output.dataset.generated;
+            delete output.dataset.stale;
+            output.innerHTML = '<p class="planner-stage">02 / ROUTE READOUT</p><h3>Your route will appear here</h3><p>Choose the controls above and generate a self-guided session.</p>';
+            this.setActions(false);
+            this.status(removed ? 'Local plan cleared.' : 'Current route cleared. This browser did not allow access to saved plans.');
+        }
+        status(message) { el('mission-plan-status').textContent = message; }
+    }
+    const init = () => { const planner = new Planner(); planner.init(); window.missionPlanner = planner; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+    else init();
+})();

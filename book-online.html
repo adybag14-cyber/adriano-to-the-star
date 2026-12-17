@@ -94,6 +94,25 @@
         body[data-stellar-page="book-online"][data-site-header="home"] main .page-hero { padding-block-end:clamp(1.35rem,3.6vw,3rem)!important; min-height:clamp(17rem,29vw,25rem)!important; }
         body[data-stellar-page="book-online"] main .booking-shell header { margin-bottom:0; }
         body[data-stellar-page="book-online"] main .booking-shell header p:last-child { font-size:clamp(.94rem,2.55vw,1.03rem); line-height:1.52; margin:.55rem 0; }
+        .booking-shell [hidden] { display:none!important; }
+        .planner-time-field { min-inline-size:0; display:grid; gap:.38rem; }
+        .planner-time-field input, .planner-time-field select { box-sizing:border-box; inline-size:100%; min-inline-size:0; }
+        .planner-time-field small, .planner-standby p { color:#bdcfdf; line-height:1.5; }
+        .planner-time-choices { display:grid; gap:.35rem; }
+        .planner-time-field [aria-invalid="true"] { border-color:#f5c583; }
+        #mission-plan-output[data-stale] { border-style:dashed!important; }
+        #mission-plan-output .planner-revision { color:#f0d6a8; }
+        .planner-standby { border:1px solid #567888; border-radius:.75rem; background:#101d30; color:#eaf3fb; padding:clamp(.85rem,3vw,1.35rem); }
+        .planner-standby h3 { margin:0; font-size:clamp(1.1rem,3vw,1.45rem); }
+        .planner-standby p { margin:.35rem 0; }
+        .planner-standby nav { display:flex; flex-wrap:wrap; gap:.15rem 1.15rem; }
+        .planner-standby a { min-block-size:44px; min-inline-size:44px; display:inline-flex; align-items:center; color:#ccf1ff; text-decoration:underline; text-underline-offset:.2em; }
+        @media(forced-colors:active) {
+            .planner-standby { border-color:CanvasText; background:Canvas; color:CanvasText; }
+            .planner-standby p, .planner-time-field small, #mission-plan-output .planner-revision { color:CanvasText; }
+            .planner-standby a { color:LinkText; }
+            .planner-time-field [aria-invalid="true"] { outline:1px solid CanvasText; }
+        }
         .mission-plan-output .planner-stage { margin:0; color:#badce8!important; font:600 .75rem/1.4 ui-monospace,monospace; letter-spacing:.13em; }
         .mission-plan-output[data-generated="true"] { border:1px solid #567888!important; background:linear-gradient(155deg,#101d30,#0a1422)!important; }
         body[data-stellar-page="book-online"] main #mission-plan-output[data-generated="true"] { gap:.55rem; }
@@ -131,7 +150,12 @@
                     <h2>Build your observing route</h2>
                     <p>Pick an instrument, focus and duration. Save in this browser or download a calendar file.</p>
                 </header>
-                <form id="mission-plan-form" class="mission-plan-form">
+                <section class="planner-standby" id="mission-plan-standby" aria-labelledby="mission-plan-standby-title">
+                    <h3 id="mission-plan-standby-title">Planner unavailable</h3>
+                    <p>The local planner needs JavaScript. You can still open the observing tools directly.</p>
+                    <nav aria-label="Planner alternate routes"><a href="tracker.html">Nearby-star tracker</a><a href="star-maps.html">Interactive star maps</a><a href="book-online.html">Reload planner</a></nav>
+                </section>
+                <form id="mission-plan-form" class="mission-plan-form" hidden>
                     <label for="mission-experience">Primary experience</label>
                     <select id="mission-experience"><option value="tracker">Nearby-star tracker</option><option value="maps">Interactive star maps</option><option value="education">Planetary education</option><option value="database">Kepler database research</option><option value="pioneer">Exoplanet Pioneer simulation</option></select>
                     <label for="mission-focus">Learning focus</label>
@@ -139,11 +163,19 @@
                     <label for="mission-duration">Session duration</label>
                     <select id="mission-duration"><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select>
                     <label for="mission-start">Optional local start time</label>
-                    <input id="mission-start" type="datetime-local">
+                    <div class="planner-time-field">
+                        <input id="mission-start" type="datetime-local" aria-describedby="mission-time-zone">
+                        <small id="mission-time-zone">Time zone used by this browser.</small>
+                        <div class="planner-time-choices" id="mission-time-choices" hidden>
+                            <label for="mission-occurrence">Which occurrence?</label>
+                            <select id="mission-occurrence" aria-describedby="mission-time-repeat"></select>
+                            <small id="mission-time-repeat">Clocks repeat this local time. Choose the UTC offset you intend.</small>
+                        </div>
+                    </div>
                     <div class="mission-plan-actions"><button type="submit">Generate route</button><button type="button" id="save-mission-plan" disabled>Save on this device</button><button type="button" id="export-mission-plan" disabled>Download calendar file</button><button type="button" id="clear-mission-plan">Clear local plan</button></div>
                     <p id="mission-plan-status" role="status" aria-live="polite"></p>
                 </form>
-                <section id="mission-plan-output" class="mission-plan-output" aria-live="polite" aria-label="Your observing route">
+                <section id="mission-plan-output" class="mission-plan-output" hidden aria-live="polite" aria-label="Your observing route">
                     <p class="planner-stage">02 / ROUTE READOUT</p>
                     <h3>Your route will appear here</h3><p>Choose the controls above and generate a self-guided session.</p>
                 </section>
