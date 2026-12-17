@@ -824,6 +824,36 @@ body[data-stellar-page="exoplanet-pioneer"] :is(#ep-arrival,#ep-no-script) {
   color: #110a08 !important;
   background: var(--atlas-dawn) !important;
 }
+/* This is a native link: the white press outline is immediate and never holds navigation. */
+#ep-arrival nav a[data-ep-sky-cta] {
+  background: rgb(4 6 10 / 78%) !important;
+  color: #f8f9ff !important;
+  border-color: rgb(224 232 247 / 52%);
+  transition: none !important;
+  animation: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+#ep-arrival nav a[data-ep-sky-cta]:is(:hover,:active,[data-ep-sky-pressed]) {
+  background: rgb(2 3 6 / 91%) !important;
+}
+#ep-arrival nav a[data-ep-sky-cta]:is(:active,[data-ep-sky-pressed]) {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+#ep-arrival nav a[data-ep-sky-cta]:focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 3px !important;
+}
+@media (forced-colors: active) {
+  #ep-arrival nav a[data-ep-sky-cta],
+  #ep-arrival nav a[data-ep-sky-cta]:is(:hover,:active,[data-ep-sky-pressed]) {
+    forced-color-adjust: none;
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText;
+  }
+  #ep-arrival nav a[data-ep-sky-cta]:is(:active,[data-ep-sky-pressed]) { box-shadow: inset 0 0 0 2px Highlight; }
+  #ep-arrival nav a[data-ep-sky-cta]:focus-visible { outline-color: Highlight !important; }
+}
 #ep-arrival .ep-arrival-credit {
   margin-top: 1.6rem;
   color: var(--atlas-mist);
