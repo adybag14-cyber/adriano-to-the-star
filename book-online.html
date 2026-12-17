@@ -60,6 +60,8 @@
     <link rel="stylesheet" href="pages-styles.css">
     <link rel="stylesheet" href="loader-minimal.css">
     <link rel="stylesheet" href="book-online.css">
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" data-ita-charge-scope="data-ita-planner-charge" defer></script>
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="i18n-styles.css">
@@ -172,7 +174,7 @@
                             <small id="mission-time-repeat">Clocks repeat this local time. Choose the UTC offset you intend.</small>
                         </div>
                     </div>
-                    <div class="mission-plan-actions"><button type="submit">Generate route</button><button type="button" id="save-mission-plan" disabled>Save on this device</button><button type="button" id="export-mission-plan" disabled>Download calendar file</button><button type="button" id="clear-mission-plan">Clear local plan</button></div>
+                    <div class="mission-plan-actions"><button type="submit" data-ita-charge data-ita-planner-charge>Generate route</button><button type="button" id="save-mission-plan" data-ita-charge data-ita-planner-charge disabled>Save on this device</button><button type="button" id="export-mission-plan" data-ita-charge data-ita-planner-charge disabled>Download calendar file</button><button type="button" id="clear-mission-plan" data-ita-charge data-ita-planner-charge>Clear local plan</button></div>
                     <p id="mission-plan-status" role="status" aria-live="polite"></p>
                 </form>
                 <section id="mission-plan-output" class="mission-plan-output" hidden aria-live="polite" aria-label="Your observing route">
