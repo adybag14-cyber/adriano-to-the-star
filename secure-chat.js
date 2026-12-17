@@ -156,7 +156,7 @@
     manage(opener) {
       if (this.busy) return;
       if (!this.user) {
-        window.showModal?.('login-modal');
+        window.openNotebookProfileDialog?.('login', opener);
         return;
       }
       if (this.key) {

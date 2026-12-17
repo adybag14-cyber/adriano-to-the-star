@@ -316,10 +316,71 @@
             background: rgba(0, 0, 0, 0.6);
         }
 
-        .modal.active {
+        .notebook-profile-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            width: min(30rem, calc(100% - 1rem));
+            max-width: none;
+            height: fit-content;
+            max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
+            padding: 0;
+            overflow: hidden;
+            box-sizing: border-box;
+            color: #f1f6ff;
+            background: #101929;
+            border: 1px solid #7990ad;
+            border-radius: .85rem;
+        }
+        .notebook-profile-dialog::backdrop { background: rgb(0 4 12 / .76); }
+        .notebook-profile-frame {
+            display: flex;
+            flex-direction: column;
+            max-height: inherit;
+            min-height: 0;
+        }
+        .notebook-profile-header {
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
+            gap: .75rem;
+            padding: .5rem .75rem;
+            border-bottom: 1px solid #62758c;
+        }
+        .notebook-profile-header h2 {
+            margin: 0;
+            overflow-wrap: anywhere;
+            font-size: clamp(1rem, 4.5vw, 1.3rem);
+        }
+        .notebook-profile-scroll {
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            padding: .85rem .75rem;
+            scroll-padding-block: .75rem;
+        }
+        .notebook-profile-scroll p { margin-block: 0 .85rem; }
+        .notebook-profile-scroll form + p { margin-block: .65rem 0; }
+        .notebook-profile-dialog :is([data-profile-close],[data-profile-target]) {
+            min-height: 44px;
+            padding: .35rem .7rem;
+            border: 1px solid #91a5bf;
+            border-radius: .4rem;
+            background: rgba(4, 6, 10, .78);
+            color: #f8f9ff;
+            font: inherit;
+            cursor: pointer;
+        }
+        .notebook-profile-dialog [data-profile-close] { min-width: 44px; white-space: nowrap; }
+        .notebook-profile-dialog [data-profile-target] { margin-inline-start: .25rem; }
+        .notebook-profile-dialog :is(button,input,a):focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+        @media (forced-colors: active) {
+            .notebook-profile-dialog { color: CanvasText; background: Canvas; border-color: CanvasText; }
+            .notebook-profile-dialog :is(button,input,a):focus-visible { outline-color: Highlight; }
         }
     </style>
 
@@ -332,7 +393,7 @@
                     <span class="user-display" style="display: none;">Guest</span>
                 </div>
                 <div class="secure-chat-actions-buttons">
-                    <button type="button" class="login-button" data-ita-charge onclick="showModal('login-modal')">
+                    <button type="button" class="login-button" data-ita-charge data-open-notebook-profile aria-haspopup="dialog">
                         Sign in to local profile
                     </button>
                     <button type="button" id="notebook-sign-out" class="logout-button" data-ita-charge style="display: none;">
@@ -423,10 +484,13 @@
     </footer>
 
     <!-- Login Modal -->
-    <div id="login-modal" class="modal">
-        <div class="modal-content">
-            <button type="button" class="modal-close" onclick="hideModal('login-modal')">×</button>
-            <h2>Member Login</h2>
+    <dialog id="login-modal" class="notebook-profile-dialog" aria-labelledby="notebook-profile-login-title">
+        <div class="notebook-profile-frame">
+            <header class="notebook-profile-header">
+                <h2 id="notebook-profile-login-title" tabindex="-1" autofocus>Sign in to local profile</h2>
+                <button type="button" data-profile-close>Close</button>
+            </header>
+            <div class="notebook-profile-scroll">
             <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Sign in to the browser-local profile for this notebook.</p>
             <form id="login-form" onsubmit="handleLogin(event)">
                 <div class="form-group">
@@ -441,16 +505,20 @@
             </form>
             <p style="margin-top: 1rem; font-size: 0.9rem;">
                 Don't have an account?
-                <a href="#" onclick="switchAuthModal(event, 'register')">Register</a>
+                <button type="button" data-profile-target="register">Register</button>
             </p>
+            </div>
         </div>
-    </div>
+    </dialog>
 
     <!-- Register Modal -->
-    <div id="register-modal" class="modal">
-        <div class="modal-content">
-            <button type="button" class="modal-close" onclick="hideModal('register-modal')">×</button>
-            <h2>Create Account</h2>
+    <dialog id="register-modal" class="notebook-profile-dialog" aria-labelledby="notebook-profile-register-title">
+        <div class="notebook-profile-frame">
+            <header class="notebook-profile-header">
+                <h2 id="notebook-profile-register-title" tabindex="-1" autofocus>Create a local profile</h2>
+                <button type="button" data-profile-close>Close</button>
+            </header>
+            <div class="notebook-profile-scroll">
             <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Create a browser-local profile for this notebook. This does not create an online account.</p>
             <form id="register-form" onsubmit="handleRegister(event)">
                 <div class="form-group">
@@ -473,10 +541,11 @@
             </form>
             <p style="margin-top: 1rem; font-size: 0.9rem;">
                 Already have an account?
-                <a href="#" onclick="switchAuthModal(event, 'login')">Log in</a>
+                <button type="button" data-profile-target="login">Log in</button>
             </p>
+            </div>
         </div>
-    </div>
+    </dialog>
 
     <!-- Key Setup Modal -->
     <dialog id="key-setup-modal" class="key-setup-container" aria-labelledby="key-setup-title">
@@ -541,15 +610,57 @@
     <script src="auth-local.js" defer></script>
     <script src="secure-chat.js" defer></script>
     <script>
-        function switchAuthModal(event, target) {
-            if (event) event.preventDefault();
-            if (target === 'register') {
-                hideModal('login-modal');
-                showModal('register-modal');
+        const notebookProfilePanels = {
+            login: document.getElementById('login-modal'),
+            register: document.getElementById('register-modal')
+        };
+        let notebookProfilePanel = null;
+        let notebookProfileReturn = null;
+        let notebookProfileVersion = 0;
+
+        function openNotebookProfileDialog(kind = 'login', opener = document.activeElement) {
+            const next = notebookProfilePanels[kind];
+            if (!(next instanceof HTMLDialogElement)) return false;
+            if (next.open) return true;
+            if (!notebookProfilePanel?.open) {
+                notebookProfileReturn = opener instanceof HTMLElement && !opener.closest('dialog')
+                    ? opener : null;
             } else {
-                hideModal('register-modal');
-                showModal('login-modal');
+                notebookProfilePanel.close();
             }
+            notebookProfilePanel = next;
+            notebookProfileVersion += 1;
+            next.showModal();
+            next.querySelector('h2')?.focus({ preventScroll: true });
+            return true;
+        }
+        window.openNotebookProfileDialog = openNotebookProfileDialog;
+        document.querySelector('[data-open-notebook-profile]').addEventListener('click', event => {
+            openNotebookProfileDialog('login', event.currentTarget);
+        });
+        for (const panel of Object.values(notebookProfilePanels)) {
+            panel.addEventListener('click', event => {
+                const target = event.target.closest('[data-profile-close],[data-profile-target]');
+                if (!target || !panel.contains(target)) return;
+                if (target.hasAttribute('data-profile-close')) panel.close();
+                else openNotebookProfileDialog(target.dataset.profileTarget);
+            });
+            panel.addEventListener('close', () => {
+                if (panel !== notebookProfilePanel || panel.open) return;
+                const opener = notebookProfileReturn;
+                const current = document.activeElement;
+                notebookProfilePanel = notebookProfileReturn = null;
+                if (current !== document.body && current !== opener && !panel.contains(current)) return;
+                const canFocus = node => node?.isConnected && !node.hidden && !node.disabled
+                    && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
+                const target = canFocus(opener) ? opener : document.getElementById('manage-keys-btn');
+                if (canFocus(target)) target.focus({ preventScroll: true });
+            });
+        }
+
+        function currentNotebookProfileRequest(kind, version) {
+            return notebookProfileVersion === version
+                && notebookProfilePanel === notebookProfilePanels[kind] && notebookProfilePanel.open;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -565,6 +676,7 @@
 
         async function handleLogin(event) {
             event.preventDefault();
+            const dialogVersion = notebookProfileVersion;
             const username = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
 
@@ -581,7 +693,7 @@
             try {
                 const result = await authManager.login(username, password);
                 if (result.success) {
-                    hideModal('login-modal');
+                    if (currentNotebookProfileRequest('login', dialogVersion)) notebookProfilePanels.login.close();
                     authManager.updateUI();
                 } else {
                     alert(result.error || 'Login failed. Please check your credentials.');
@@ -594,6 +706,7 @@
 
         async function handleRegister(event) {
             event.preventDefault();
+            const dialogVersion = notebookProfileVersion;
 
             const username = document.getElementById('register-username').value.trim();
             const email = document.getElementById('register-email').value.trim();
@@ -619,7 +732,7 @@
                 const result = await authManager.register(username, email, password, fullName);
                 if (result.success) {
                     alert('Account created! Please log in to continue.');
-                    switchAuthModal(null, 'login');
+                    if (currentNotebookProfileRequest('register', dialogVersion)) openNotebookProfileDialog('login');
                 } else {
                     alert(result.error || 'Registration failed. Please try again.');
                 }
