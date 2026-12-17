@@ -283,11 +283,20 @@
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
         if (!Array.isArray(payload.tracks) || !payload.tracks.length) throw new Error('No tracks in manifest');
-        this.tracks = payload.tracks
+        const tracks = payload.tracks
           .filter(track => track && track.filename)
           .map(track => this.createTrack(track.name, track.filename, track.description));
+        if (!tracks.length) throw new Error('No usable tracks in manifest');
+        // The bundled and served playlists normally match. Keep the live controls
+        // intact in that case, including focus and an in-progress pointer gesture.
+        const changed = tracks.length !== this.tracks.length || tracks.some((track, index) => {
+          const previous = this.tracks[index];
+          return track.filename !== previous.filename || track.name !== previous.name ||
+            track.description !== previous.description;
+        });
+        this.tracks = tracks;
         this.currentTrackIndex = clamp(this.currentTrackIndex, 0, this.tracks.length - 1);
-        this.renderPlaylist();
+        if (changed) this.renderPlaylist();
         this.updateTrackUi();
         if (this.restoreTime > 0 || this.pendingAutoplay) this.loadTrack({ autoplay: this.pendingAutoplay, restoreTime: this.restoreTime });
       } catch {
@@ -298,8 +307,11 @@
     renderPlaylist() {
       const container = this.$('playlist-container');
       if (!container) return;
+      const active = document.activeElement;
+      const focusedFilename = container.contains(active) && active.matches('.playlist-item')
+        ? active.dataset.trackFile : null;
       container.innerHTML = this.tracks.map((track, index) => `
-        <button class="playlist-item" type="button" data-ita-charge data-index="${index}"
+        <button class="playlist-item" type="button" data-ita-charge data-index="${index}" data-track-file="${escapeHtml(track.filename)}"
                 aria-pressed="${index === this.currentTrackIndex}"
                 aria-label="Play ${escapeHtml(track.name)}. ${escapeHtml(track.description)}">
           <span class="playlist-item__title">${escapeHtml(track.name)}</span>
@@ -309,6 +321,12 @@
         button.addEventListener('click', () => this.selectTrack(Number(button.dataset.index), true));
       });
       this.highlightActiveTrack();
+      if (focusedFilename && !active.isConnected && document.activeElement === document.body && !this.isMinimized) {
+        const matches = [...container.querySelectorAll('.playlist-item')]
+          .filter(button => button.dataset.trackFile === focusedFilename);
+        // A removed or ambiguous file must not focus a different Play button.
+        (matches.length === 1 ? matches[0] : this.$('minimize-player'))?.focus({ preventScroll: true });
+      }
     }
 
     selectTrack(index, autoplay = false) {
