@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hardware Telemetry | Native Integration</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
-  <script type="module" src="sensor-console.js"></script>
+  <script src="telemetry-startup.js" defer></script>
   <style>
     .signal-serial .signal-tools #simulate-btn:enabled {
       color:#111522;
@@ -28,6 +28,23 @@
     }
     @media (min-width:600px) and (max-width:840px) and (max-height:460px) {
       .signal-serial .signal-intro { margin-block:1.5rem 1.1rem; }
+    }
+    .signal-serial .telemetry-startup {
+      margin-block:0 1rem; padding:1rem;
+      border:1px solid var(--rule); border-inline-start:3px solid var(--return);
+      max-inline-size:43rem; color:var(--paper);
+    }
+    .signal-serial .telemetry-startup h2 { font-size:1.05rem; }
+    .signal-serial .telemetry-startup p { margin-block:.3rem; }
+    .signal-serial .telemetry-recovery { display:flex; flex-wrap:wrap; gap:.25rem .65rem; margin-block-start:.35rem; }
+    .signal-serial .telemetry-recovery a {
+      display:inline-flex; align-items:center; min-block-size:44px;
+      padding-inline:.4em; color:inherit; text-decoration:underline; text-underline-offset:.19em;
+    }
+    @media (max-height:460px) {
+      .signal-serial:has(#telemetry-startup:not([hidden])) .signal-intro { margin-block:1rem .75rem; gap:.55rem; }
+      .signal-serial:has(#telemetry-startup:not([hidden])) .signal-intro h1 { font-size:clamp(2.2rem,7.5vw,3rem); }
+      .signal-serial .telemetry-startup { padding:.65rem .85rem; }
     }
     @media (forced-colors:active) {
       .signal-serial .signal-tools #simulate-btn:enabled {
@@ -67,7 +84,17 @@
       </div>
       <p id="telemetry-mode-note">Plot simulated readings in your browser. Connecting a serial device asks permission, and its output appears only in the terminal.</p>
     </div>
-    <section class="signal-tools" aria-label="Telemetry controls">
+    <section class="telemetry-startup" id="telemetry-startup" aria-labelledby="telemetry-startup-title">
+      <h2 id="telemetry-startup-title">Telemetry standby</h2>
+      <p id="telemetry-startup-status" role="status">The interactive controls are not ready. You can retry or browse the related pages below.</p>
+      <noscript><p>JavaScript is off. Simulated readings and device controls are not available.</p></noscript>
+      <nav class="telemetry-recovery" aria-label="Telemetry recovery">
+        <a href="telemetry.html">Retry Telemetry</a>
+        <a href="../../projects.html">Projects</a>
+        <a href="captains-log.html">Captain’s Log</a>
+      </nav>
+    </section>
+    <section class="signal-tools" id="telemetry-interface" aria-label="Telemetry controls" hidden>
       <span id="connection-status" role="status">DISCONNECTED</span>
       <button type="button" id="simulate-btn" data-ita-charge disabled>START SIMULATION</button>
       <button type="button" id="connect-btn" aria-describedby="telemetry-mode-note" disabled>CONNECT DEVICE</button>
@@ -86,7 +113,7 @@
             </g>
             <g fill="#ff986c"><circle cx="208" cy="64" r="5"/><circle cx="345" cy="20" r="3"/></g>
           </svg>
-          <p>Start the simulation to plot temperature and pressure here.</p>
+          <p id="telemetry-simulation-hint">No readings yet. This illustration does not show measured data.</p>
         </div>
         <div id="sample-plots" hidden>
           <div class="meter">
@@ -115,9 +142,9 @@
       <div class="link-console">
         <h2>Terminal</h2>
         <div id="terminal" role="log" aria-label="Terminal output" aria-live="off" tabindex="0">
-          <div class="line sys">SYSTEM READY...</div>
+          <div class="line sys" id="telemetry-terminal-start">Terminal idle. No data received.</div>
         </div>
-        <div class="command-line">
+        <div class="command-line" id="telemetry-command" hidden>
           <input type="text" id="cmd-input" aria-label="Telemetry command" autocomplete="off" placeholder="Enter command…" disabled>
           <button type="button" id="send-btn" disabled>SEND</button>
         </div>
@@ -125,6 +152,5 @@
       </div>
     </section>
   </main>
-  <noscript>Use a browser with JavaScript enabled to run this local experiment.</noscript>
 </body>
 </html>
