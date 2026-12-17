@@ -62,28 +62,121 @@
     ]);
   }
 
-  function savePlanet(reference, suppliedPlanet) {
+  const favouritesKey = 'planet_favorites';
+  const favouritesLock = 'ita-catalogue-favourites';
+  const busyFavourites = new WeakSet();
+
+  function readFavourites() {
+    return window.databaseInstance?.readSavedFavourites() || { ok: false, reason: 'unavailable' };
+  }
+
+  function matchesFavourite(planet) {
+    const db = window.databaseInstance;
+    const target = db.recordKey(planet);
+    const aliases = [target, planet.kepoi_name, planet.kepler_name, planet.kepid]
+      .filter(value => {
+        if (value == null || value === '') return false;
+        const found = db.findPlanet(value);
+        return found && db.recordKey(found) === target;
+      })
+      .map(String);
+    const keys = new Set([target, ...aliases]);
+    return value => keys.has(String(db.favouriteReference(value)));
+  }
+
+  function displayFavourites(snapshot) {
+    const feature = window.databaseAdvancedFeatures;
+    if (typeof feature?.acceptFavouritesSnapshot === 'function') {
+      feature.acceptFavouritesSnapshot(snapshot);
+      return;
+    }
+    if (!snapshot.ok) return;
+    const saved = new Set(snapshot.values.map(value => window.databaseInstance?.favouriteRecord(value)).filter(Boolean));
+    for (const button of document.querySelectorAll('.planet-card[data-record-id] .bookmark-btn')) {
+      const planet = window.databaseInstance?.findPlanet(button.closest('[data-record-id]')?.dataset.recordId);
+      const selected = saved.has(planet);
+      button.dataset.i18n = selected ? 'common.saved' : 'common.save';
+      button.textContent = window.i18n?.()?.t(button.dataset.i18n) || (selected ? 'Saved' : 'Save');
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  }
+
+  function editFavourites(key, matches, desired) {
+    const initial = readFavourites();
+    if (!initial.ok) return initial;
+    const present = initial.values.some(matches);
+    if (present === desired) return { ...initial, changed: false };
+
+    const values = desired ? initial.values.concat(key) : initial.values.filter(value => !matches(value));
+    const next = JSON.stringify(values);
+    try {
+      if (localStorage.getItem(favouritesKey) !== initial.raw) return { ok: false, reason: 'conflict' };
+      localStorage.setItem(favouritesKey, next);
+    } catch { return { ok: false, reason: 'not-written' }; }
+
+    const observed = readFavourites();
+    if (!observed.ok || observed.raw !== next) return { ok: false, reason: 'unverified' };
+    return { ...observed, changed: true };
+  }
+
+  async function savePlanet(reference, suppliedPlanet, opener) {
     const planet = suppliedPlanet || window.databaseInstance?.findPlanet(reference);
     if (!planet) return;
-    const key = recordKey(planet);
-    const feature = window.databaseAdvancedFeatures;
-    const values = feature ? feature.normalizeFavorites() : [...new Set(readArray('planet_favorites').map(reference => {
-      const savedPlanet = window.databaseInstance.findPlanet(reference);
-      return savedPlanet ? recordKey(savedPlanet) : reference;
-    }))];
-    const index = values.indexOf(key);
-    if (index === -1) values.push(key); else values.splice(index, 1);
-    localStorage.setItem('planet_favorites', JSON.stringify(values));
-    if (feature) feature.favorites = values;
-    document.querySelectorAll('.planet-card[data-record-id]').forEach(card => {
-      const button = card.querySelector('.bookmark-btn');
-      if (!button) return;
-      const saved = values.includes(card.dataset.recordId);
-      button.dataset.i18n = saved ? 'common.saved' : 'common.save';
-      button.textContent = window.i18n?.()?.t(button.dataset.i18n) || (saved ? 'Saved' : 'Save');
-      button.setAttribute('aria-pressed', String(saved));
-    });
-    status(`${label(planet)} ${index === -1 ? 'saved in' : 'removed from'} browser-local favourites.`);
+    const target = recordKey(planet);
+    const control = opener?.matches?.('.bookmark-btn,.favorite-btn') ? opener
+      : Array.from(document.querySelectorAll('.planet-card[data-record-id]'))
+        .find(card => card.dataset.recordId === target)?.querySelector('.bookmark-btn');
+    if (control && busyFavourites.has(control)) return;
+    const matches = matchesFavourite(planet);
+    const pressed = control?.getAttribute('aria-pressed');
+    const local = pressed == null ? readFavourites() : null;
+    // Capture the intent shown by this control before waiting for any other tab.
+    const desired = pressed == null ? !(local?.ok && local.values.some(matches)) : pressed !== 'true';
+    if (control) {
+      busyFavourites.add(control);
+      control.setAttribute('aria-busy', 'true');
+    }
+    let timer;
+    try {
+      const manager = navigator.locks;
+      if (typeof manager?.request !== 'function') {
+        window.databaseInstance.reportFavouriteNotice(control, target, 'This browser cannot coordinate favourites across tabs. The list is read-only here.');
+        return;
+      }
+      const deadline = new AbortController();
+      timer = setTimeout(() => deadline.abort(), 2500);
+      const result = await manager.request(favouritesLock, { mode: 'exclusive', signal: deadline.signal }, () => editFavourites(target, matches, desired));
+      if (result.ok) {
+        const latest = readFavourites();
+        displayFavourites(latest.ok ? latest : result);
+        const name = label(planet);
+        window.databaseInstance.reportFavouriteNotice(control, target, result.changed
+          ? `${name} ${desired ? 'saved in' : 'removed from'} browser-local favourites.`
+          : `${name} is already ${desired ? 'saved in' : 'absent from'} browser-local favourites.`);
+      } else {
+        const reasons = {
+          unavailable: 'Browser-local favourites could not be read. No changes were made. Check browser storage and try again.',
+          unreadable: 'The existing favourites list is unreadable. It was left unchanged.',
+          partial: 'Some favourites could not be read. No changes were made. The original list was left unchanged.',
+          conflict: 'Favourites changed in another tab. No changes were made by this action. Try again.',
+          'not-written': desired
+            ? 'This favourite could not be saved to browser storage. Try again.'
+            : 'This favourite could not be removed from browser storage. Try again.',
+          unverified: 'The requested update could not be confirmed. Check the list before trying again.'
+        };
+        window.databaseInstance.reportFavouriteNotice(control, target, reasons[result.reason]);
+      }
+    } catch (error) {
+      window.databaseInstance.reportFavouriteNotice(control, target, error.name === 'AbortError'
+        ? 'Another tab is updating favourites. Try again.'
+        : 'This browser could not coordinate the favourites update. No change was confirmed.');
+    } finally {
+      clearTimeout(timer);
+      if (control) {
+        busyFavourites.delete(control);
+        control.removeAttribute('aria-busy');
+      }
+    }
   }
 
   function comparePlanet(reference, _planet, opener) {
@@ -258,6 +351,8 @@
       status('Copy is unavailable. Use the address bar to copy this page URL.');
     }
   }
+
+  window.itaCatalogueFavourites = Object.freeze({ read: readFavourites, toggle: savePlanet });
 
   const init = () => {
     window.analyzeHabitability = assessHabitability;

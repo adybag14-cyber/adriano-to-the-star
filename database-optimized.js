@@ -285,6 +285,12 @@ class OptimizedDatabase {
             // Load data first (async)
             await this.loadData();
             this.setupDelegatedEvents();
+            this.favouritesStatusNode();
+            window.addEventListener('storage', event => {
+                if (event.key === 'planet_favorites' || event.key === null) {
+                    window.databaseAdvancedFeatures?.acceptFavouritesSnapshot(this.readSavedFavourites());
+                }
+            });
             document.dispatchEvent(new CustomEvent('ita:database-ready'));
             this.trackEvent('db_optimized_initialized');
 
@@ -326,6 +332,78 @@ class OptimizedDatabase {
      * @param {HTMLElement} container - Container element to display skeleton loader in
      * @returns {void}
      */
+    favouriteReference(value) {
+        const scalar = v => typeof v === 'string' && v.trim() || Number.isSafeInteger(v) && v > 0;
+        if (scalar(value)) return value;
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+        return [value.recordId, value.record_id, value.planet?.kepoi_name, value.kepoi_name, value.planet?.kepid, value.kepid, value.planet?.id, value.id]
+            .find(scalar) ?? null;
+    }
+
+    favouriteRecord(value) {
+        const reference = this.favouriteReference(value);
+        return reference === null ? null : this.findPlanet(reference);
+    }
+
+    readSavedFavourites() {
+      let raw;
+      try { raw = localStorage.getItem('planet_favorites'); }
+      catch { return { ok: false, reason: 'unavailable' }; }
+      if (raw === null) return { ok: true, raw, values: [] };
+
+      let values;
+      try { values = JSON.parse(raw); }
+      catch { return { ok: false, reason: 'unreadable' }; }
+      if (!Array.isArray(values)) return { ok: false, reason: 'unreadable' };
+      const readable = values.filter(value => this.favouriteReference(value) !== null);
+      if (readable.length !== values.length) return { ok: false, reason: 'partial', raw, readable };
+      return { ok: true, raw, values };
+    }
+
+    favouritesStatusNode() {
+        let live = document.getElementById('catalogue-favourites-feedback');
+        if (!live) {
+            live = document.createElement('p');
+            live.id = 'catalogue-favourites-feedback';
+            live.setAttribute('role', 'status');
+            live.setAttribute('aria-atomic', 'true');
+            live.style.cssText = 'position:absolute;inset:0 auto auto 0;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+            document.body.append(live);
+        }
+        return live;
+    }
+
+    refreshFavouriteNotice() {
+      if (!this.latestFavouriteNotice) return;
+      const { target, kind, message } = this.latestFavouriteNotice;
+      let card;
+      for (const candidate of document.querySelectorAll('.planet-card[data-record-id],.planet-card[data-kepid]')) {
+        const reference = candidate.dataset.recordId || candidate.dataset.kepid;
+        const planet = this.findPlanet(reference);
+        if (planet && this.recordKey(planet) === target && candidate.querySelector(kind)) { card = candidate; break; }
+      }
+      for (const old of document.querySelectorAll('[data-catalogue-favourite-notice]')) {
+        if (old.parentElement !== card) old.remove();
+      }
+      if (!card) return;
+      let note = card.querySelector('[data-catalogue-favourite-notice]');
+      if (!note) {
+        note = document.createElement('p');
+        note.dataset.catalogueFavouriteNotice = '';
+        note.setAttribute('aria-hidden', 'true');
+        note.style.cssText = 'margin: .45rem 0 0; font-size: .825rem; overflow-wrap: anywhere;';
+        card.append(note);
+      }
+      if (note.textContent !== message) note.textContent = message;
+    }
+
+    reportFavouriteNotice(control, target, message) {
+      this.latestFavouriteNotice = { target, kind: control?.classList.contains('favorite-btn') ? '.favorite-btn' : '.bookmark-btn', message };
+      const live = this.favouritesStatusNode();
+      live.textContent = message;
+      this.refreshFavouriteNotice();
+    }
+
     /**
      * Setup delegated event listeners for planet cards
      * Handles clicks on Wishlist, Share, 3D View, etc. without inline handlers
@@ -360,7 +438,9 @@ class OptimizedDatabase {
             } else if (btn.classList.contains('rarity-btn')) {
                 if (typeof window.showPlanetRarity === 'function') window.showPlanetRarity(planet);
             } else if (btn.classList.contains('bookmark-btn')) {
-                if (typeof window.toggleBookmark === 'function') window.toggleBookmark(kepid, planet);
+                const edit = window.itaCatalogueFavourites?.toggle;
+                if (typeof edit === 'function') edit(kepid, planet, btn);
+                else this.reportFavouriteNotice(btn, this.recordKey(planet), 'Favourites are read-only until the local editor is available. Nothing was changed.');
             } else if (btn.classList.contains('compare-btn')) {
                 if (typeof window.addToComparison === 'function') window.addToComparison(kepid, planet, btn);
             }

@@ -4,7 +4,11 @@
 class DatabaseAdvancedFeatures {
     constructor(databaseInstance) {
         this.db = databaseInstance;
-        this.favorites = this.loadFavorites();
+        const storedFavourites = this.db.readSavedFavourites();
+        this.favouritesAvailable = storedFavourites?.ok === true;
+        this.favouritesPartial = storedFavourites?.reason === 'partial';
+        this.favouritesVerified = this.favouritesAvailable || this.favouritesPartial;
+        this.favorites = (this.favouritesAvailable ? storedFavourites.values : storedFavourites?.readable || []).slice();
         this.comparisonList = [];
         this.notifications = [];
         this.init();
@@ -41,44 +45,36 @@ class DatabaseAdvancedFeatures {
         } catch (e) { /* Silent fail */ }
     }
 
-    // Load favourites from browser-local storage.
-    loadFavorites() {
-        try {
-            const favorites = JSON.parse(localStorage.getItem('planet_favorites') || '[]');
-            return Array.isArray(favorites) ? favorites : [];
-        } catch { return []; }
-    }
-
-    normalizeFavorites() {
-        this.favorites = [...new Set(this.favorites.map(reference => {
-            const planet = this.db.findPlanet(reference);
-            return planet ? this.db.recordKey(planet) : reference;
-        }))];
-        return this.favorites;
-    }
-
-    // Save favourite to browser-local storage.
-    toggleFavorite(kepid) {
-        this.normalizeFavorites();
-        const planet = this.db.findPlanet(kepid);
-        const key = planet ? this.db.recordKey(planet) : kepid;
-        const index = this.favorites.indexOf(key);
-
-        if (index > -1) {
-            // Remove favorite
-            this.favorites.splice(index, 1);
-            this.showNotification('Planet removed from favorites', 'info');
-        } else {
-            // Add favorite
-            this.favorites.push(key);
-            this.showNotification('Planet added to favorites', 'success');
+    acceptFavouritesSnapshot(snapshot) {
+        this.favouritesAvailable = snapshot.ok === true;
+        this.favouritesPartial = snapshot.reason === 'partial';
+        if (this.favouritesAvailable || this.favouritesPartial) {
+            this.favorites = (snapshot.ok ? snapshot.values : snapshot.readable).slice();
+            this.favouritesVerified = true;
         }
-
-        // Save to localStorage
-        localStorage.setItem('planet_favorites', JSON.stringify(this.favorites));
-
-        // Update UI
+        const button = document.getElementById('view-favorites-btn');
+        if (button) button.textContent = this.favouritesLabel();
         this.updateFavoriteButtons();
+    }
+
+    favouritesLabel() {
+        return this.favouritesAvailable
+            ? `⭐ Favorites (${this.favorites.length})`
+            : this.favouritesPartial
+                ? `⭐ Favorites (${this.favorites.length} readable) · Retry`
+                : this.favouritesVerified
+                ? `⭐ Favorites (${this.favorites.length} last read) · Retry`
+                : '⭐ Favorites unavailable · Retry';
+    }
+
+    toggleFavorite(reference, opener) {
+        const action = window.itaCatalogueFavourites?.toggle;
+        if (!action) {
+            const planet = this.db.findPlanet(reference);
+            this.db.reportFavouriteNotice(opener, planet && this.db.recordKey(planet), 'Favourites are read-only until the local editor is available. Nothing was changed.');
+            return;
+        }
+        return action(reference, null, opener);
     }
 
     // Reported mass is the only additional numeric range available in the snapshots.
@@ -164,7 +160,7 @@ class DatabaseAdvancedFeatures {
         const favoritesHTML = `
             <div style="margin-bottom: 1rem; text-align: right;">
                 <button id="view-favorites-btn" style="background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.75rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600;">
-                    ⭐ Favorites (${this.favorites.length})
+                    ${this.favouritesLabel()}
                 </button>
             </div>
         `;
@@ -183,21 +179,34 @@ class DatabaseAdvancedFeatures {
     }
 
     showFavorites() {
+        this.acceptFavouritesSnapshot(this.db.readSavedFavourites() || { ok: false });
+        if (!this.favouritesVerified) {
+            this.showNotification('The saved favourites list could not be read. Nothing was changed.', 'error');
+            return;
+        }
         if (this.favorites.length === 0) {
-            this.showNotification('No favorites yet. Click the ⭐ button on any planet to add it!', 'info');
+            this.showNotification(this.favouritesAvailable
+                ? 'No favorites yet. Click the ⭐ button on any planet to add it!'
+                : 'No favourites were in the last readable list. The current list could not be checked.', 'info');
             return;
         }
 
         // Filter to show only favorites
-        const saved = new Set(this.favorites.map(key => this.db.findPlanet(key)).filter(Boolean));
+        const saved = new Set(this.favorites.map(key => this.db.favouriteRecord(key)).filter(Boolean));
         this.db.filteredData = this.db.allData.filter(p => saved.has(p));
         this.db.currentPage = 1;
         this.db.renderPage();
-        this.showNotification(`Showing ${this.favorites.length} favorite planet(s)`, 'success');
+        this.showNotification(this.favouritesAvailable
+            ? `Showing ${this.favorites.length} favorite planet(s)`
+            : 'Showing the last readable favourites. Browser storage is currently unavailable.', this.favouritesAvailable ? 'success' : 'info');
     }
 
     updateFavoriteButtons() {
-        const saved = new Set(this.favorites.map(key => this.db.findPlanet(key)).filter(Boolean));
+        if (!this.favouritesVerified) {
+            this.db.refreshFavouriteNotice();
+            return;
+        }
+        const saved = new Set(this.favorites.map(key => this.db.favouriteRecord(key)).filter(Boolean));
         document.querySelectorAll('.favorite-btn,.bookmark-btn').forEach(btn => {
             const key = btn.closest('[data-record-id]')?.dataset.recordId || btn.dataset.kepid;
             const selected = saved.has(this.db.findPlanet(key));
@@ -209,6 +218,7 @@ class DatabaseAdvancedFeatures {
             btn.title = selected ? 'Remove from favorites' : 'Add to favorites';
             btn.setAttribute('aria-pressed', String(selected));
         });
+        this.db.refreshFavouriteNotice();
     }
 
     // Create export button
@@ -706,13 +716,14 @@ class DatabaseAdvancedFeatures {
 
             const favoriteBtn = document.createElement('button');
             favoriteBtn.className = 'favorite-btn';
+            favoriteBtn.type = 'button';
             favoriteBtn.dataset.kepid = kepid;
             favoriteBtn.textContent = this.favorites.includes(kepid) ? '⭐' : '☆';
             favoriteBtn.title = this.favorites.includes(kepid) ? 'Remove from favorites' : 'Add to favorites';
             favoriteBtn.style.cssText = 'background: transparent; border: 1px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.5rem; border-radius: 5px; cursor: pointer; font-size: 1.2rem;';
             favoriteBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.toggleFavorite(kepid);
+                this.toggleFavorite(card.dataset.recordId || kepid, favoriteBtn);
             });
 
             const compareBtn = document.createElement('button');
