@@ -324,6 +324,19 @@
             #catalogue-advanced-panel > summary:focus-visible,
             .catalogue-mass-inputs input:focus-visible { outline-color:Highlight; }
         }
+        .database-page #reset-filters[data-catalogue-page-charge] {
+            min-height:44px; color:#f8f9ff !important; background:rgba(4,6,10,.78) !important;
+            border-color:rgba(224,232,247,.49) !important; transform:none !important;
+        }
+        .database-page #reset-filters[data-catalogue-page-charge]:is(:hover,:active) {
+            color:#fff !important; background:rgba(2,3,6,.91) !important;
+        }
+        @media(forced-colors:active) {
+            .database-page #reset-filters[data-catalogue-page-charge],
+            .database-page #reset-filters[data-catalogue-page-charge]:is(:hover,:active) {
+                color:ButtonText !important; background:ButtonFace !important; border-color:ButtonText !important;
+            }
+        }
         #pagination-container .catalogue-page-numbers, #pagination-container .catalogue-page-steps {
             display:flex; align-items:center; justify-content:center; gap:clamp(2px, .7vw, 8px);
         }
@@ -359,9 +372,12 @@
     <script>
         document.addEventListener('ita:database-ready', () => {
             const disclosure = document.querySelector('#catalogue-advanced-panel > summary#toggle-advanced-filters');
-            if (!disclosure) return;
-            disclosure.setAttribute('data-ita-charge', '');
-            disclosure.setAttribute('data-catalogue-page-charge', '');
+            const reset = document.querySelector('#filter-buttons button#reset-filters');
+            for (const control of [disclosure, reset]) {
+                if (!control) continue;
+                control.setAttribute('data-ita-charge', '');
+                control.setAttribute('data-catalogue-page-charge', '');
+            }
         }, { once: true });
     </script>
 </head>
