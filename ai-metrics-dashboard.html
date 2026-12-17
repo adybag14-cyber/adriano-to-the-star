@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Model Performance Metrics - Adriano To The Star</title>
     
-    <meta name="description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
+    <meta name="description" content="Review request activity, response timing, completion without error and estimated tokens recorded in this browser tab. Not an evaluation of answer quality.">
     <meta name="keywords" content="AI Model Performance Metrics, Exoplanet Discovery, Space Exploration, Kepler Archive, Adriano To The Star">
     <link rel="canonical" href="https://adrianotothestar.com/ai-metrics-dashboard.html">
     <!-- Open Graph -->
     <meta property="og:title" content="AI Model Performance Metrics - Adriano To The Star">
-    <meta property="og:description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
+    <meta property="og:description" content="Review request activity, response timing, completion without error and estimated tokens recorded in this browser tab. Not an evaluation of answer quality.">
     <meta property="og:url" content="https://adrianotothestar.com/ai-metrics-dashboard.html">
     <meta property="og:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     <meta property="og:type" content="website">
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AI Model Performance Metrics - Adriano To The Star">
-    <meta name="twitter:description" content="Inspect local AI request timings, completion status, and rough token estimates. This instrument does not measure model accuracy.">
+    <meta name="twitter:description" content="Review request activity, response timing, completion without error and estimated tokens recorded in this browser tab. Not an evaluation of answer quality.">
     <meta name="twitter:image" content="https://adrianotothestar.com/images/bg-large.jpg">
     
     <script type="application/ld+json">
@@ -133,6 +133,62 @@
             #ai-metrics-container .dashboard-actions button:focus-visible { outline:2px solid Highlight!important; outline-offset:3px; }
         }
     </style>
+    <style>
+        .metrics-boot-panel {
+            padding: clamp(1rem, 3vw, 2rem);
+            color: #eef7fc;
+            background: radial-gradient(ellipse at 90% 0%, #172c3c 0%, transparent 59%), #0a1520;
+            border: 1px solid #526d83;
+            border-radius: 1rem;
+        }
+        .metrics-boot-panel .metrics-boot-kicker {
+            display: flex;
+            align-items: center;
+            gap: .55rem;
+            margin: 0 0 .42rem;
+            color: #93deef;
+            font: 650 .72rem/1.4 ui-monospace, monospace;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+        .metrics-boot-kicker span {
+            width: .44rem;
+            height: .44rem;
+            flex: none;
+            border: 1px solid currentColor;
+            border-radius: 50%;
+        }
+        .metrics-boot-panel h2 {
+            margin: 0 0 .55rem;
+            color: inherit;
+            font-size: clamp(1.24rem, 2.5vw, 1.85rem);
+            text-align: start;
+        }
+        .metrics-boot-panel > p:not(.metrics-boot-kicker) { margin: 0 0 .52rem; color: #bdd2e2; max-width: 68ch; }
+        .metrics-boot-panel nav { display: flex; flex-wrap: wrap; gap: .48rem; margin-top: .72rem; }
+        .metrics-boot-panel nav a {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: .35rem .7rem;
+            background: #080e15dc;
+            color: #e9f4fc;
+            border: 1px solid #657b91;
+            border-radius: .56rem;
+            text-decoration: none;
+        }
+        .metrics-boot-panel nav a:hover { text-decoration: underline; }
+        .metrics-boot-panel nav a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+        @media (max-width: 420px) {
+            .metrics-boot-panel nav { flex-direction: column; align-items: stretch; }
+        }
+        @media (forced-colors: active) {
+            .metrics-boot-panel { border-color: CanvasText; }
+            .metrics-boot-panel .metrics-boot-kicker { color: CanvasText; }
+            .metrics-boot-panel nav a { color: LinkText; border-color: LinkText; }
+            .metrics-boot-panel nav a:focus-visible { outline-color: Highlight; }
+        }
+    </style>
 </head>
 <body>
     <main>
@@ -143,7 +199,18 @@
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <div id="ai-metrics-container"><noscript>Turn on JavaScript to see this tab’s model activity. No requests are made just by opening this page.</noscript></div>
+                <div id="ai-metrics-container">
+                    <section class="metrics-boot-panel" aria-labelledby="metrics-boot-title">
+                        <p class="metrics-boot-kicker"><span aria-hidden="true"></span> Tab-local instrument / Standby</p>
+                        <h2 id="metrics-boot-title">Model activity viewer unavailable</h2>
+                        <p data-metrics-boot-status role="status">The interactive viewer requires JavaScript. Opening this page does not start an AI model request.</p>
+                        <p>When active, the viewer reports timing, completion without error and estimated tokens for requests recorded in this tab. It does not assess answer quality.</p>
+                        <nav aria-label="Model metrics alternate routes">
+                            <a href="ai-fairness.html">Read about AI evaluations</a>
+                            <a href="ai-metrics-dashboard.html">Retry the activity viewer</a>
+                        </nav>
+                    </section>
+                </div>
             </div>
         </section>
     </main>
@@ -156,17 +223,40 @@
     <script src="ai-model-performance-metrics.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const init = () => {
-                const container = document.getElementById('ai-metrics-container');
-                if (container && typeof window.aiModelMetrics === 'function') {
-                    const metrics = window.aiModelMetrics();
-                    if (metrics && metrics.displayDashboard) metrics.displayDashboard('ai-metrics-container');
-                } else {
-                    setTimeout(init, 500);
+            const container = document.getElementById('ai-metrics-container');
+            const standby = container?.querySelector('.metrics-boot-panel');
+            if (!container || !standby) return;
+
+            const status = standby.querySelector('[data-metrics-boot-status]');
+            const initialFocus = standby.contains(document.activeElement);
+            const unavailable = () => {
+                const restoreFocus = initialFocus || container.contains(document.activeElement);
+                status.textContent = 'The activity viewer could not start. Retry the viewer or read what the site measures. This page has not started an AI model request.';
+                if (!standby.isConnected) container.replaceChildren(standby);
+                if (restoreFocus && !standby.contains(document.activeElement)) {
+                    standby.querySelector('a')?.focus({ preventScroll: true });
                 }
             };
-            init();
-        });
+            if (typeof window.aiModelMetrics !== 'function') {
+                unavailable();
+                return;
+            }
+            try {
+                const metrics = window.aiModelMetrics();
+                if (typeof metrics?.displayDashboard !== 'function') {
+                    unavailable();
+                    return;
+                }
+                metrics.displayDashboard('ai-metrics-container');
+                if (!container.querySelector('.metrics-summary')) {
+                    unavailable();
+                    return;
+                }
+                if (initialFocus) container.querySelector('.btn-refresh')?.focus({ preventScroll: true });
+            } catch {
+                unavailable();
+            }
+        }, { once: true });
     </script>
     <script src="pwa-loader.js"></script>
 </body>
