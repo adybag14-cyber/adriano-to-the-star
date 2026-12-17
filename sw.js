@@ -39,7 +39,9 @@ self.addEventListener('fetch', event => {
       }
       return response;
     } catch {
-      const versionStrict = url.pathname.includes('/exoplanet-engine/') || url.pathname.includes('/vendor/exoplanet/');
+      // A build-tagged asset must never reuse bytes from a different release.
+      const buildTaggedAsset = url.searchParams.has('v') && /\.(?:js|css|json)$/i.test(url.pathname);
+      const versionStrict = buildTaggedAsset || url.pathname.includes('/exoplanet-engine/') || url.pathname.includes('/vendor/exoplanet/');
       const cached = await caches.match(request, { ignoreSearch: !versionStrict });
       if (cached) return cached;
       if (request.mode === 'navigate') return (await caches.match(OFFLINE_URL)) || Response.error();
