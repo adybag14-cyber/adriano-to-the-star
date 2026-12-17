@@ -89,6 +89,22 @@
     <link rel="stylesheet" href="ita-charge-outline.css">
     <script src="ita-charge-outline.js" defer></script>
     <style>
+        #stellar-chat-shell[hidden], #stellar-chat-startup[hidden], #stellar-chat-session-note[hidden],
+        #stellar-bonsai-standby[hidden], #stellar-bonsai-controls[hidden], #stellar-bonsai-runtime-status[hidden] { display:none!important; }
+        #stellar-chat-startup { width:min(70rem,calc(100% - 2rem)); box-sizing:border-box; margin:0 auto 1rem;
+            padding:1rem; color:#e7eef8; background:rgba(4,6,10,.88); border:1px solid #62758c; border-radius:1rem; }
+        #stellar-chat-startup h2 { margin:0 0 .35rem; }
+        #stellar-chat-startup p { margin:0 0 .55rem; }
+        #stellar-chat-startup nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+        #stellar-chat-startup a { color:inherit; display:inline-flex; align-items:center; min-block-size:44px;
+            padding-inline:.8rem; border:1px solid currentColor; border-radius:.55rem; }
+        #stellar-chat-startup a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+        #stellar-chat-session-note:not([hidden]) { margin:.5rem .85rem; padding:.6rem .75rem; color:inherit; border:1px solid currentColor; border-radius:.55rem; }
+        @media(forced-colors:active) {
+            #stellar-chat-startup { color:CanvasText; background:Canvas; border-color:CanvasText; }
+            #stellar-chat-startup a { color:LinkText; }
+            #stellar-chat-startup a:focus-visible { outline-color:Highlight; }
+        }
         body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup { flex:0 0 auto; border-block:1px solid #304453; background:linear-gradient(98deg,#0e1a2c,#0a1120); }
         body[data-stellar-page="stellar-ai"] #stellar-chat-shell #bonsai-setup > summary {
             display:grid; grid-template-columns:1.1rem minmax(0,1fr) auto; gap:.64rem; align-items:center;
@@ -136,11 +152,22 @@
         <h1 class="page-title" data-scroll-animate>STELLAR AI</h1>
         <p class="page-subtitle">Private browser-local space chat and an offline educational demo</p>
         <p class="page-subtitle" style="opacity: 0.8; font-size: 0.95rem; margin-top: 0.5rem;">
-            Conversations stay in browser storage. No model request occurs until you explicitly load Bonsai.
+            Chat history can be kept in this browser when its storage is available. No model weights are downloaded until you explicitly load Bonsai.
         </p>
     </section>
 
-    <div class="chat-container" id="stellar-chat-shell">
+    <section id="stellar-chat-startup" aria-labelledby="stellar-chat-startup-title">
+        <h2 id="stellar-chat-startup-title">Stellar AI startup</h2>
+        <p id="stellar-chat-startup-status" role="status">The chat is not ready yet. If the controls do not appear, retry or explore the site below.</p>
+        <noscript><p>JavaScript is off. The chat and optional Bonsai setup are unavailable.</p></noscript>
+        <nav aria-label="Stellar AI recovery">
+            <a href="stellar-ai.html">Retry Stellar AI</a>
+            <a href="database.html">World Database</a>
+            <a href="projects.html">Projects</a>
+        </nav>
+    </section>
+
+    <div class="chat-container" id="stellar-chat-shell" hidden>
         <!-- Sidebar -->
         <div class="chat-sidebar">
             <div class="sidebar-header">
@@ -177,7 +204,7 @@
                         <label for="model-selector" class="model-label">Chat mode:</label>
                         <select id="model-selector" class="model-selector" title="Select AI mode">
                             <option value="fallback">Offline demo</option>
-                            <option value="bonsai-local">On-device Bonsai</option>
+                            <option value="bonsai-local" disabled>On-device Bonsai</option>
                         </select>
                     </div>
                     <div class="chat-actions">
@@ -187,6 +214,8 @@
                     </div>
                 </div>
             </div>
+
+            <p id="stellar-chat-session-note" role="status" hidden></p>
 
             <details id="bonsai-setup">
                 <summary data-ita-charge>
@@ -200,7 +229,8 @@
                     <h2 id="bonsai-local-title">Run Bonsai privately with WebGPU</h2>
                     <p>Model weights download only after you press <strong>Load model</strong>. Prompts and replies stay in this browser; no inference service receives them.</p>
                 </div>
-                <div class="bonsai-local-controls">
+                <p id="stellar-bonsai-standby" class="bonsai-local-status" role="status">Optional Bonsai setup is not ready. You can keep using the offline demo.</p>
+                <div class="bonsai-local-controls" id="stellar-bonsai-controls" hidden>
                     <label for="bonsai-model">Local model</label>
                     <select id="bonsai-model">
                         <option value="bonsai-1.7b-gguf">1.7B · about 240 MB</option>
@@ -214,7 +244,7 @@
                         <button type="button" id="bonsai-remove" class="bonsai-secondary" hidden>Remove downloads</button>
                     </div>
                 </div>
-                <div class="bonsai-local-status" role="status" aria-live="polite">
+                <div class="bonsai-local-status" id="stellar-bonsai-runtime-status" role="status" aria-live="polite" hidden>
                     <div class="bonsai-status-row">
                         <span id="bonsai-status">WebGPU check pending. No model has been downloaded.</span>
                         <span id="bonsai-storage"></span>
@@ -264,7 +294,7 @@
                     <input type="file" id="file-input" accept=".txt,.md,.csv,.json,text/plain,text/markdown,application/json" hidden multiple aria-label="Attach local text files">
                     <label class="sr-only" for="message-input">Message Stellar AI</label>
                     <textarea id="message-input" class="message-input" placeholder="Try an offline astronomy topic…" rows="1"></textarea>
-                    <button type="button" id="send-btn" class="send-btn" title="Send" aria-label="Send message"><span class="send-icon" aria-hidden="true">➤</span></button>
+                    <button type="button" id="send-btn" class="send-btn" disabled title="Send" aria-label="Send message"><span class="send-icon" aria-hidden="true">➤</span></button>
                 </div>
                 <div class="input-footer">
                     <span class="char-count" id="char-count">0 / 4000</span>
@@ -305,7 +335,7 @@
     </footer>
 
     <script src="auth-local.js" defer></script>
-    <script src="stellar-ai-bonsai.js" defer></script>
+    <script src="stellar-ai-bonsai.js" async></script>
     <script src="stellar-ai.js" defer></script>
     <script src="pwa-loader.js" defer></script>
 </body>

@@ -5,15 +5,42 @@
   const CURRENT_KEY = 'stellarAI_currentChatId_v2';
   const MODEL_KEY = 'stellarAI_selectedModel_v2';
   const allowedModels = new Set(['fallback', 'bonsai-local']);
-  const readJson = (key, fallback) => {
-    try { return JSON.parse(localStorage.getItem(key) || '') ?? fallback; } catch { return fallback; }
-  };
+  const readableMessage = message => message && typeof message.content === 'string' &&
+    (message.role === 'user' || message.role === 'assistant') &&
+    (message.attachments == null || Array.isArray(message.attachments) && message.attachments.every(item => typeof item === 'string'));
+  const readableChat = chat => chat && typeof chat.id === 'string' && chat.id.length > 0 &&
+    typeof chat.title === 'string' && Array.isArray(chat.messages) && chat.messages.every(readableMessage);
+  const sessionUnavailable = 'Chat history could not be verified. Changes stay in this tab, and the stored history will not be overwritten.';
+
+  function readChatStorage() {
+    let storage, chats = [], current = null, selected = 'fallback';
+    try {
+      storage = window.localStorage;
+      const raw = storage.getItem(CHATS_KEY);
+      const parsed = raw === null ? [] : JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error('Unreadable chat history');
+      chats = parsed.filter(readableChat).slice(0, 50);
+      if (parsed.some(chat => !readableChat(chat))) throw new Error('Partially unreadable chat history');
+      current = storage.getItem(CURRENT_KEY);
+      const saved = storage.getItem(MODEL_KEY);
+      if (allowedModels.has(saved)) selected = saved;
+      return { storage, chats, current, selected, writable: true };
+    } catch {
+      return { storage, chats, current, selected, writable: false };
+    }
+  }
 
   class StellarAI {
     constructor() {
-      this.chats = readJson(CHATS_KEY, []).filter(chat => chat && Array.isArray(chat.messages)).slice(0, 50);
-      this.currentChatId = localStorage.getItem(CURRENT_KEY);
-      this.selectedModel = allowedModels.has(localStorage.getItem(MODEL_KEY)) ? localStorage.getItem(MODEL_KEY) : 'fallback';
+      const start = readChatStorage();
+      this.storage = start.storage;
+      this.chats = start.chats;
+      this.currentChatId = start.current;
+      this.storageWritable = start.writable;
+      this.savedModel = start.selected;
+      this.selectedModel = 'fallback';
+      this.hasChosenOrTyped = false;
+      if (!start.writable) this.useSessionOnly(sessionUnavailable);
       this.attachments = [];
       this.isProcessing = false;
       this.voiceEnabled = false;
@@ -22,7 +49,8 @@
       if (!this.chats.some(chat => chat.id === this.currentChatId)) this.currentChatId = this.chats[0]?.id || null;
       if (!this.currentChatId) this.createNewChat(false);
       this.bind();
-      this.updateModelUi();
+      addEventListener('ita:stellar-bonsai-initialized', () => this.refreshBonsaiUi(), { once: true });
+      this.refreshBonsaiUi();
       this.renderCurrentChat();
       this.updateChatHistory();
       this.updateUserUI();
@@ -48,7 +76,7 @@
     bind() {
       const input = document.getElementById('message-input');
       document.getElementById('send-btn')?.addEventListener('click', () => this.sendMessage());
-      input?.addEventListener('input', () => this.updateCharCount());
+      input?.addEventListener('input', () => { this.hasChosenOrTyped = true; this.updateCharCount(); });
       input?.addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.sendMessage(); }
       });
@@ -64,12 +92,14 @@
       document.getElementById('voice-input-btn')?.addEventListener('click', () => this.toggleVoiceInput());
       document.getElementById('voice-output-btn')?.addEventListener('click', () => this.toggleVoiceOutput());
       document.getElementById('model-selector')?.addEventListener('change', event => {
-        this.selectedModel = allowedModels.has(event.target.value) ? event.target.value : 'fallback';
-        localStorage.setItem(MODEL_KEY, this.selectedModel);
+        this.hasChosenOrTyped = true;
+        this.selectedModel = event.target.value === 'bonsai-local' && this.bonsaiSetupReady() ? 'bonsai-local' : 'fallback';
+        this.writeStorage([[MODEL_KEY, this.selectedModel]]);
         this.updateModelUi();
         this.announce(`AI mode changed to ${this.modelName(this.selectedModel)}.`);
       });
       document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
+        this.hasChosenOrTyped = true;
         input.value = button.dataset.prompt || '';
         this.updateCharCount();
         input.focus();
@@ -109,7 +139,9 @@
 
     deleteChat(id) {
       const chat = this.chats.find(item => item.id === id);
-      if (!chat || !confirm(`Delete “${chat.title}” from this browser?`)) return;
+      if (!chat) return;
+      const deletion = this.storageWritable ? `Delete “${chat.title}” from this browser?` : `Remove “${chat.title}” from this tab only? Stored history will not change.`;
+      if (!confirm(deletion)) return;
       this.chats = this.chats.filter(item => item.id !== id);
       if (!this.chats.length) this.createNewChat(false);
       else if (this.currentChatId === id) this.currentChatId = this.chats[0].id;
@@ -120,7 +152,9 @@
 
     clearCurrentChat() {
       const chat = this.currentChat();
-      if (!chat || !chat.messages.length || !confirm('Clear every message in this local chat?')) return;
+      if (!chat || !chat.messages.length) return;
+      const clearing = this.storageWritable ? 'Clear every message in this local chat?' : 'Clear this chat in this tab only? Stored history will not change.';
+      if (!confirm(clearing)) return;
       chat.messages = [];
       chat.title = 'New local chat';
       chat.updatedAt = new Date().toISOString();
@@ -135,6 +169,7 @@
       const input = document.getElementById('message-input');
       const visibleText = input.value.trim();
       if (!visibleText) { input.focus(); return; }
+      this.hasChosenOrTyped = true;
       const chat = this.currentChat() || this.createNewChat(false);
       const attachmentSummary = this.attachments.map(file => `${file.name} (${file.size.toLocaleString()} bytes)`);
       const excerpts = this.attachments.map(file => `--- ${file.name} ---\n${file.text.slice(0, 8000)}`).join('\n\n');
@@ -234,6 +269,7 @@
       if (!chat?.messages.length) {
         container.innerHTML = this.welcomeTemplate;
         container.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
+          this.hasChosenOrTyped = true;
           const input = document.getElementById('message-input');
           input.value = button.dataset.prompt || '';
           input.focus();
@@ -306,11 +342,30 @@
       }));
     }
 
-    save() {
+    useSessionOnly(message) {
+      this.storageWritable = false;
+      const note = document.getElementById('stellar-chat-session-note');
+      note.textContent = message;
+      note.hidden = false;
+    }
+
+    writeStorage(entries) {
+      if (!this.storageWritable) return;
+      let written = 0;
       try {
-        localStorage.setItem(CHATS_KEY, JSON.stringify(this.chats));
-        localStorage.setItem(CURRENT_KEY, this.currentChatId);
-      } catch { this.announce('Browser storage is unavailable; chat changes remain only until this page closes.'); }
+        for (const [key, value] of entries) {
+          this.storage.setItem(key, value);
+          written++;
+        }
+      } catch {
+        this.useSessionOnly(written
+          ? 'Browser storage stopped accepting updates. Part of the last update was saved. Further changes stay in this tab.'
+          : 'Browser storage did not accept the last update. Further changes stay in this tab.');
+      }
+    }
+
+    save() {
+      this.writeStorage([[CHATS_KEY, JSON.stringify(this.chats)], [CURRENT_KEY, this.currentChatId]]);
     }
 
     exportChat() {
@@ -417,10 +472,25 @@
       anchor.click();
     }
 
+    bonsaiSetupReady() {
+      return document.getElementById('bonsai-setup').dataset.setupReady === 'true';
+    }
+
+    refreshBonsaiUi() {
+      const ready = this.bonsaiSetupReady();
+      document.querySelector('#model-selector option[value="bonsai-local"]').disabled = !ready;
+      document.getElementById('stellar-bonsai-controls').hidden = !ready;
+      document.getElementById('stellar-bonsai-runtime-status').hidden = !ready;
+      document.getElementById('stellar-bonsai-standby').hidden = ready;
+      if (ready && !this.hasChosenOrTyped && document.activeElement !== document.getElementById('message-input')) {
+        this.selectedModel = this.savedModel;
+      }
+      this.updateModelUi();
+    }
+
     updateModelUi() {
       const selector = document.getElementById('model-selector');
       selector.value = this.selectedModel;
-      document.getElementById('bonsai-local-panel').hidden = false;
       document.getElementById('message-input').placeholder = this.selectedModel === 'bonsai-local'
         ? 'Ask an astronomy question…' : 'Try an offline astronomy topic…';
       const setup = document.getElementById('bonsai-setup');
@@ -457,6 +527,22 @@
   const init = () => {
     if (window.stellarAI) return;
     window.stellarAI = new StellarAI();
+    const shell = document.getElementById('stellar-chat-shell');
+    const startup = document.getElementById('stellar-chat-startup');
+    document.getElementById('send-btn').disabled = false;
+    shell.hidden = false;
+    if (!startup.contains(document.activeElement)) {
+      startup.hidden = true;
+      return;
+    }
+    document.getElementById('stellar-chat-startup-status').textContent = 'The offline demo is ready below.';
+    const finish = event => {
+      if (!startup.contains(event.target)) {
+        startup.hidden = true;
+        document.removeEventListener('focusin', finish);
+      }
+    };
+    document.addEventListener('focusin', finish);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();

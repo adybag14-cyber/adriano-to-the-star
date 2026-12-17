@@ -352,6 +352,8 @@
             supported ? 'idle' : 'error'
         );
         refreshStorage();
+        element('bonsai-setup').dataset.setupReady = 'true';
+        dispatchEvent(new Event('ita:stellar-bonsai-initialized'));
     }
 
     window.stellarBonsai = {
