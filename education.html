@@ -66,6 +66,8 @@
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="icon" type="image/webp" href="images/ita_logo_64.webp">
 
+    <script data-cfasync="false" src="ita-charge-outline.js" data-ita-charge-scope="data-education-planet" defer></script>
+
     <script data-cfasync="false" src="education-bootstrap.js" defer></script>
     <script data-cfasync="false" src="navigation.js" async></script>
     <script data-cfasync="false" src="theme-toggle.js" defer></script>
@@ -484,6 +486,65 @@
                 transition: none;
             }
         }
+
+        /* The world rows are native pressed buttons. Keep the selected inset
+           quieter than the moving white perimeter and preserve the scientific ink. */
+        @media (forced-colors: none) {
+            html body #ui-sidebar button[data-education-planet][data-ita-charge] {
+                color: #e3e9f5 !important;
+                background: rgba(4, 6, 10, .69) !important;
+                border-color: rgba(224, 232, 247, .22) !important;
+                box-shadow: none !important;
+                transition: none;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge]:is(:hover, :active) {
+                color: #fff !important;
+                background: rgba(2, 3, 6, .91) !important;
+                border-color: rgba(224, 232, 247, .42) !important;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge][aria-pressed="true"] {
+                color: #fff !important;
+                background: rgba(4, 6, 10, .88) !important;
+                border-color: rgba(248, 249, 255, .64) !important;
+                box-shadow: inset 0 0 0 1px rgba(248, 249, 255, .23) !important;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge][aria-pressed="true"] .planet-marker {
+                background: #303947;
+                color: #f8f9ff;
+                border-color: rgba(248, 249, 255, .38);
+            }
+        }
+        html body #ui-sidebar button[data-education-planet][data-ita-charge]:is(:focus-visible, [data-ita-charge-static]) {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+        html[data-ita-charge-engine="true"] #ui-sidebar button[data-education-planet][data-ita-charge] {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ita-charge-perimeter[data-ita-charge-target-group="data-education-planet"] {
+            display: block; position: fixed; z-index: 100990;
+            pointer-events: none; overflow: visible; contain: layout style;
+        }
+        @media (pointer: coarse) {
+            #ui-sidebar button[data-education-planet][data-ita-charge] { min-height: 44px; }
+        }
+        @media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+            .ita-charge-perimeter[data-ita-charge-target-group="data-education-planet"] { display: none; }
+        }
+        @media (forced-colors: active) {
+            html body #ui-sidebar button[data-education-planet][data-ita-charge] {
+                background: ButtonFace; color: ButtonText; border-color: ButtonText; transition: none;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge][aria-pressed="true"] {
+                outline: 2px solid Highlight; outline-offset: -2px; text-decoration: underline;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge][aria-pressed="true"] .planet-marker {
+                background: Highlight; color: HighlightText;
+            }
+            html body #ui-sidebar button[data-education-planet][data-ita-charge]:is(:focus-visible, [data-ita-charge-static]) {
+                outline-color: Highlight; outline-offset: 3px;
+            }
+        }
     </style>
     <link rel="stylesheet" href="observatory-experience.css">
     <script src="observatory-experience.js" defer></script>
@@ -521,20 +582,20 @@
         </div>
 
         <div class="planet-group-title">Inner Solar System</div>
-        <button type="button" class="planet-btn" data-education-planet="Mercury" aria-pressed="false"><span class="planet-marker" aria-hidden="true">ME</span><span>Mercury</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Venus" aria-pressed="false"><span class="planet-marker" aria-hidden="true">VE</span><span>Venus</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Earth" aria-pressed="true"><span class="planet-marker" aria-hidden="true">EA</span><span>Earth (High-Res)</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Mars" aria-pressed="false"><span class="planet-marker" aria-hidden="true">MA</span><span>Mars</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Mercury" aria-pressed="false"><span class="planet-marker" aria-hidden="true">ME</span><span>Mercury</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Venus" aria-pressed="false"><span class="planet-marker" aria-hidden="true">VE</span><span>Venus</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Earth" aria-pressed="true"><span class="planet-marker" aria-hidden="true">EA</span><span>Earth (High-Res)</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Mars" aria-pressed="false"><span class="planet-marker" aria-hidden="true">MA</span><span>Mars</span></button>
 
         <div class="planet-group-title">Outer Giants</div>
-        <button type="button" class="planet-btn" data-education-planet="Jupiter" aria-pressed="false"><span class="planet-marker" aria-hidden="true">JU</span><span>Jupiter</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Saturn" aria-pressed="false"><span class="planet-marker" aria-hidden="true">SA</span><span>Saturn</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Uranus" aria-pressed="false"><span class="planet-marker" aria-hidden="true">UR</span><span>Uranus</span></button>
-        <button type="button" class="planet-btn" data-education-planet="Neptune" aria-pressed="false"><span class="planet-marker" aria-hidden="true">NE</span><span>Neptune</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Jupiter" aria-pressed="false"><span class="planet-marker" aria-hidden="true">JU</span><span>Jupiter</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Saturn" aria-pressed="false"><span class="planet-marker" aria-hidden="true">SA</span><span>Saturn</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Uranus" aria-pressed="false"><span class="planet-marker" aria-hidden="true">UR</span><span>Uranus</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Neptune" aria-pressed="false"><span class="planet-marker" aria-hidden="true">NE</span><span>Neptune</span></button>
 
         <div class="planet-group-title">Exoplanet Teaching Targets</div>
-        <button type="button" class="planet-btn" data-education-planet="Kepler-186 f" aria-pressed="false"><span class="planet-marker" aria-hidden="true">K186</span><span>Kepler-186 f</span></button>
-        <button type="button" class="planet-btn" data-education-planet="TRAPPIST-1 e" aria-pressed="false"><span class="planet-marker" aria-hidden="true">T1E</span><span>TRAPPIST-1 e</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="Kepler-186 f" aria-pressed="false"><span class="planet-marker" aria-hidden="true">K186</span><span>Kepler-186 f</span></button>
+        <button type="button" class="planet-btn" data-ita-charge data-education-planet="TRAPPIST-1 e" aria-pressed="false"><span class="planet-marker" aria-hidden="true">T1E</span><span>TRAPPIST-1 e</span></button>
 
         <section id="education-system-worlds" class="education-system-worlds" aria-labelledby="education-system-worlds-title" hidden>
             <label id="education-system-worlds-title" for="education-world-select">Worlds in <span id="education-system-name">selected system</span></label>
@@ -566,6 +627,7 @@
             const desktop = matchMedia('(min-width: 761px)');
             const setOpen = open => {
                 if (!open && panel.contains(document.activeElement)) menu.focus();
+                if (!open) document.querySelector('svg.ita-charge-perimeter[data-ita-charge-target-group="data-education-planet"]')?.setAttribute('visibility', 'hidden');
                 panel.inert = !open;
                 panel.classList.toggle('active',open);
                 menu.setAttribute('aria-expanded',String(open));

@@ -1,8 +1,16 @@
 (() => {
   'use strict';
-  if (document.documentElement.dataset.itaChargeEngine === 'true') return;
+  // Scoped declarations opt in a semantic group. A later default declaration
+  // (for example, a lazy control surface) adds default coverage to the same engine.
+  const scope = document.currentScript?.getAttribute('data-ita-charge-scope') ?? null;
+  if (scope !== null && !/^data-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(scope)) return;
+  const already = window.__itaChargeRegisterScope;
+  if (typeof already === 'function') { already(scope); return; }
+  const scopes = new Set([scope]);
+  window.__itaChargeRegisterScope = value => scopes.add(value);
   document.documentElement.dataset.itaChargeEngine = 'true';
   const marker = '[data-ita-charge]';
+  const groupOf = element => [...scopes].find(value => value !== null && element.hasAttribute(value));
   const active = new Map();
   const SVG = 'http://www.w3.org/2000/svg';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,7 +22,7 @@
     if (!(target instanceof Element)) return null;
     const labelled = target.closest('label')?.control;
     const el = target.closest(marker) || (labelled?.matches(marker) ? labelled : null);
-    if (!el || !el.matches('a[href],button,summary,input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]')) return null;
+    if (!el || (!scopes.has(null) && !groupOf(el)) || !el.matches('a[href],button,summary,input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]')) return null;
     if (el.matches('summary')) {
       const details = el.parentElement;
       if (!details?.matches('details') || [...details.children].find(node => node.localName === 'summary') !== el) return null;
@@ -97,6 +105,8 @@
     const svg=document.createElementNS(SVG,'svg');
     const path=document.createElementNS(SVG,'path');
     svg.classList.add('ita-charge-perimeter');
+    const group = groupOf(el);
+    if (group) svg.dataset.itaChargeTargetGroup = group;
     svg.setAttribute('aria-hidden','true');
     svg.setAttribute('focusable','false');
     svg.setAttribute('preserveAspectRatio','none');

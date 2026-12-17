@@ -378,6 +378,7 @@
         const target = new URL(filename, script);
         target.search = script.search;
         const present = Array.from(document.querySelectorAll(tag+'['+attribute+']')).some(node => {
+          if (tag === 'script' && node.hasAttribute('data-ita-charge-scope')) return false;
           const existing = new URL(node[attribute], location.href);
           return existing.origin === target.origin && existing.pathname === target.pathname;
         });
