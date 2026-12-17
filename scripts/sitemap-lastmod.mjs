@@ -7,6 +7,7 @@ const REGISTRY = 'scripts/site-pages.mjs';
 const COMPILER = 'scripts/prepare-production-pages.mjs';
 const HEADER_FACTORY = 'scripts/shared-site-header.mjs';
 const ATLAS = 'navigation.js';
+const LOCALIZER = 'i18n.js';
 const optionalDecoration = new Set([
   'animations.js', 'cosmic-music-player.js', 'flight-field-worker.js',
   'ita-charge-outline.js', 'ita-universe-shell.js', 'stellar-lens.js',
@@ -208,6 +209,105 @@ function atlasDestinations(source) {
   return [[...paths].sort(), routeRule];
 }
 
+// Preference storage, requests, menu labels and focus rules are shared chrome.
+// Publication dates follow the localized material actually available on the page.
+function languageConfiguration(source) {
+  if (source == null) return undefined;
+  const languages = declaration(source, 'LANGUAGES');
+  const meta = declaration(source, 'PAGE_META_KEYS');
+  const bindings = declaration(source, 'PAGE_BINDINGS');
+  const map = name => declaration(source.replace(new RegExp(
+    String.raw`(^[ \t]*const ${name}\s*=\s*)new Map\s*\(`, 'm'), '$1'), name);
+  const common = map('COMMON_TEXT_KEYS');
+  const placeholders = map('COMMON_PLACEHOLDER_KEYS');
+  const validEntries = list => Array.isArray(list) && list.every(row =>
+    Array.isArray(row) && row.length === 2 && row.every(value => typeof value === 'string'));
+  if (!Array.isArray(languages) || !languages.length
+      || languages.some(row => !/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(row?.code ?? ''))
+      || !meta || Array.isArray(meta) || !bindings || Array.isArray(bindings)
+      || !validEntries(common) || !validEntries(placeholders)) return undefined;
+  return { locales: [...new Set(languages.map(row => row.code))].sort(), meta, bindings,
+    common: new Map(common), placeholders: new Map(placeholders) };
+}
+
+function plainText(s) {
+  const entities = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", hellip:'…', nbsp:' ' };
+  return s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, key) => {
+    if (key[0] !== '#') return entities[key.toLowerCase()] ?? whole;
+    const point = key[1].toLowerCase() === 'x' ? Number.parseInt(key.slice(2), 16) : Number(key.slice(1));
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+  }).trim();
+}
+
+function pageLanguageInput(html, pagePath, scripts) {
+  const clean = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const keys = new Set();
+  const readDeclaredKeys = text => {
+    for (const match of text.matchAll(/(?:^|[\s<])data-i18n(?:-(?:placeholder|aria-label|title))?\s*=\s*(['"])([\w.-]+)\1/g)) keys.add(match[2]);
+  };
+  readDeclaredKeys(clean);
+  // Inline and page-associated scripts may create matching markup after load.
+  for (const script of scripts) {
+    readDeclaredKeys(script);
+    for (const match of script.matchAll(/\b(?:window\.t|(?:window\.)?i18n(?:\(\))?\.t)\(\s*(['"])([\w.-]+)\1/g)) keys.add(match[2]);
+  }
+  const common = new Set();
+  for (const item of clean.matchAll(/<(button|a|label|h2|h3|option|[\w-]+\b[^>]*role=["']button["'])\b([^>]*)>([^<]*)<\//gi)) {
+    if (!attribute(item[2], 'data-i18n') && item[3]) common.add(plainText(item[3]));
+  }
+  const placeholders = new Set();
+  for (const item of clean.matchAll(/<(?:input|textarea)\b[^>]*>/gi)) {
+    const value = attribute(item[0], 'placeholder');
+    if (value && !attribute(item[0], 'data-i18n-placeholder')) placeholders.add(plainText(value));
+  }
+  return { filename: pagePath.split('/').at(-1), keys: [...keys], common: [...common].sort(), placeholders: [...placeholders].sort() };
+}
+
+function inferredKeys(config, page) {
+  const meta = config.meta[page.filename];
+  const bindings = config.bindings[page.filename] ?? [];
+  if (!Array.isArray(bindings)) return undefined;
+  return {
+    meta: typeof meta === 'string' ? meta : null,
+    bindings,
+    common: page.common.flatMap(name => config.common.has(name) ? [[name, config.common.get(name)]] : []),
+    placeholders: page.placeholders.flatMap(name => config.placeholders.has(name) ? [[name, config.placeholders.get(name)]] : []),
+  };
+}
+
+function localeProjection(source, page) {
+  const config = languageConfiguration(source);
+  if (!config) return undefined;
+  const inferred = inferredKeys(config, page);
+  const route = codeProjection(between(source, '  function currentFile(', '  class I18n'));
+  const render = between(source, '    resolve(', '    observeDynamicContent(');
+  if (!inferred || !route || !render) return undefined;
+  // These assignments may move as the menu lifecycle changes; a real
+  // change of direction rules still affects the localized output.
+  const languageAttribute = /document\.documentElement\.(?:lang|dir)\s*=\s*([^;\r\n]+);/g;
+  const stateLine = /^[ \t]*document\.documentElement\.(?:lang|dir)\s*=[^;\r\n]+;[ \t]*(?:\/\/[^\r\n]*)?\r?\n/gm;
+  const directions = [...source.matchAll(languageAttribute)]
+    .filter(match => match[0].startsWith('document.documentElement.dir'))
+    .map(match => match[1].trim());
+  return [config.locales, inferred, route,
+    codeProjection(render.replace(stateLine, '').replace(languageAttribute, '')), [...new Set(directions)].sort(), authoredDestinations(source)];
+}
+
+function localeBundleProjection(source, keys, dictionaries) {
+  if (!dictionaries.has(source)) {
+    let data;
+    try { data = JSON.parse(source); } catch {}
+    dictionaries.set(source, data && typeof data === 'object' && !Array.isArray(data) ? data : undefined);
+  }
+  const bundle = dictionaries.get(source);
+  if (!bundle) return undefined;
+  return keys.map(key => {
+    const value = key.split('.').reduce((object, part) =>
+      object != null && Object.hasOwn(object, part) ? object[part] : undefined, bundle);
+    return value == null ? null : String(value);
+  });
+}
+
 function compilerProjection(source, kind, pagePath) {
   // Partition the normal-page renderer and published lab renderer. Release
   // boilerplate/sitemap writing, XR dependency copies, and imports are not
@@ -336,10 +436,12 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
     return logByPath.get(file);
   }
   const fingerprints = new Map();
-  function changedAt(file, project, cacheKey) {
+  const localizedDictionaries = new Map();
+  const localizer = files.has(LOCALIZER) ? languageConfiguration(read('HEAD', LOCALIZER)) : undefined;
+  function changedAt(file, project, cacheKey, missing) {
     for (const [stamp, after, before] of snapshots(file)) {
       const cached = (source) => {
-        if (source === undefined) return undefined;
+        if (source === undefined) return missing;
         const key = file + '::' + cacheKey;
         if (!fingerprints.has(key)) fingerprints.set(key, new Map());
         const bySource = fingerprints.get(key);
@@ -386,7 +488,31 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
         if (files.has(dep) && !seen.has(dep)) { seen.add(dep); scoped.push(dep); }
       }
     }
-    const latestSource = readLog([...new Set(scoped)].filter(file => files.has(file) && file !== ATLAS), 1)[0];
+    const hasLocalizer = seen.has(LOCALIZER) && localizer;
+    const latestSource = readLog([...new Set(scoped)].filter(file =>
+      files.has(file) && file !== ATLAS && !(hasLocalizer && file === LOCALIZER)), 1)[0];
+    const localized = [];
+    if (hasLocalizer) {
+      const inline = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
+      const scripts = scoped.filter(file => /\.m?js$/i.test(file) && file !== LOCALIZER && files.has(file))
+        .map(file => read('HEAD', file) ?? '');
+      const input = pageLanguageInput(html, page.path, [...inline, ...scripts]);
+      localized.push(changedAt(LOCALIZER, source => localeProjection(source, input), 'locale:' + page.path));
+      const inferred = inferredKeys(localizer, input);
+      const keys = inferred && [...new Set([...input.keys,
+        ...(inferred.meta ? ['pages.' + inferred.meta + '.title', 'pages.' + inferred.meta + '.subtitle'] : []),
+        ...inferred.bindings.map(row => row[1]), ...inferred.common.map(row => row[1]),
+        ...inferred.placeholders.map(row => row[1]),
+      ].filter(key => typeof key === 'string'))].sort();
+      if (keys?.length) {
+        const keyScope = 'localized-content:' + keys.join(',');
+        for (const locale of localizer.locales) {
+          const file = 'translations/' + locale + '.json';
+          localized.push(changedAt(file,
+            source => localeBundleProjection(source, keys, localizedDictionaries), keyScope, keys.map(() => null)));
+        }
+      }
+    }
     const header = html.includes('data-shared-site-header="home-v1"') ? 'full'
       : html.includes('data-instrument-rail') ? 'rail' : html.includes('sky-utilities') ? 'controls' : null;
     const shared = [
@@ -402,6 +528,7 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
       header && changedAt('index.html', src => headerPart(src, header), header),
       header && changedAt(HEADER_FACTORY, src => sharedHeaderDestinations(src, header), header),
       seen.has(ATLAS) && changedAt(ATLAS, atlasDestinations, 'destinations'),
+      ...localized,
     ];
     const date = candidates.filter(Boolean).sort().at(-1)?.slice(0, 10);
     if (date) result.set(page.path, date);

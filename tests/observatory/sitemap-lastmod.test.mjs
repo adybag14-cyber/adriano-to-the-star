@@ -196,3 +196,96 @@ test('real Git: generic Atlas readiness, names and fallback do not redate articl
   assert.deepEqual(get(),dates(6,6,6));
   assert.equal(readFileSync(ancestor(f.cwd,'business-promise.html'),'utf8'),html.get(routes[2]));
 });
+
+const languageSource = (control = 'original', routeKey = 'first', direction = 'ltr', destination = '/routes', stateInRender = false) => `
+  const LANGUAGES = [{code:'en',name:'English'},{code:'es',name:'Español'},{code:'fr',name:'Français'}];
+  const COMMON_TEXT_KEYS = new Map([['Search','common.search'], ['Home','common.home']]);
+  const COMMON_PLACEHOLDER_KEYS = new Map([['Search...','common.search']]);
+  const PAGE_META_KEYS = {'b.html':'second'};
+  const PAGE_BINDINGS = {'a.html':[['main h1','pages.${routeKey}.title']]};
+  function currentFile() { return location.pathname.split('/').at(-1); }
+  class I18n {
+    init() { ${stateInRender ? '' : `document.documentElement.dir = '${direction}';`} this.createLanguageSwitcher(); }
+    resolve(key) { return this.entries[key]; }
+    bindLegacyContent(root) { this.bind(root); }
+    applyTranslations(root) {
+      document.documentElement.lang = this.currentLanguage;
+${stateInRender ? `      document.documentElement.dir = '${direction}'; // State belongs to current content.
+` : ''}      this.changeVisibleText(root);
+    }
+    observeDynamicContent() { this.observe(); }
+    createLanguageSwitcher() { return '${control}<a href="${destination}">Routes</a>'; }
+  }
+`;
+const bundles = (first = 'Primera', second = 'Segunda', unused = 'Otros') => JSON.stringify({
+  pages:{first:{title:first},second:{title:second},neighbour:{title:unused}},
+  common:{home:'Inicio', search:'Buscar'},
+});
+test('real Git: locale preference/menu maintenance and unapplied translation keys do not redate content', t => {
+  const f=fixture(); t.after(f.cleanup);
+  const generated = new Map(html);
+  const locale = '<script src="/i18n.js?v=verified"></script>';
+  generated.set(routes[0], page('<main><h1>First</h1><a href="/">Home</a></main>', locale+'<script src="entry.js"></script>'));
+  generated.set(routes[1], page('<main><h1>Second</h1><input placeholder="Search..."></main>',locale));
+  generated.set(routes[2], page('<main><h1>Editorial article control</h1><a href="/">Home</a></main>',locale));
+  const get = () => Object.fromEntries(pageLastModified(pages,generated,{cwd:f.cwd,labPaths:labs}));
+  f.commit(2,'introduce the content-bearing localization module and real translations',{
+    'a.html':generated.get(routes[0]), 'b.html':generated.get(routes[1]),
+    'i18n.js':languageSource(), 'translations/es.json':bundles()
+  });
+  assert.deepEqual(get(),dates(2,2,2));
+  f.commit(3,'next-day change only to preferences, focus and menu rendering',{ 'i18n.js':languageSource('storage and focus repair','first','ltr','/routes',true) });
+  assert.deepEqual(get(),dates(2,2,2));
+  f.commit(4,'edit an unrelated dictionary key and add a bundle with only unused keys',{
+    'translations/es.json':bundles(undefined,undefined,'No se utiliza'),
+    'translations/fr.json':JSON.stringify({unused:'Non utilisé'})
+  });
+  assert.deepEqual(get(),dates(2,2,2));
+  f.commit(5,'correct translated copy used on A only',{ 'translations/es.json':bundles('Primera corregida',undefined,'No se utiliza') });
+  assert.deepEqual(get(),dates(5,2,2));
+  f.commit(6,'change B authored lookup via new page material',{
+    'translations/es.json':bundles('Primera corregida','Segunda corregida','No se utiliza')
+  });
+  assert.deepEqual(get(),dates(5,6,2));
+  f.commit(7,'change genuine A-only title binding',{ 'i18n.js':languageSource('storage and focus repair','neighbour') });
+  assert.deepEqual(get(),dates(7,6,2));
+  f.commit(8,'change shared localization destination',{
+    'i18n.js':languageSource('storage and focus repair','neighbour','ltr','/verified-route')
+  });
+  assert.deepEqual(get(),dates(8,8,8));
+  f.commit(9,'change A-specific application logic',{ 'entry-copy.js':'export const copy = "observable content";' });
+  assert.deepEqual(get(),dates(9,8,8));
+  f.commit(10,'change normal page structured metadata',{
+    'scripts/prepare-production-pages.mjs':compiler(1,'Updated substantive shared structured metadata')
+  });
+  assert.deepEqual(get(),dates(10,10,10));
+  assert.equal(readFileSync(ancestor(f.cwd,'business-promise.html'),'utf8'),html.get(routes[2]));
+});
+
+test('real Git: localized shared labels, page-advertised accessible names and direction retain genuine dating', t => {
+  const f=fixture(); t.after(f.cleanup);
+  const generated = new Map(html);
+  const locale = '<script src="/i18n.js"></script>';
+  generated.set(routes[0], page('<main><button data-i18n-aria-label="tools.open">⋯</button></main>',locale));
+  generated.set(routes[1], page('<p>Unrelated article.</p>',locale));
+  generated.set(routes[2], page('<h1>Editorial control</h1><a href="/">Home</a>',locale));
+  const get = () => Object.fromEntries(pageLastModified(pages,generated,{cwd:f.cwd,labPaths:labs}));
+  const original = { common:{home:'Inicio'},tools:{open:'Abrir'} };
+  f.commit(2,'initial shared language capability',{
+    'i18n.js':languageSource(),
+    'translations/es.json':JSON.stringify(original),
+  });
+  assert.deepEqual(get(),dates(2,2,2));
+  f.commit(3,'update translated accessible name used only by A',{
+    'translations/es.json':JSON.stringify({...original,tools:{open:'Abrir el instrumento'}})
+  });
+  assert.deepEqual(get(),dates(3,2,2));
+  f.commit(4,'advance only uses of the translated common label',{
+    'translations/es.json':JSON.stringify({common:{home:'Página principal'},tools:{open:'Abrir el instrumento'}})
+  });
+  assert.deepEqual(get(),dates(3,2,4));
+  f.commit(5,'real writing direction change in localized document projection',{
+    'i18n.js':languageSource('unchanged','first','rtl')
+  });
+  assert.deepEqual(get(),dates(5,5,5));
+});
