@@ -9,6 +9,8 @@ class RuffleGamesManager {
         this.filteredGames = [];
         this.currentGame = null;
         this.rufflePlayer = null;
+        this.legacyPlayerSource = null;
+        this.legacyPlayerPending = null;
         this.debugMode = false;
         this.r2BaseUrl = (window.AppConfig && window.AppConfig.urls.r2Base) || 'https://starisdons-swf-worker.adybag14.workers.dev'; // Use config or fallback
         this.currentSort = 'name-asc'; // Default sort
@@ -546,6 +548,53 @@ class RuffleGamesManager {
             .replaceAll('>', '&gt;');
     }
 
+    async loadLegacyPlayer() {
+        if (this.legacyPlayerSource) return this.legacyPlayerSource;
+        if (this.legacyPlayerPending) return this.legacyPlayerPending;
+
+        const playerBase = new URL('./vendor/ruffle/0.8.0/', window.location.href);
+        const api = window.RufflePlayer ??= {};
+        const priorSource = api.sources?.local;
+        api.config = { ...api.config, polyfills: false, publicPath: playerBase.href };
+
+        const attempt = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = new URL('ruffle.js', playerBase).href;
+            script.integrity = 'sha384-QkUl27FYChnBloiwoEpIU1b1xXHyCq62i6CpX0taseumQpWzJjDjQAILMWBUBtTQ';
+            script.crossOrigin = 'anonymous';
+            script.dataset.legacyPlayer = 'ruffle-0.8.0';
+
+            const finish = (error, source) => {
+                clearTimeout(timer);
+                script.onload = script.onerror = null;
+                if (error) { script.remove(); reject(error); }
+                else resolve(source);
+            };
+            const timer = setTimeout(() => {
+                finish(new Error('The local legacy player took too long to load.'));
+            }, 15000);
+            script.onerror = () => finish(new Error('The verified local legacy player could not be loaded.'));
+            script.onload = () => {
+                const source = window.RufflePlayer?.sources?.local;
+                if (source === priorSource || source?.version !== '0.8.0+2026-11-19' || typeof source.createPlayer !== 'function') {
+                    finish(new Error('The local legacy player version could not be verified.'));
+                    return;
+                }
+                finish(null, source);
+            };
+            try { document.head.appendChild(script); }
+            catch { finish(new Error('The local legacy player could not be started.')); }
+        });
+
+        this.legacyPlayerPending = attempt;
+        try {
+            this.legacyPlayerSource = await attempt;
+            return this.legacyPlayerSource;
+        } finally {
+            if (this.legacyPlayerPending === attempt) this.legacyPlayerPending = null;
+        }
+    }
+
     async playGame(gameFile, gameName) {
         const launchId = ++this.launchSequence;
         this.loadAbortController?.abort();
@@ -591,15 +640,14 @@ class RuffleGamesManager {
             // Clear previous game
             gameContainer.innerHTML = '<div style="color: white; text-align: center; padding: 2rem;">Loading game...</div>';
 
-            // Check if Ruffle is available
+            // Confirm the archive file before fetching any player code.
             await this.checkAssetHeader(gameFile);
             if (launchId !== this.launchSequence) return;
-            if (!window.RufflePlayer) {
-                throw new Error('Ruffle player not loaded. Please refresh the page.');
-            }
+            gameContainer.firstElementChild.textContent = 'Preparing the local legacy player…';
+            const ruffle = await this.loadLegacyPlayer();
+            if (launchId !== this.launchSequence || signal.aborted) return;
 
-            // Create Ruffle player
-            const ruffle = window.RufflePlayer.newest();
+            // Create the player only for the still-current requested game.
             this.rufflePlayer?.remove();
             const player = ruffle.createPlayer();
             this.rufflePlayer = player;

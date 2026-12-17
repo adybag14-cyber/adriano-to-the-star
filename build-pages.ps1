@@ -159,6 +159,11 @@ $EngineAttributes = 'data-evidence-engine="1" data-evidence-release="' + $Engine
 $EngineDatabaseHtml = $EngineDatabaseHtml.Replace('data-evidence-engine="1"', $EngineAttributes)
 [System.IO.File]::WriteAllText($EngineDatabasePath, $EngineDatabaseHtml, [System.Text.UTF8Encoding]::new($false))
 
+# The Games page loads the stable self-hosted Ruffle runtime only after Play.
+# Stage verified npm-ci files, not the package registry or a browser CDN.
+& node scripts/vendor-ruffle.mjs
+if ($LASTEXITCODE -ne 0) { throw "Ruffle runtime vendoring failed. Run npm ci before the Pages build." }
+
 # Vendor the exact React runtime used by tracker.html. The production browser never
 # depends on a third-party CDN for the core tracker UI.
 $TrackerVendorFiles = @{
@@ -657,6 +662,10 @@ foreach ($ForbiddenText in $ForbiddenContent) {
         throw "Stale or unsafe homepage content remains in the Pages artifact: $ForbiddenText"
     }
 }
+
+# Recheck the exact runtime and legal notices after all page/asset transforms.
+& node scripts/vendor-ruffle.mjs --verify
+if ($LASTEXITCODE -ne 0) { throw "The final Pages Ruffle runtime failed verification." }
 
 $ProductionPageAuditor = "scripts\audit-production-pages.mjs"
 if (-not (Test-Path -LiteralPath $ProductionPageAuditor)) {
