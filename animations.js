@@ -327,10 +327,13 @@ class SmoothScroll {
     }
 
     init() {
-        document.querySelectorAll('a[href^="#"]:not([data-ita-native-fragment])').forEach((anchor) => {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        // Skip links always keep native history and focus. The media query is
+        // live, so a preference change takes effect on the very next click.
+        document.querySelectorAll('a[href^="#"]:not([data-ita-native-fragment]):not(.ita-skip-link)').forEach((anchor) => {
             anchor.addEventListener('click', (e) => {
                 const href = anchor.getAttribute('href');
-                if (href === '#') return;
+                if (href === '#' || reduceMotion.matches) return;
 
                 e.preventDefault();
                 const target = document.querySelector(href);
