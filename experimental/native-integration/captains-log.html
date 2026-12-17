@@ -50,8 +50,18 @@
         forced-color-adjust:none; color:ButtonText; background:ButtonFace; border-color:ButtonText;
       }
       .signal-log .draft-tools :is(button,textarea):focus-visible { outline-color:Highlight; }
+      body.signal-log #save-btn[data-ita-charge] {
+        forced-color-adjust:none;
+        transition:none !important;
+        color:ButtonText !important;
+        background:ButtonFace !important;
+        border-color:ButtonText !important;
+      }
+      body.signal-log #save-btn[data-ita-charge]:disabled { color:GrayText !important; }
     }
   </style>
+  <link rel="stylesheet" href="../../ita-charge-outline.css">
+  <script src="../../ita-charge-outline.js" defer></script>
 </head>
 <body class="signal-deck signal-log">
   <header class="signal-mast">
@@ -81,7 +91,7 @@
           <span id="status-msg" role="status">New entry</span>
         </div>
         <button type="button" id="open-btn" disabled>Open File…</button>
-        <button type="button" id="save-btn" disabled>Save</button>
+        <button type="button" id="save-btn" data-ita-charge disabled>Save</button>
         <button type="button" id="save-as-btn" disabled>Save As…</button>
       </div>
       <section class="draft-tools" id="draft-tools" aria-labelledby="draft-tools-title" hidden>
