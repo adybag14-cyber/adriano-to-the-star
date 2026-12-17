@@ -679,6 +679,9 @@ body[data-stellar-page="education"] #education-menu-toggle { width: 44px; height
 @media (max-width: 760px) {
   body[data-stellar-page="education"] { --sky-drawer-top: calc(104px + env(safe-area-inset-top,0px)); }
   body[data-stellar-page="education"] .sky-utilities { inset-inline: 0; margin-inline: auto; }
+  /* An open locale chooser may overlap the floating Atlas trigger on short screens.
+     Keep the chooser above that trigger (10001), below the Atlas dialog (10010). */
+  body[data-stellar-page="education"] > .sky-utilities:has(.ita-language-switcher.is-open) { z-index: 10002; }
   body[data-stellar-page="education"]:has(#ui-sidebar.active) .sky-utilities { visibility: hidden; pointer-events: none; }
   body[data-stellar-page="education"] #data-overlay {
     margin-inline: auto;
