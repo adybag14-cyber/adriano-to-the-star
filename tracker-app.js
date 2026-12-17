@@ -30,7 +30,31 @@
     const date = new Date(`${value.length === 10 ? value + 'T00:00:00Z' : value}`);
     return Number.isNaN(date.valueOf()) ? value : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
   }
-  function normalise(value) { return String(value || '').toLocaleLowerCase('en-GB').normalize('NFKD'); }
+  function normalise(value) {
+    return String(value ?? '').toLocaleLowerCase('en-GB').normalize('NFKD')
+      .replace(/['\u2018\u2019\u02bc]/g, '')
+      .replace(/[\u2010-\u2015\u2212]/g, '-')
+      .replace(/(\p{L})\s*-\s*(?=\d)/gu, '$1 ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function searchNeedle(value) {
+    if (!value.trim()) return '';
+    const needle = normalise(value);
+    return /[\p{L}\p{N}]/u.test(needle) ? needle : null;
+  }
+  function matchesSearch(text, needle) {
+    // Keep exact decimal tokens distinct while still supporting ordinary partial names.
+    const decimalAtStart = /^\d+\.\d/.test(needle);
+    const decimalAtEnd = /\d+\.\d+$/.test(needle);
+    for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
+      const before = text[i - 1] || '';
+      const after = text[i + needle.length] || '';
+      if (decimalAtStart && /[0-9.]/.test(before)) continue;
+      if (decimalAtEnd && /[0-9.]/.test(after)) continue;
+      return true;
+    }
+    return false;
+  }
   function externalLink(url, label, className) {
     return h('a', { href: url, target: '_blank', rel: 'external noopener noreferrer', className }, label, h('span', { 'aria-hidden': 'true' }, ' ↗'));
   }
@@ -276,16 +300,20 @@
     const [query, setQuery] = useState('');
     const [method, setMethod] = useState('all');
     const methods = useMemo(() => [...new Set(discoveries.map(item => item.method).filter(Boolean))].sort(), [discoveries]);
-    const filtered = useMemo(() => discoveries.filter(item => {
-      const text = normalise([item.planetName, item.hostName, item.facility, item.method].join(' '));
-      return text.includes(normalise(query)) && (method === 'all' || item.method === method);
-    }), [discoveries, query, method]);
+    const filtered = useMemo(() => {
+      const needle = searchNeedle(query);
+      if (needle === null) return [];
+      return discoveries.filter(item => {
+        const text = normalise([item.planetName, item.hostName, item.facility, item.method].join(' '));
+        return matchesSearch(text, needle) && (method === 'all' || item.method === method);
+      });
+    }, [discoveries, query, method]);
     return h('section', { className: 'tracker-discoveries', 'aria-labelledby': 'discoveries-title' },
       h('div', { className: 'tracker-section-heading' },
-        h('div', null, h('p', { className: 'tracker-overline' }, 'NASA MISSION DISCOVERY STREAM'), h('h2', { id: 'discoveries-title' }, 'Recently updated Kepler, K2, and TESS planets')),
+        h('div', null, h('p', { className: 'tracker-overline' }, 'NASA MISSION DISCOVERIES / ARCHIVE'), h('h2', { id: 'discoveries-title' }, 'Kepler, K2 and TESS discoveries in this snapshot')),
         externalLink(source.url, 'Open NASA Exoplanet Archive', 'tracker-primary-link')
       ),
-      h('p', { className: 'tracker-discovery-disclosure' }, '“NASA mission” refers to the discovery-facility field supplied by the archive. Confirmation frequently combines NASA mission observations with international follow-up; the exact facility and telescope fields are preserved below.'),
+      h('p', { className: 'tracker-discovery-disclosure' }, '“NASA mission” refers to the discovery-facility field supplied by the archive. Confirmation frequently combines NASA mission observations with international follow-up; the exact facility and telescope fields are preserved below. These are dated archive records, not a live discovery feed.'),
       h('div', { className: 'tracker-discovery-filters' },
         h('div', null, h('label', { htmlFor: 'discovery-search' }, 'Search discoveries'), h('input', { id: 'discovery-search', type: 'search', value: query, onChange: event => setQuery(event.target.value), placeholder: 'Planet, host, facility…' })),
         h('div', null, h('label', { htmlFor: 'discovery-method' }, 'Discovery method'), h('select', { id: 'discovery-method', value: method, onChange: event => setMethod(event.target.value) }, h('option', { value: 'all' }, 'All methods'), methods.map(value => h('option', { value, key: value }, value))))
@@ -347,7 +375,7 @@
       const table=document.getElementById('tracker-static-fallback');
       table?.setAttribute('hidden','');
       mount.setAttribute('aria-busy','false');
-      if (bootStatus) bootStatus.textContent='Interactive tracker loaded from the same-origin snapshot generated '+formatDate(data.generatedAt)+'.';
+      if (bootStatus) bootStatus.textContent='Interactive tracker loaded from the same-origin snapshot generated '+formatDate(data.generatedAt)+'. The file format was checked; this is not a live catalogue check.';
       document.body.dataset.trackerReady='true';
       return ()=>table?.removeAttribute('hidden');
     },[data.generatedAt]);
@@ -361,11 +389,12 @@
     const sceneApiRef = useRef(null);
 
     const filteredStars = useMemo(() => {
-      const needle = normalise(query);
+      const needle = searchNeedle(query);
+      if (needle === null) return [];
       const list = data.stars.filter(star => {
         const searchable = normalise([star.name, ...(star.aliases || []), ...(star.planets || []).map(planet => planet.name)].join(' '));
         const kindMatches = kind === 'all' || star.kind === kind || (kind === 'landmark' && star.kind === 'origin');
-        return star.distancePc <= maxDistance && kindMatches && searchable.includes(needle);
+        return star.distancePc <= maxDistance && kindMatches && matchesSearch(searchable, needle);
       });
       return list.sort((a, b) => {
         if (sort === 'name') return a.name.localeCompare(b.name);
@@ -389,7 +418,7 @@
     return h(React.Fragment, null,
       h('section', { className: 'tracker-app-shell', 'aria-label': 'Nearby star tracker application' },
         h('div', { className: 'tracker-app-status' },
-          h('div', null, h('span', { className: 'tracker-live-dot', 'aria-hidden': 'true' }), h('strong', null, 'Snapshot verified'), h('span', null, `Generated ${formatDate(data.generatedAt)}`)),
+          h('div', null, h('span', { className: 'tracker-live-dot', 'aria-hidden': 'true' }), h('strong', null, 'Archived snapshot loaded'), h('span', null, `Generated ${formatDate(data.generatedAt)}`)),
           h('div', null, h('span', null, `${data.statistics.sceneStars} systems`), h('span', null, `${data.statistics.scenePlanets} planets`), h('span', null, `archive through ${formatDate(data.statistics.latestArchiveUpdate)}`)),
           h('button', { type: 'button', onClick: () => setTutorialOpen(true) }, 'Open field tutorial')
         ),
