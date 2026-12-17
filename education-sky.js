@@ -97,7 +97,7 @@
       const panel=document.getElementById('data-overlay');
       if(!panel || document.getElementById('education-planet-details'))return;
       const content=node('div');content.id='education-planet-details';
-      for(const child of [...panel.children])if(!['planet-name','planet-context-label','education-unavailable-evidence'].includes(child.id))content.append(child);
+      for(const child of [...panel.children])if(!['planet-name','planet-context-label','education-unavailable-evidence','education-surface-status'].includes(child.id))content.append(child);
       const button=node('button','Show planet evidence','education-details-toggle');button.id='education-details-toggle';button.type='button';button.setAttribute('aria-controls',content.id);
       panel.append(button,content);
       const narrow=matchMedia('(max-width:760px)');let expanded=false;

@@ -204,10 +204,15 @@ class PlanetViewer {
         this.init();
         if (this.softwareRenderer) {
             new MutationObserver(() => {
-                if (!this.unavailableTarget && this.container.dataset.surfaceReady === 'true') {
-                    this.softwareRenderer.canvas.style.visibility = '';
+                const pending = this.surfaceLoad;
+                if (pending && this.container.dataset.surfaceReady === 'true') {
+                    this.revealSurface(pending.generation, pending.name);
                 }
             }).observe(this.container, { attributes: true, attributeFilter: ['data-surface-ready'] });
+            this.softwareRenderer.worker.addEventListener('error', () => {
+                const pending = this.surfaceLoad;
+                if (pending) this.surfaceFailed(pending.generation, pending.name);
+            });
         }
         const syncMotion = () => {
             this.prefersReducedMotion = Boolean(this.motionQuery?.matches || window.__itaMotionPaused);
@@ -389,6 +394,9 @@ class PlanetViewer {
         this.currentPlanet = null;
         this.unavailableTarget = label;
         this.loadGeneration++;
+        this.surfaceLoad = null;
+        this.surfaceFrame = null;
+        this.surfaceNotice('none');
         clearTimeout(this.textureLoadTimer);
         this.textureLoadTimer = null;
         const software = this.softwareRenderer;
@@ -454,6 +462,87 @@ class PlanetViewer {
         panel.hidden = !unavailable;
     }
 
+    surfaceNotice(state, name) {
+        this.container.dataset.surfaceState = state;
+        let notice = document.getElementById('education-surface-status');
+        if (!notice && (state === 'loading' || state === 'unavailable')) {
+            const context = document.getElementById('planet-context-label');
+            if (!context) return;
+            notice = document.createElement('div');
+            notice.id = 'education-surface-status';
+            const text = document.createElement('p');
+            text.setAttribute('role', 'status');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'planet-btn';
+            retry.textContent = 'Retry surface';
+            retry.addEventListener('click', () => {
+                if (!this.currentPlanet || this.container.dataset.surfaceState !== 'unavailable') return;
+                const heading = document.getElementById('planet-name');
+                if (heading) {
+                    heading.tabIndex = -1;
+                    heading.focus({ preventScroll: true });
+                }
+                this.loadPlanet(this.currentPlanet);
+            });
+            notice.append(text, retry);
+            context.after(notice);
+        }
+        if (!notice) return;
+        const [text, retry] = notice.children;
+        notice.hidden = state !== 'loading' && state !== 'unavailable';
+        retry.hidden = state !== 'unavailable';
+        const evidenceToggle = document.getElementById('education-details-toggle');
+        if (evidenceToggle) evidenceToggle.style.marginTop = state === 'unavailable' ? '6px' : '';
+        text.textContent = state === 'loading' ? `Loading surface for ${name}…`
+            : state === 'unavailable' ? `Surface unavailable for ${name}. No substitute is shown.` : '';
+    }
+
+    beginSurface(generation, name, config) {
+        const view = config.planetaryModel ? 'Hypothetical 3D model' : 'Interactive 3D view';
+        const loadingLabel = `Loading visual surface for ${name}.`;
+        this.surfaceFrame = null;
+        this.surfaceLoad = { generation, name, loadingLabel, readyLabel: `${view} of ${config.data.name}. ${config.data.desc}` };
+        const canvas = this.softwareRenderer?.canvas || this.renderer?.domElement;
+        if (canvas) canvas.style.visibility = 'hidden';
+        this.container.dataset.surfaceReady = 'false';
+        delete this.container.dataset.surfaceWidth;
+        delete this.container.dataset.cloudsReady;
+        this.container.setAttribute('aria-label', loadingLabel);
+        this.surfaceNotice('loading', name);
+        // Only the initial Earth load can show the correct static Blue Marble poster.
+        if (generation !== 1 || name !== 'Earth') this.container.classList.add('education-renderer-ready');
+    }
+
+    isPendingSurface(generation, name) {
+        return this.surfaceLoad?.generation === generation && this.currentPlanet === name
+            && !this.unavailableTarget && !this.skyOnly && this.container.dataset.surfaceState === 'loading';
+    }
+
+    revealSurface(generation, name, width) {
+        if (!this.isPendingSurface(generation, name)) return;
+        const canvas = this.softwareRenderer?.canvas || this.renderer?.domElement;
+        if (width) this.container.dataset.surfaceWidth = String(width);
+        if (canvas) canvas.style.visibility = '';
+        this.container.dataset.surfaceReady = 'true';
+        this.container.setAttribute('aria-label', this.surfaceLoad.readyLabel);
+        this.container.classList.add('education-renderer-ready');
+        this.surfaceNotice('ready', name);
+    }
+
+    surfaceFailed(generation, name) {
+        if (!this.isPendingSurface(generation, name)) return;
+        this.surfaceFrame = null;
+        this.container.dataset.surfaceReady = 'false';
+        const canvas = this.softwareRenderer?.canvas || this.renderer?.domElement;
+        if (canvas) canvas.style.visibility = 'hidden';
+        delete this.container.dataset.surfaceWidth;
+        delete this.container.dataset.cloudsReady;
+        this.container.setAttribute('aria-label', `Surface unavailable for ${name}. No substitute is shown.`);
+        this.container.classList.add('education-renderer-ready');
+        this.surfaceNotice('unavailable', name);
+    }
+
     createCatalogPlanet(name) {
         const target = this.appearanceModel?.resolveTarget?.(name);
         return target ? this.appearanceModel.toViewerConfig(target) : null;
@@ -477,24 +566,27 @@ class PlanetViewer {
         this.unavailableTarget = null;
         this.currentPlanet = resolvedName;
         this.syncEvidenceCard(false);
-        if (this.renderer) this.renderer.domElement.style.visibility = '';
         this.requestRender();
         const generation = ++this.loadGeneration;
-        if (resolvedName !== 'Earth') this.container?.classList.add('education-renderer-ready');
+        this.beginSurface(generation, resolvedName, config);
         this.updateDataOverlay(config.data);
         const textureCredit = document.getElementById('solar-texture-credit');
         if (textureCredit) textureCredit.hidden = resolvedName === 'Earth' || Boolean(config.planetaryModel);
         this.updatePlanetSelection(resolvedName);
-        if (this.container) {
-            const viewLabel = config.planetaryModel ? 'Hypothetical 3D model' : 'Interactive 3D view';
-            this.container.setAttribute('aria-label', `${viewLabel} of ${config.data.name}. ${config.data.desc}`);
-        }
 
         clearTimeout(this.textureLoadTimer);
         this.textureLoadTimer = null;
 
         if (this.softwareRenderer) {
-            this.softwareRenderer.load(config, resolvedName);
+            this.softwareRenderer.load(config, resolvedName).then(() => {
+                // This shared renderer reports a failed decode/request through the container
+                // label. Read it only after its own load has settled and before another
+                // selection is allowed to change this generation's outcome.
+                if (this.isPendingSurface(generation, resolvedName)
+                    && this.container.getAttribute('aria-label') !== this.surfaceLoad.loadingLabel) {
+                    this.surfaceFailed(generation, resolvedName);
+                }
+            }).catch(() => this.surfaceFailed(generation, resolvedName));
             document.dispatchEvent(new CustomEvent('education-planet-change', {
                 detail: { name: resolvedName, config, model: config.planetaryModel || null }
             }));
@@ -573,7 +665,6 @@ class PlanetViewer {
                 }
                 mesh.material.color.setHex(0xffffff);
                 mesh.material.needsUpdate = true;
-            this.requestRender();
                 const image = texture.image || {};
                 mesh.userData.surfaceImage = {
                     src: `generated://${model.planetId}/${model.modelVersion}`,
@@ -588,7 +679,9 @@ class PlanetViewer {
                     spatialConstraint: model.evidence.spatialConstraint,
                     generatedFromSnapshot: model.generatedFromSnapshot
                 };
-            }
+                this.surfaceFrame = { generation, name: resolvedName, width: mesh.userData.surfaceImage.width };
+                this.requestRender();
+            } else this.surfaceFailed(generation, resolvedName);
             mesh.userData.planetaryModel = model;
             mesh.userData.displayRadiusNormalised = true;
             mesh.userData.physicalRadiusEarth = model.physical.radiusEarth;
@@ -610,12 +703,18 @@ class PlanetViewer {
 
         if (!config.texture) return;
 
-        const applySurface = (texture, sourceUrl) => {
-            if (generation !== this.loadGeneration || this.currentPlanet !== resolvedName || this.planetMesh !== mesh) return;
-            const sourceImage = texture.image;
-            if (sourceImage && sourceImage.width !== sourceImage.height * 2) {
+        const applySurface = (texture, sourceUrl, onInvalid) => {
+            if (!this.isPendingSurface(generation, resolvedName) || this.planetMesh !== mesh) {
                 texture.dispose();
-                throw new Error(`Invalid planet map projection for ${resolvedName}: expected a complete 2:1 equirectangular map.`);
+                return;
+            }
+            const image = texture.image || {};
+            const width = image.naturalWidth || image.width;
+            const height = image.naturalHeight || image.height;
+            if (!width || !height || width !== height * 2) {
+                texture.dispose();
+                onInvalid();
+                return;
             }
             configureTexture(texture);
             mesh.material.map?.dispose?.();
@@ -626,16 +725,11 @@ class PlanetViewer {
                 mesh.material.bumpScale = 0.002;
             }
             mesh.material.needsUpdate = true;
-            this.requestRender();
-            const image = texture.image || {};
             mesh.userData.surfaceImage = {
-                src: sourceUrl,
-                width: image.naturalWidth || image.width || 0,
-                height: image.naturalHeight || image.height || 0,
-                anisotropy: texture.anisotropy,
-                nativeTexture: true
+                src: sourceUrl, width, height, anisotropy: texture.anisotropy, nativeTexture: true
             };
-            this.container?.classList.add('education-renderer-ready');
+            this.surfaceFrame = { generation, name: resolvedName, width };
+            this.requestRender();
 
             if (resolvedName === 'Earth' && config.clouds) this.loadCloudLayer(config.clouds, generation, mesh.geometry);
         };
@@ -643,24 +737,14 @@ class PlanetViewer {
         const standardUrl = config.texture;
         const preferredUrl = this.hdTexturesEnabled && config.textureHd ? config.textureHd : standardUrl;
         this.textureLoadTimer = setTimeout(() => {
-            if (generation !== this.loadGeneration || this.currentPlanet !== resolvedName || this.planetMesh !== mesh) return;
+            const stillPending = () => this.isPendingSurface(generation, resolvedName) && this.planetMesh === mesh;
+            if (!stillPending()) return;
             const loader = new THREE.TextureLoader();
-            const loadStandard = () => loader.load(
-                standardUrl,
-                (texture) => applySurface(texture, standardUrl),
-                undefined,
-                () => console.info(`Texture unavailable for ${resolvedName}; keeping deterministic fallback surface.`)
-            );
-            loader.load(
-                preferredUrl,
-                (texture) => applySurface(texture, preferredUrl),
-                undefined,
-                () => {
-                    if (generation !== this.loadGeneration || this.currentPlanet !== resolvedName || this.planetMesh !== mesh) return;
-                    if (preferredUrl !== standardUrl) loadStandard();
-                    else console.info(`Texture unavailable for ${resolvedName}; keeping deterministic fallback surface.`);
-                }
-            );
+            const fail = () => this.surfaceFailed(generation, resolvedName);
+            const loadMap = (url, onInvalid) => {
+                if (stillPending()) loader.load(url, texture => applySurface(texture, url, onInvalid), undefined, onInvalid);
+            };
+            loadMap(preferredUrl, preferredUrl === standardUrl ? fail : () => loadMap(standardUrl, fail));
         }, 80);
     }
 
@@ -814,6 +898,11 @@ class PlanetViewer {
             if (this.renderer && this.scene && this.camera) {
                 this.renderer.render(this.scene, this.camera);
                 this.renderedFrames++;
+                if (this.surfaceFrame) {
+                    const { generation, name, width } = this.surfaceFrame;
+                    this.surfaceFrame = null;
+                    this.revealSurface(generation, name, width);
+                }
             }
             if (!this.prefersReducedMotion) this.requestRender();
         } catch (error) {
