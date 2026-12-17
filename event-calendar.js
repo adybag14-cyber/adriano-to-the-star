@@ -88,6 +88,9 @@ class EventCalendar {
                         <p class="archive-dayline-date" hidden></p>
                     </div>
                 </div>
+                <p class="event-source-note calendar-time-zone-note" id="calendar-time-zone-note">
+                    Dates and times use your browser’s timezone: ${this.escapeHtml(this.localTimeZone())}. Source timestamps are UTC.
+                </p>
                 <div class="calendar-view" id="calendar-view">
                     <!-- Calendar will be rendered here -->
                 </div>
@@ -508,7 +511,7 @@ class EventCalendar {
                                 <p>${this.escapeHtml(event.description || '')}</p>
                                 <div class="event-meta">
                                     <span class="event-type">${event.type}</span>
-                                    <span class="event-time">${this.formatTime(event.date)}</span>
+                                    <time class="event-time" datetime="${event.date.toISOString()}">${this.formatLocalEventTime(event.date)}</time>
                                 </div>
                             </div>
                         </button>
@@ -607,6 +610,29 @@ class EventCalendar {
         });
     }
 
+    localTimeZone() {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'browser local time';
+    }
+
+    eventUtcOffset(date) {
+        const minutes = -date.getTimezoneOffset();
+        const sign = minutes < 0 ? '-' : '+';
+        const absolute = Math.abs(minutes);
+        const two = number => String(number).padStart(2, '0');
+        return 'UTC' + sign + two(Math.floor(absolute / 60)) + ':' + two(absolute % 60);
+    }
+
+    formatLocalEventTime(date) {
+        return this.formatTime(date) + ' (' + this.eventUtcOffset(date) + ')';
+    }
+
+    formatArchiveUtc(date) {
+        return new Intl.DateTimeFormat('en-US', {
+            month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric',
+            minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short'
+        }).format(date);
+    }
+
     /**
      * Select a date
      */
@@ -634,14 +660,15 @@ class EventCalendar {
                 <h3 id="event-details-title">${this.escapeHtml(event.title)}</h3>
                 <div class="event-details-meta">
                     <span class="event-type-badge ${event.type}">${event.type}</span>
-                    <span class="event-date-full">${event.date.toLocaleDateString('en-US', {
+                    <time class="event-date-full" datetime="${event.date.toISOString()}">${event.date.toLocaleDateString('en-US', {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit'
-        })}</span>
+            day: 'numeric'
+        })}, ${this.formatLocalEventTime(event.date)} local time</time>
+                    <span class="event-source-note event-archived-utc">Source UTC:
+                        <time datetime="${event.date.toISOString()}">${this.formatArchiveUtc(event.date)}</time>
+                    </span>
                 </div>
                 <div class="event-description">
                     ${this.escapeHtml(event.description || 'No description available.')}
