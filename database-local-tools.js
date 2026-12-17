@@ -86,21 +86,14 @@
     status(`${label(planet)} ${index === -1 ? 'saved in' : 'removed from'} browser-local favourites.`);
   }
 
-  function comparePlanet(reference) {
+  function comparePlanet(reference, _planet, opener) {
     const feature = window.databaseAdvancedFeatures;
     const planet = window.databaseInstance?.findPlanet(reference);
     if (!planet || !feature) { status('Comparison is still loading. Please try again.'); return; }
     feature.toggleComparison(recordKey(planet));
     const names = feature.comparisonList.map(key => window.databaseInstance.findPlanet(key)).filter(Boolean).map(label);
     status(names.length ? `Comparison selection: ${names.join(', ')}. Open Compare to view the table.` : 'Comparison selection cleared.');
-    document.querySelectorAll('.planet-card[data-record-id]').forEach(card => {
-      const button = card.querySelector('.compare-btn');
-      if (!button) return;
-      const selected = feature.comparisonList.includes(card.dataset.recordId);
-      button.textContent = selected ? 'Selected' : 'Compare';
-      button.setAttribute('aria-pressed', String(selected));
-    });
-    if (names.length >= 2) feature.showComparison();
+    if (names.length >= 2) feature.showComparison(opener);
   }
 
   function claimPlanet(reference) {

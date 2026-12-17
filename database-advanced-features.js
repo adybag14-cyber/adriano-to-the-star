@@ -402,30 +402,20 @@ class DatabaseAdvancedFeatures {
         this.showNotification(`Exported ${data.length} planets to JSON`, 'success');
     }
 
-    // Create comparison button
+    // Keep comparison independent of the retired catalogue export controls.
     createComparisonButton() {
-        const container = document.getElementById('nasa-data-container');
-        if (!container) return;
-
-        const comparisonHTML = `
-            <div style="margin-bottom: 1rem; text-align: right;">
-                <button id="compare-planets-btn" style="background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.75rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600; margin-left: 0.5rem;">
-                    ⚖️ Compare (${this.comparisonList.length})
-                </button>
-            </div>
-        `;
-
-        const exportBtn = document.getElementById('export-data-btn');
-        if (exportBtn) {
-            exportBtn.insertAdjacentHTML('afterend', comparisonHTML);
-        }
-
-        const compareBtn = document.getElementById('compare-planets-btn');
-        if (compareBtn) {
-            compareBtn.addEventListener('click', () => {
-                this.showComparison();
-            });
-        }
+        const anchor = document.getElementById('search-performance-status');
+        if (!anchor || document.getElementById('compare-planets-btn')) return;
+        const rail = document.createElement('div');
+        rail.className = 'comparison-entry';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'compare-planets-btn';
+        button.textContent = 'Compare selected (0)';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.addEventListener('click', event => this.showComparison(event.currentTarget));
+        rail.append(button);
+        anchor.before(rail);
     }
 
     toggleComparison(kepid) {
@@ -447,125 +437,130 @@ class DatabaseAdvancedFeatures {
     updateComparisonButton() {
         const btn = document.getElementById('compare-planets-btn');
         if (btn) {
-            btn.textContent = `⚖️ Compare (${this.comparisonList.length})`;
+            btn.textContent = `Compare selected (${this.comparisonList.length})`;
         }
+        document.querySelectorAll('.planet-card[data-record-id] .compare-btn').forEach(button => {
+            const selected = this.comparisonList.includes(button.closest('[data-record-id]').dataset.recordId);
+            button.textContent = selected ? 'Selected' : 'Compare';
+            button.setAttribute('aria-pressed', String(selected));
+        });
         const viewer = document.getElementById('view-3d-btn');
         if (viewer && viewer.getAttribute('aria-busy') !== 'true') viewer.disabled = this.comparisonList.length === 0;
     }
 
-    showComparison() {
-        if (this.comparisonList.length === 0) {
-            this.showNotification('No planets selected for comparison. Click the ⚖️ button on planets to add them!', 'info');
+    comparisonRows(planets) {
+        const text = value => value == null || value === '' ? 'Not reported' : String(value);
+        const number = (value, digits) => value != null && value !== '' && Number.isFinite(Number(value))
+            ? Number(value).toFixed(digits) : 'Not reported';
+        const cell = (label, read) => [label, ...planets.map(read)];
+        const rows = [
+            cell('Kepler host star ID (KEPID)', p => text(p.kepid)),
+            cell('Status in catalogue snapshot', p => text(p.status)),
+            cell('Type', p => text(p.type)),
+            cell('Radius (Earth radii)', p => number(p.radius, 2)),
+            cell('Mass (Earth masses)', p => number(p.mass, 2)),
+            cell('Distance (light years)', p => number(p.distance, 0)),
+            cell('Discovery year', p => text(p.disc_year)),
+            cell('Browser-local teaching claim', p => ({
+                available: 'Open for a teaching claim',
+                claimed: 'Claimed in this browser'
+            })[p.availability] || 'Not reported')
+        ];
+        if (planets.some(p => this.db.hasLaterDispositionCheck(p))) {
+            rows.splice(2, 0, cell('Later source check', p => this.db.hasLaterDispositionCheck(p)
+                ? 'Sources disagree. See Details.' : 'No later check shown here'));
+        }
+        return rows;
+    }
+
+    comparisonName(planet) {
+        return planet.kepler_name || planet.kepoi_name || (planet.kepid == null ? this.db.recordKey(planet) : `KOI-${planet.kepid}`);
+    }
+
+    showComparison(opener) {
+        if (!this.comparisonList.length) {
+            this.showNotification('No planets selected for comparison. Use Compare on a planet card first.', 'info');
             return;
         }
-
+        if (document.getElementById('comparison-modal')?.open) return;
         const planets = this.comparisonList.map(key => this.db.findPlanet(key)).filter(Boolean);
-        document.getElementById('comparison-modal')?.remove();
-
-        const modal = document.createElement('div');
+        if (!planets.length) {
+            this.showNotification('The selected records are unavailable in this snapshot.', 'info');
+            return;
+        }
+        const openerKey = opener?.closest('[data-record-id]')?.dataset.recordId;
+        const modal = document.createElement('dialog');
         modal.id = 'comparison-modal';
-        modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 10000; overflow-y: auto; padding: 2rem;';
+        modal.className = 'database-comparison-dialog';
+        modal.dataset.selectionSize = String(planets.length);
+        modal.setAttribute('aria-labelledby', 'comparison-title');
+        modal.setAttribute('aria-describedby', 'comparison-description');
         modal.innerHTML = `
-            <div style="max-width: 1400px; margin: 0 auto; background: rgba(0, 0, 0, 0.8); border: 2px solid #ba944f; border-radius: 15px; padding: 2rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-                    <h2 style="color: #ba944f; margin: 0;">⚖️ Planet Comparison</h2>
-                    <button onclick="document.getElementById('comparison-modal').remove()" style="background: transparent; border: none; color: white; font-size: 2rem; cursor: pointer;">×</button>
-                </div>
-                <div style="overflow-x: auto;">
-                    <table style="width: 100%; border-collapse: collapse; color: white;">
-                        <thead>
-                            <tr style="background: rgba(186, 148, 79, 0.2);">
-                                <th style="padding: 1rem; border: 1px solid rgba(186, 148, 79, 0.3); text-align: left;">Property</th>
-                                ${planets.map(p => `<th style="padding: 1rem; border: 1px solid rgba(186, 148, 79, 0.3); text-align: center;">${p.kepler_name || p.kepoi_name || `KOI-${p.kepid}`}</th>`).join('')}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>KEPID</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.kepid}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Status</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.status || 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Type</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.type || 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Radius (Earth)</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.radius ? p.radius.toFixed(2) : 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Mass (Earth)</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.mass ? p.mass.toFixed(2) : 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Distance (ly)</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.distance ? p.distance.toFixed(0) : 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Discovery Year</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.disc_year || 'N/A'}</td>`).join('')}
-                            </tr>
-                            <tr>
-                                <td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2);"><strong>Availability</strong></td>
-                                ${planets.map(p => `<td style="padding: 0.75rem; border: 1px solid rgba(186, 148, 79, 0.2); text-align: center;">${p.availability || 'available'}</td>`).join('')}
-                            </tr>
-                        </tbody>
+            <header class="comparison-heading">
+                <h2 id="comparison-title">Planet comparison</h2>
+                <button type="button" class="comparison-dismiss" autofocus>Close</button>
+            </header>
+            <div class="comparison-content">
+                <p id="comparison-description">Status describes the catalogue snapshot, not current consensus. Teaching claims are browser-local labels, not ownership or scientific availability.</p>
+                ${planets.length > 2 ? '<p class="comparison-scroll-hint">Scroll the table sideways if some columns are off screen.</p>' : ''}
+                <div class="comparison-table-scroll" role="region" aria-label="Scrollable planet comparison table" tabindex="0">
+                    <table>
+                        <caption>Fields from the selected catalogue records</caption>
+                        <thead></thead>
+                        <tbody></tbody>
                     </table>
                 </div>
-                <div style="margin-top: 1.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-                    <button id="export-comparison-btn" style="padding: 0.75rem 2rem; background: rgba(74, 222, 128, 0.2); border: 2px solid rgba(74, 222, 128, 0.5); color: #4ade80; border-radius: 10px; cursor: pointer; font-weight: 600;">
-                        📥 Export CSV
-                    </button>
-                    <button id="share-comparison-btn" style="padding: 0.75rem 2rem; background: rgba(96, 165, 250, 0.2); border: 2px solid rgba(96, 165, 250, 0.5); color: #60a5fa; border-radius: 10px; cursor: pointer; font-weight: 600;">
-                        🔗 Share
-                    </button>
-                    <button onclick="document.getElementById('comparison-modal').remove()" style="padding: 0.75rem 2rem; background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: white; border-radius: 10px; cursor: pointer;">
-                        Close
-                    </button>
+                <div class="comparison-actions">
+                    <button type="button" id="export-comparison-btn">Export CSV</button>
+                    <button type="button" id="share-comparison-btn">Share</button>
                 </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-
-        // Add export functionality
-        const exportBtn = document.getElementById('export-comparison-btn');
-        if (exportBtn) {
-            exportBtn.addEventListener('click', () => this.exportComparison(planets));
+            </div>`;
+        const cell = (row, tag, text, scope) => {
+            const element = document.createElement(tag);
+            element.textContent = text;
+            if (scope) element.scope = scope;
+            row.append(element);
+        };
+        const table = modal.querySelector('table');
+        const columnHeader = table.tHead.insertRow();
+        for (const name of ['Property', ...planets.map(p => this.comparisonName(p))]) {
+            cell(columnHeader, 'th', name, 'col');
         }
-
-        // Add share functionality
-        const shareBtn = document.getElementById('share-comparison-btn');
-        if (shareBtn) {
-            shareBtn.addEventListener('click', () => this.shareComparison(planets));
+        for (const [label, ...values] of this.comparisonRows(planets)) {
+            const row = table.tBodies[0].insertRow();
+            if (label === 'Status in catalogue snapshot') row.className = 'comparison-snapshot-status';
+            cell(row, 'th', label, 'row');
+            for (const value of values) cell(row, 'td', value);
         }
-
-        // Add visual charts/graphs
+        const close = modal.querySelector('.comparison-dismiss');
+        close.addEventListener('click', () => modal.close());
+        modal.addEventListener('close', () => {
+            modal.remove();
+            const replacement = openerKey && [...document.querySelectorAll('article[data-record-id]')]
+                .find(card => card.dataset.recordId === openerKey)?.querySelector('.compare-btn');
+            const target = opener?.isConnected ? opener
+                : replacement || document.getElementById(openerKey ? 'planet-search' : 'compare-planets-btn')
+                    || document.getElementById('planet-search');
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            const inView = rect.top >= 0 && rect.bottom <= window.innerHeight;
+            target.focus({ preventScroll: inView });
+        }, { once: true });
+        modal.querySelector('#export-comparison-btn').addEventListener('click', () => this.exportComparison(planets));
+        modal.querySelector('#share-comparison-btn').addEventListener('click', () => this.shareComparison(planets, modal));
         this.addComparisonCharts(modal, planets);
+        document.body.append(modal);
+        modal.showModal();
     }
 
     /**
-     * Export comparison data to CSV
+     * Export the same labelled comparison shown in the dialog.
      */
     exportComparison(planets) {
-        const headers = ['Property', ...planets.map(p => p.kepler_name || p.kepoi_name || `KOI-${p.kepid}`)];
-        const rows = [
-            ['KEPID', ...planets.map(p => p.kepid)],
-            ['Status', ...planets.map(p => p.status || 'N/A')],
-            ['Type', ...planets.map(p => p.type || 'N/A')],
-            ['Radius (Earth)', ...planets.map(p => p.radius ? p.radius.toFixed(2) : 'N/A')],
-            ['Mass (Earth)', ...planets.map(p => p.mass ? p.mass.toFixed(2) : 'N/A')],
-            ['Distance (ly)', ...planets.map(p => p.distance ? p.distance.toFixed(0) : 'N/A')],
-            ['Discovery Year', ...planets.map(p => p.disc_year || 'N/A')],
-            ['Availability', ...planets.map(p => p.availability || 'available')]
-        ];
-
-        const csv = [headers, ...rows].map(row =>
+        const headers = ['Property', ...planets.map(p => this.comparisonName(p))];
+        const csv = [headers, ...this.comparisonRows(planets)].map(row =>
             row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
         ).join('\n');
-
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -573,14 +568,13 @@ class DatabaseAdvancedFeatures {
         a.download = `planet-comparison-${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-
         this.showNotification('Comparison exported to CSV!', 'success');
     }
 
     /**
      * Share comparison via Web Share API or clipboard
      */
-    async shareComparison(planets) {
+    async shareComparison(planets, modal) {
         const planetNames = planets.map(p => p.kepler_name || p.kepoi_name || `KOI-${p.kepid}`).join(', ');
         const shareText = `Planet Comparison: ${planetNames}`;
         const shareUrl = `${window.location.origin}${window.location.pathname}?comparison=${encodeURIComponent(planets.map(p => this.db.recordKey(p)).join(','))}`;
@@ -593,15 +587,18 @@ class DatabaseAdvancedFeatures {
             await navigator.clipboard.writeText(shareUrl);
             this.showNotification('Comparison link copied to clipboard!', 'success');
         } catch (error) {
-            if (error.name === 'AbortError') return;
-            const input = document.createElement('input');
-            input.readOnly = true;
+            if (error.name === 'AbortError' || !modal?.open) return;
+            let input = modal.querySelector('.comparison-share-url');
+            if (!input) {
+                input = document.createElement('input');
+                input.className = 'comparison-share-url';
+                input.readOnly = true;
+                input.setAttribute('aria-label', 'Comparison URL to copy');
+                modal.querySelector('.comparison-actions').after(input);
+            }
             input.value = shareUrl;
-            input.setAttribute('aria-label', 'Comparison URL to copy');
-            input.style.cssText = 'display:block;width:100%;margin:1rem 0;padding:.75rem;color:#e2f8ff;background:#102030;';
-            document.getElementById('comparison-modal')?.append(input);
-            input.focus(); input.select();
-            this.showNotification('Select and copy the comparison URL shown below the table.', 'info');
+            input.focus();
+            input.select();
         }
     }
 
@@ -609,71 +606,49 @@ class DatabaseAdvancedFeatures {
      * Add visual charts/graphs to comparison modal
      */
     addComparisonCharts(modal, planets) {
-        const chartsContainer = document.createElement('div');
-        chartsContainer.style.cssText = 'margin-top: 2rem; padding: 1.5rem; background: rgba(0, 0, 0, 0.5); border-radius: 10px;';
-        chartsContainer.innerHTML = `
-            <h3 style="color: #ba944f; margin-bottom: 1rem;">📊 Visual Comparison</h3>
-            <div id="comparison-charts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
-                <!-- Charts will be added here -->
-            </div>
-        `;
-
-        const modalContent = modal.querySelector('div[style*="max-width"]');
-        if (modalContent) {
-            modalContent.appendChild(chartsContainer);
-        }
-
-        const chartsDiv = document.getElementById('comparison-charts');
-        if (!chartsDiv) return;
-
-        // Radius comparison chart
-        const radiusChart = this.createBarChart('Radius (Earth Radii)', planets, 'radius', '#4ade80');
-        chartsDiv.appendChild(radiusChart);
-
-        // Mass comparison chart
-        const massChart = this.createBarChart('Mass (Earth Masses)', planets, 'mass', '#60a5fa');
-        chartsDiv.appendChild(massChart);
-
-        // Distance comparison chart
-        const distanceChart = this.createBarChart('Distance (Light Years)', planets, 'distance', '#f59e0b');
-        chartsDiv.appendChild(distanceChart);
+        const section = document.createElement('section');
+        section.className = 'comparison-chart-section';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Visual comparison';
+        const grid = document.createElement('div');
+        grid.id = 'comparison-charts';
+        grid.append(
+            this.createBarChart('Radius (Earth radii)', planets, 'radius', '#4ade80'),
+            this.createBarChart('Mass (Earth masses)', planets, 'mass', '#60a5fa'),
+            this.createBarChart('Distance (light years)', planets, 'distance', '#f59e0b')
+        );
+        section.append(heading, grid);
+        modal.querySelector('.comparison-content').append(section);
     }
 
-    /**
-     * Create a simple bar chart for comparison
-     */
     createBarChart(title, planets, property, color) {
-        const chartDiv = document.createElement('div');
-        chartDiv.style.cssText = 'background: rgba(0, 0, 0, 0.3); padding: 1rem; border-radius: 8px; border: 1px solid rgba(186, 148, 79, 0.3);';
-
+        const chart = document.createElement('div');
+        chart.className = 'comparison-chart';
+        chart.style.setProperty('--comparison-chart-ink', color);
+        const heading = document.createElement('h4');
+        heading.textContent = title;
+        chart.append(heading);
         const maxValue = Math.max(...planets.map(p => p[property] || 0), 1);
-        const chartHeight = 200;
-
-        let chartHTML = `<h4 style="color: ${color}; margin: 0 0 1rem 0; font-size: 1rem;">${title}</h4>`;
-        chartHTML += `<div style="display: flex; flex-direction: column; gap: 0.5rem;">`;
-
-        planets.forEach(planet => {
-            if (!planet) return;
-            const value = planet[property] || 0;
-            const percentage = maxValue > 0 ? (value / maxValue) * 100 : 0;
-            const planetName = String(planet.kepler_name || planet.kepoi_name || `KOI-${planet.kepid || 'Unknown'}`);
-
-            chartHTML += `
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <div style="min-width: 120px; font-size: 0.85rem; color: rgba(255,255,255,0.8);">${planetName.substring(0, 15)}</div>
-                    <div style="flex: 1; height: 24px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; position: relative;">
-                        <div style="height: 100%; width: ${percentage}%; background: ${color}; transition: width 0.5s ease;"></div>
-                        <div style="position: absolute; top: 50%; left: 8px; transform: translateY(-50%); font-size: 0.75rem; color: white; font-weight: 600;">
-                            ${value ? value.toFixed(2) : 'N/A'}
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-
-        chartHTML += `</div>`;
-        chartDiv.innerHTML = chartHTML;
-        return chartDiv;
+        for (const planet of planets) {
+            const value = planet[property];
+            const row = document.createElement('div');
+            row.className = 'comparison-chart-row';
+            const name = document.createElement('span');
+            name.textContent = this.comparisonName(planet);
+            const track = document.createElement('span');
+            track.className = 'comparison-chart-track';
+            track.setAttribute('aria-hidden', 'true');
+            const fill = document.createElement('span');
+            fill.style.width = Math.min(100, Math.max(0, ((value || 0) / maxValue) * 100)) + '%';
+            track.append(fill);
+            const measure = document.createElement('span');
+            measure.className = 'comparison-chart-value';
+            measure.textContent = value == null || value === '' || !Number.isFinite(Number(value))
+                ? 'Not reported' : Number(value).toFixed(2);
+            row.append(name, measure, track);
+            chart.append(row);
+        }
+        return chart;
     }
 
     // Create notification system

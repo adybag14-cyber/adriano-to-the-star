@@ -354,7 +354,7 @@ class OptimizedDatabase {
             } else if (btn.classList.contains('bookmark-btn')) {
                 if (typeof window.toggleBookmark === 'function') window.toggleBookmark(kepid, planet);
             } else if (btn.classList.contains('compare-btn')) {
-                if (typeof window.addToComparison === 'function') window.addToComparison(kepid, planet);
+                if (typeof window.addToComparison === 'function') window.addToComparison(kepid, planet, btn);
             }
         });
     }
@@ -2197,6 +2197,7 @@ class OptimizedDatabase {
                 const snapshotCheck = this.hasLaterDispositionCheck(planet);
                 const isClaiming = window.databaseInstance && window.databaseInstance.isClaiming === true;
                 const isAvailable = planet.availability === 'available';
+                const comparisonSelected = window.databaseAdvancedFeatures?.comparisonList.includes(this.recordKey(planet)) ?? false;
                 const cardIndex = i;
                 const visualKey = `${planet.kepoi_name || ''}|${planet.kepler_name || ''}|${planet.kepid || cardIndex}`;
                 let visualSeed = 2166136261;
@@ -2264,7 +2265,7 @@ class OptimizedDatabase {
                             <button class="habitability-btn ita-card-action" data-kepid="${planet.kepid}" type="button">Habitability</button>
                         </div>
                         <div class="ita-card-utility-actions">
-                            <button class="compare-btn ita-card-utility" data-kepid="${planet.kepid}" type="button">Compare</button>
+                            <button class="compare-btn ita-card-utility" data-kepid="${planet.kepid}" type="button" aria-pressed="${comparisonSelected}">${comparisonSelected ? 'Selected' : 'Compare'}</button>
                             <button class="bookmark-btn ita-card-utility" data-kepid="${planet.kepid}" type="button">Save</button>
                             <button class="claim-button ita-card-utility ita-card-claim" data-kepid="${planet.kepid}" type="button" ${!isAvailable || isClaiming ? 'disabled' : ''}>${isClaiming ? 'Claiming&hellip;' : isAvailable ? 'Claim world' : 'Claimed'}</button>
                         </div>
