@@ -5,21 +5,55 @@
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Fluid Nebula v5 | Volumetric Gas and Dust</title>
         <link rel="stylesheet" href="nebula-v5.css" />
+        <style>
+body[data-fluid-view] [hidden] {display:none!important}
+body[data-fluid-view]:not([data-fluid-view="ready"]) :is(#nebula,#nebula-telemetry,#stellar-lab-visibility) {visibility:hidden}
+body[data-fluid-view]:not([data-fluid-view="ready"]) .nebula-command-deck > a {display:none}
+body[data-fluid-view]:not([data-fluid-view="ready"]) .nebula-controls {
+    inline-size:min(25rem,calc(100vw - 24px));
+    max-block-size:min(16rem,calc(100dvh - 78px));
+}
+#fluid-still,#fluid-still-native {
+    position:fixed;inset:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center;pointer-events:none;
+}
+.fluid-recovery {
+    padding:.68rem .85rem .8rem;overflow:auto;overscroll-behavior:contain;
+    color:#dee8f7;background:rgba(4,8,17,.82);
+}
+.fluid-recovery strong {display:block;color:#f5e5cf;font:650 .75rem/1.35 ui-monospace,monospace;letter-spacing:.1em}
+.fluid-recovery p {margin:.46rem 0 .24rem;color:#cad9eb;font:450 .86rem/1.43 system-ui,sans-serif}
+.fluid-recovery nav {display:flex;flex-wrap:wrap;gap:.15rem .9rem}
+.fluid-recovery a {display:inline-flex;align-items:center;min-height:44px;color:#e4f3ff;text-underline-offset:.24em}
+.fluid-recovery a:focus-visible {outline:2px solid #eaf5ff;outline-offset:2px}
+@media(forced-colors:active) {
+    .fluid-recovery {color:CanvasText;background:Canvas}
+    .fluid-recovery :is(strong,p) {color:CanvasText}
+    .fluid-recovery a {color:LinkText}
+    .fluid-recovery a:focus-visible {outline-color:Highlight}
+}
+        </style>
     </head>
-    <body>
+    <body data-fluid-view="static">
         <main>
             <canvas id="nebula" aria-label="Interactive nebula gas and dust simulation"></canvas>
+            <img id="fluid-still" hidden width="768" height="544" decoding="async" data-local-src="fluid-seed618-still.webp" alt="Static false-colour simulation: two bright orange gas ridges inside blue dust. Not a telescope image.">
+            <noscript><img id="fluid-still-native" width="768" height="544" decoding="async" src="fluid-seed618-still.webp" alt="Static false-colour simulation: two bright orange gas ridges inside blue dust. Not a telescope image."></noscript>
         </main>
         <aside class="nebula-controls" aria-labelledby="nebula-title">
             <header class="nebula-command-deck">
                 <a href="../../projects.html">← Back to Projects</a>
                 <div class="nebula-command-line">
                     <h1 id="nebula-title">Fluid Nebula <span>V5</span></h1>
-                    <button id="pause-nebula" type="button" aria-pressed="false">Pause simulation</button>
+                    <button id="pause-nebula" hidden type="button" aria-pressed="false">Pause simulation</button>
                 </div>
-                <p class="nebula-scroll-cue" id="nebula-scroll-cue"><span class="nebula-mode-unset">Fluid study</span><span class="nebula-mode-cpu">CPU compatibility path</span><span class="nebula-mode-gpu">WebGL2 volume renderer</span><span class="nebula-mode-failed">Renderer unavailable</span> <span aria-hidden="true">·</span> Scroll for tuning <span aria-hidden="true">↓</span></p>
+                <p class="nebula-scroll-cue" id="nebula-scroll-cue" hidden><span class="nebula-mode-unset">Fluid study</span><span class="nebula-mode-cpu">CPU compatibility path</span><span class="nebula-mode-gpu">WebGL2 volume renderer</span><span class="nebula-mode-failed">Renderer unavailable</span> <span aria-hidden="true">·</span> Scroll for tuning <span aria-hidden="true">↓</span></p>
             </header>
-            <div class="nebula-scroll-body" role="region" aria-label="Fluid simulation settings" aria-describedby="nebula-scroll-cue" tabindex="0">
+            <section id="fluid-recovery" class="fluid-recovery" aria-labelledby="fluid-recovery-title">
+                <strong id="fluid-recovery-title">STATIC SIMULATION IMAGE</strong>
+                <p id="fluid-recovery-message" role="status">The interactive study needs JavaScript and a supported renderer. This is an illustrated software frame, not a telescope image.</p>
+                <nav aria-label="Fluid study recovery"><a href="../../projects.html">Back to Projects</a><a href="./index.html">Retry Fluid Nebula</a></nav>
+            </section>
+            <div class="nebula-scroll-body" hidden role="region" aria-label="Fluid simulation settings" aria-describedby="nebula-scroll-cue" tabindex="0">
             <p>Drag through the cloud to stir gas and dust.</p>
             <label for="quality">Simulation detail</label
             ><select id="quality">
@@ -62,6 +96,119 @@
             </div>
         </aside>
         <div id="nebula-telemetry" aria-live="off"></div>
-        <script type="module" src="nebula-v5.js"></script>
+        <script id="fluid-live-module" type="module" src="nebula-v5.js"></script>
+        <script>
+            (() => {
+                const body = document.body;
+                const panel = document.querySelector('main');
+                const module = document.getElementById('fluid-live-module');
+                const controls = document.querySelector('.nebula-scroll-body');
+                const pause = document.getElementById('pause-nebula');
+                const cue = document.getElementById('nebula-scroll-cue');
+                const runtime = document.getElementById('nebula-status');
+                const fallback = document.getElementById('fluid-recovery');
+                const label = document.getElementById('fluid-recovery-title');
+                const message = document.getElementById('fluid-recovery-message');
+                const still = document.getElementById('fluid-still');
+                let raster = null, timer, clearing = null;
+                const gate = view => {body.dataset.fluidView = view;};
+                const cancelDetach = () => {
+                    if (clearing) fallback.removeEventListener('focusout',clearing);
+                    clearing = null;
+                };
+                const hideControls = () => {
+                    const active = document.activeElement;
+                    controls.hidden = pause.hidden = cue.hidden = true;
+                    return active === pause || controls.contains(active);
+                };
+                const restoreIntoRecovery = () => fallback.querySelector('a[href="./index.html"]').focus({preventScroll:true});
+                const showStill = reason => {
+                    clearTimeout(timer);
+                    cancelDetach();
+                    gate('static');
+                    const restore = hideControls();
+                    label.textContent = 'STATIC SIMULATION IMAGE';
+                    if (!still.hasAttribute('src')) still.src = still.dataset.localSrc;
+                    still.hidden = false;
+                    fallback.hidden = false;
+                    message.textContent = reason;
+                    if (restore) restoreIntoRecovery();
+                };
+                const waiting = () => {
+                    clearTimeout(timer);
+                    cancelDetach();
+                    gate('waiting');
+                    const restore = hideControls();
+                    label.textContent = 'WAITING FOR THE RENDERER';
+                    message.textContent = 'Controls appear after the simulator draws its first frame.';
+                    fallback.hidden = false;
+                    if (restore) restoreIntoRecovery();
+                    timer = setTimeout(() => showStill('The renderer is taking longer to start. This is a verified software still, not a telescope image.'), 4600);
+                };
+                const ready = () => {
+                    if (body.dataset.fluidView === 'ready') return;
+                    clearTimeout(timer);
+                    gate('ready');
+                    still.hidden = true;
+                    controls.hidden = pause.hidden = cue.hidden = false;
+                    if (!fallback.contains(document.activeElement)) fallback.hidden = true;
+                    else {
+                        label.textContent = 'RENDERER READY';
+                        message.textContent = 'Continue to the tuning controls, or follow the link you are on.';
+                        clearing = event => {
+                            if (!fallback.contains(event.relatedTarget)) {
+                                fallback.hidden = true;
+                                cancelDetach();
+                            }
+                        };
+                        fallback.addEventListener('focusout',clearing);
+                    }
+                };
+                const failure = () => {
+                    const text = runtime.textContent.trim();
+                    if (pause.disabled || text.startsWith('The CPU fluid worker could not start')) {
+                        frameObserver.disconnect();
+                        showStill('The interactive renderer is unavailable. This is a verified software still, not a telescope image.');
+                        return true;
+                    }
+                    return false;
+                };
+                const inspect = () => {
+                    if (!raster || failure()) return;
+                    const renderer = raster.dataset.renderer;
+                    if ((renderer === 'cpu-fluid-v5' || renderer === 'webgl2-fluid-v5') && Number(raster.dataset.frames) > 0) {
+                        frameObserver.disconnect();
+                        ready();
+                    }
+                };
+                const frameObserver = new MutationObserver(records => {
+                    if (records.some(record => record.target === raster)) inspect();
+                });
+                const watch = () => {
+                    const next = panel.querySelector('#nebula');
+                    if (!next || next === raster) return;
+                    const copied = raster && raster.dataset.frames === next.dataset.frames && Number(next.dataset.frames) > 0;
+                    if (raster && body.dataset.fluidView === 'ready') waiting();
+                    raster = next;
+                    frameObserver.disconnect();
+                    frameObserver.observe(raster,{attributes:true,attributeFilter:['data-frames']});
+                    if (!copied) inspect();
+                    else failure();
+                };
+                waiting();
+                new MutationObserver(watch).observe(panel,{childList:true});
+                new MutationObserver(failure).observe(runtime,{childList:true,characterData:true,subtree:true});
+                module.addEventListener('error',() => {
+                    frameObserver.disconnect();
+                    showStill('The simulation code did not load. This is a verified software still, not a telescope image.');
+                },{once:true});
+                still.addEventListener('error',() => {
+                    still.hidden = true;
+                    label.textContent = 'STATIC IMAGE UNAVAILABLE';
+                    message.textContent = 'The local still could not load. Retry the study or return to Projects.';
+                });
+                watch();
+            })();
+        </script>
     </body>
 </html>

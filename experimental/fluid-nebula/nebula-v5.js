@@ -192,6 +192,7 @@ class FluidNebulaV5 {
             }
     }
     resize() {
+        if (this.mode === 'cpu' && !this.worker) return;
         const dpr = Math.min(devicePixelRatio || 1, 2);
         this.canvas.style.width = '100%';
         this.canvas.style.height = '100%';
