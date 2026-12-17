@@ -147,6 +147,7 @@
         .member-workspace-links small,#member-view-status { color:CanvasText!important; }
         .member-profile-deck .member-action:focus-visible,body[data-stellar-page="members"] .member-dialog button[type=submit]:focus-visible { outline-color:Highlight; }
       }
+        #member-claim-link { display:inline-flex; align-items:center; min-block-size:44px; overflow-wrap:anywhere; text-decoration:underline; }
     </style>
     <script src="csrf-protection.js" defer></script>
     <script src="security-audit-logging.js" defer></script>
@@ -175,6 +176,7 @@
         <section class="content-section member-profile-section" aria-label="Browser-local profile and tools">
             <div class="content-container">
                 <p id="member-view-status" role="status"></p>
+                <p id="member-claim-recovery" hidden><a id="member-claim-link" href="database.html">Open World Database</a></p>
                 <div id="logged-out-view" class="member-profile-deck member-profile-guest">
                     <div>
                         <p class="member-profile-index">I.T.A. / PROFILE CHECKPOINT</p>
@@ -351,6 +353,7 @@
             const user = authManager.getCurrentUser();
             presentLocalProfile(user);
             document.getElementById('member-view-status').textContent = user ? '' : 'Signed out of this browser-local profile.';
+            document.getElementById('member-claim-recovery').hidden = true;
             if (!user) {
                 closeMemberDialog(activeMemberDialog);
                 document.querySelectorAll('.member-dialog input[type="password"]').forEach(input => { input.value = ''; });
@@ -358,38 +361,114 @@
             }
         });
 
-        // Auth and the established claim-return flow retain their original behavior.
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof authManager !== 'undefined') {
-                setTimeout(() => {
-                    const user = authManager.getCurrentUser();
-                    presentLocalProfile(user);
-                    if (user) {
-                        // Check if there's a redirect after login
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const redirect = urlParams.get('redirect');
-                        const claimKepid = urlParams.get('claim') || sessionStorage.getItem('pendingClaim');
+        const claimHandoffKey = 'pendingClaim';
+        const maxHandoffAge = 10 * 60 * 1000;
 
-                        if (redirect === 'database' && claimKepid) {
-                            sessionStorage.removeItem('pendingClaim');
-                            // Redirect back to database with claim parameter
-                            window.location.href = 'database.html?claim=' + claimKepid;
-                        }
-                    } else {
-                        // Check if we need to show login modal for redirect
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const redirect = urlParams.get('redirect');
-                        const claimKepid = urlParams.get('claim');
-                        if (redirect === 'database' && claimKepid) {
-                            sessionStorage.setItem('pendingClaim', claimKepid);
-                            // Auto-show login modal after a short delay
-                            setTimeout(() => {
-                                openMemberDialog('login');
-                            }, 500);
-                        }
-                    }
-                }, 100);
+        function validCatalogueId(id) {
+            return typeof id === 'string' && id.length <= 64 &&
+                /^(?:K[0-9]{5}\.[0-9]{2}|(?:eu|nea)-[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(id);
+        }
+
+        function catalogueDestination(id) {
+            const destination = new URL('database.html', location.href);
+            if (destination.origin !== location.origin || !/^https?:$/.test(destination.protocol)) return null;
+            if (validCatalogueId(id)) destination.searchParams.set('claim', id);
+            return destination;
+        }
+
+        function catalogueIntent() {
+            const query = new URLSearchParams(location.search);
+            const directions = query.getAll('redirect');
+            if (!directions.includes('database')) return { kind: 'none' };
+            if (directions.length !== 1) return { kind: 'invalid' };
+            const identifiers = query.getAll('claim');
+            if (!identifiers.length) return { kind: 'saved' };
+            if (identifiers.length !== 1 || !validCatalogueId(identifiers[0])) return { kind: 'invalid' };
+            return { kind: 'explicit', id: identifiers[0] };
+        }
+
+        function rememberCatalogueIntent(id) {
+            try {
+                sessionStorage.setItem(claimHandoffKey, JSON.stringify({
+                    version: 1, origin: location.origin, route: 'database', id, savedAt: Date.now()
+                }));
+            } catch { /* An explicit return does not depend on tab storage. */ }
+        }
+
+        function inspectCatalogueHandoff() {
+            try {
+                const raw = sessionStorage.getItem(claimHandoffKey);
+                if (raw === null) return { raw, id: null };
+                let saved;
+                try { saved = JSON.parse(raw); } catch { return { raw, id: null }; }
+                const now = Date.now();
+                if (!saved || saved.version !== 1 || saved.origin !== location.origin || saved.route !== 'database' ||
+                    !validCatalogueId(saved.id) || !Number.isSafeInteger(saved.savedAt) ||
+                    saved.savedAt > now || now - saved.savedAt > maxHandoffAge) return { raw, id: null };
+                return { raw, id: saved.id };
+            } catch { return { raw: null, id: null, blocked: true }; }
+        }
+
+        function consumeCatalogueHandoff(saved) {
+            try {
+                if (sessionStorage.getItem(claimHandoffKey) !== saved.raw) return false;
+                sessionStorage.removeItem(claimHandoffKey);
+                return true;
+            } catch { return false; }
+        }
+
+        function showCatalogueRecovery(message, id, moveFocus) {
+            const recovery = document.getElementById('member-claim-recovery');
+            const link = document.getElementById('member-claim-link');
+            const destination = catalogueDestination(id);
+            document.getElementById('member-view-status').textContent = message;
+            if (!destination) return;
+            link.href = destination.href;
+            link.textContent = id ? 'Continue saved teaching claim: ' + id : 'Open World Database';
+            recovery.hidden = false;
+            if (moveFocus) link.focus({ preventScroll: true });
+        }
+
+        function finishCatalogueReturn(intent, afterAction = false) {
+            if (intent.kind === 'none') return false;
+            if (intent.kind === 'explicit') {
+                const destination = catalogueDestination(intent.id);
+                const saved = inspectCatalogueHandoff();
+                // The explicit request supersedes the optional slot. Only remove the exact
+                // value we just read; a blocked removal must not change the destination.
+                if (saved.raw !== null) consumeCatalogueHandoff(saved);
+                if (destination) {
+                    location.href = destination.href;
+                    return true;
+                }
+            } else if (intent.kind === 'saved') {
+                const saved = inspectCatalogueHandoff();
+                if (saved.id && consumeCatalogueHandoff(saved)) {
+                    showCatalogueRecovery('A recent catalogue return is available. The link continues the saved browser-local teaching claim.', saved.id, afterAction);
+                    return true;
+                }
             }
+            showCatalogueRecovery('The catalogue return could not be verified. No local claim was saved here.', null, afterAction);
+            return true;
+        }
+
+        // Authentication remains authoritative; this is only the optional catalogue navigation.
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof authManager === 'undefined') return;
+            setTimeout(() => {
+                const user = authManager.getCurrentUser();
+                presentLocalProfile(user);
+                const intent = catalogueIntent();
+                if (user) finishCatalogueReturn(intent);
+                else if (intent.kind === 'explicit') {
+                    rememberCatalogueIntent(intent.id);
+                    setTimeout(() => {
+                        if (!authManager.getCurrentUser() && !activeMemberDialog) openMemberDialog('login');
+                    }, 500);
+                } else if (intent.kind === 'invalid') {
+                    showCatalogueRecovery('The catalogue return could not be verified. No local claim was saved here.', null, false);
+                }
+            }, 100);
         });
 
         async function handleLogin(event) {
@@ -406,17 +485,7 @@
             if (result.success) {
                 closeMemberDialog(memberDialogs.login);
 
-                // Check for redirect after login
-                const urlParams = new URLSearchParams(window.location.search);
-                const redirect = urlParams.get('redirect');
-                const claimKepid = urlParams.get('claim') || sessionStorage.getItem('pendingClaim');
-
-                if (redirect === 'database' && claimKepid) {
-                    sessionStorage.removeItem('pendingClaim');
-                    window.location.href = 'database.html?claim=' + claimKepid;
-                } else {
-                    location.reload();
-                }
+                if (!finishCatalogueReturn(catalogueIntent(), true)) location.reload();
             } else {
                 alert(result.error || 'Login failed. Please check your credentials.');
             }
@@ -454,17 +523,7 @@
                 if (result.success) {
                     closeMemberDialog(memberDialogs.register);
 
-                    // Check for redirect after registration
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const redirect = urlParams.get('redirect');
-                    const claimKepid = urlParams.get('claim') || sessionStorage.getItem('pendingClaim');
-
-                    if (redirect === 'database' && claimKepid) {
-                        sessionStorage.removeItem('pendingClaim');
-                        window.location.href = 'database.html?claim=' + claimKepid;
-                    } else {
-                        location.reload();
-                    }
+                    if (!finishCatalogueReturn(catalogueIntent(), true)) location.reload();
                 } else {
                     alert(result.error || 'Registration failed. Please try again.');
                 }
