@@ -122,13 +122,38 @@
     status.className = 'db-hero-status';
     status.innerHTML = '<span class="db-status-chip"><i></i> Research snapshot</span><span class="db-status-chip" data-observatory-hero-count>Verifying catalogue</span><span class="db-status-chip">Browser-local tools</span>';
     hero.appendChild(status);
-    window.ObservatoryCatalogue?.load().then(meta => {
-      const count = status.querySelector('[data-observatory-hero-count]');
-      if (count) count.textContent = `${meta.manifest.statistics.objects.toLocaleString()} indexed objects`;
-    }).catch(() => {
-      const count = status.querySelector('[data-observatory-hero-count]');
-      if (count) count.textContent = 'Limited Kepler snapshot';
-    });
+    const count = status.querySelector('[data-observatory-hero-count]');
+    const setCount = message => {
+      if (count && count.textContent !== message) count.textContent = message;
+    };
+    const statistics = document.getElementById('data-visualization');
+    const observer = new MutationObserver(syncCatalogueStatus);
+    function syncCatalogueStatus() {
+      const db = window.databaseInstance;
+      const source = db?.catalogueSummary?.source;
+      if (source === 'unavailable') {
+        setCount('Catalogue unavailable');
+        observer.disconnect();
+        return false;
+      }
+      // The chip describes searchable records, never a preliminary fetch.
+      if (!document.getElementById('planet-search') || !db?.allData?.length) return false;
+      if (source === 'combined') setCount(`${db.allData.length.toLocaleString()} indexed objects`);
+      else if (source === 'kepler') setCount('Limited Kepler snapshot');
+      else return false;
+      observer.disconnect();
+      document.removeEventListener('ita:database-ready', syncCatalogueStatus);
+      return true;
+    }
+    document.addEventListener('ita:database-ready', syncCatalogueStatus);
+    if (statistics) observer.observe(statistics, { childList: true });
+    if (typeof window.initDatabase !== 'function') {
+      setCount('Catalogue search unavailable');
+    } else if (!syncCatalogueStatus() && window.databaseInstance?.catalogueSummary?.source !== 'unavailable') {
+      // Preserve the existing warm-up and quick transient recovery opportunity.
+      // Its response must never override the search's authoritative outcome.
+      window.ObservatoryCatalogue?.load().catch(() => {});
+    }
   }
 
   // The legacy player forces itself expanded on every page. On the information-dense
