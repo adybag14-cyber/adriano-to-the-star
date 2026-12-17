@@ -214,6 +214,12 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
  }
 }
 
+
+#vault-page-controls:not([data-pages-ready]):not(:target) { display:none; }
+#vault-page-controls [hidden] { display:none!important; }
+#vault-page-controls:not([data-pages-ready]):target { display:block; }
+#vault-page-controls:not([data-pages-ready]) .vault-pager-standby { margin:0; }
+#vault-page-controls .vault-pager-standby a { display:inline-flex;align-items:center;min-height:44px;margin-inline-end:.6rem; }
     </style>
 </head>
 <body>
@@ -275,6 +281,16 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
                 <a id="vault-pagination-jump" href="#vault-page-controls" aria-label="Skip to page controls" hidden>Page controls</a>
             </div>
             <div id="games-grid" class="games-grid"></div>
+            <nav id="vault-page-controls" class="games-pager" tabindex="-1" aria-label="Games archive pages">
+                <div class="vault-pager-standby">
+                    <p id="vault-pager-standby-status" role="status">Page controls appear after the catalogue loads. If the tools don’t start, open the title list or reload. Paging needs JavaScript.</p>
+                    <a href="games.html">Reload archive page</a>
+                    <a href="games-manifest.json">Open title list (JSON)</a>
+                </div>
+                <button type="button" data-page="previous" disabled hidden>Previous</button>
+                <span id="vault-page-number" aria-live="polite" hidden></span>
+                <button type="button" data-page="next" disabled hidden>Next</button>
+            </nav>
                 <a href="https://mega.nz/folder/loEEwSyK#jSp-o-9ZdcUbV9aXlKd3AA" target="_blank" rel="noopener noreferrer" class="cta-button" style="margin-top: 2rem;">
                     Download from MEGA
                 </a>

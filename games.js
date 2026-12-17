@@ -21,7 +21,76 @@ class RuffleGamesManager {
         this.archiveSequence = 0;
         this.archiveController = null;
         this.launchSequence = 0;
+        this.initialPagerEntry = this.trackPagerFragmentEntry();
+        window.addEventListener('pagehide', () => this.rememberPagerReloadPosition());
         this.init();
+    }
+
+    rememberPagerReloadPosition() {
+        const pager = document.getElementById('vault-page-controls');
+        if (!pager?.matches(':target')) return;
+        const bounds = pager.getBoundingClientRect();
+        const atPager = document.activeElement === pager && bounds.top >= 0 && bounds.bottom <= innerHeight;
+        // The only hint is when this tab last left the focused, visible pager.
+        // No URL, browser history, catalogue data, or preference is written.
+        try {
+            if (atPager) sessionStorage.setItem('ita:games:pager-reload', String(Date.now()));
+            else sessionStorage.removeItem('ita:games:pager-reload');
+        } catch { /* Native restoration still works without a hint. */ }
+    }
+
+    takePagerReloadHint() {
+        try {
+            const key = 'ita:games:pager-reload';
+            const hint = sessionStorage.getItem(key);
+            if (hint === null) return false;
+            // Consume even an unused hint. An inaccessible removal, old token,
+            // or timestamp from another navigation cannot authorize scrolling.
+            sessionStorage.removeItem(key);
+            if (!/^\d{13}$/.test(hint)) return false;
+            const written = Number(hint);
+            const age = Date.now() - written;
+            return age >= 0 && age < 15000 && Math.abs(written - performance.timeOrigin) < 2000;
+        } catch { return false; }
+    }
+
+    trackPagerFragmentEntry() {
+        const pager = document.getElementById('vault-page-controls');
+        const navigation = performance.getEntriesByType('navigation')[0];
+        const freshReloadHint = this.takePagerReloadHint();
+        // Let the browser restore actual history traversals, including an
+        // intentionally different viewport on the same fragment.
+        if (!pager || location.hash !== '#' + pager.id || navigation?.type === 'back_forward') return null;
+        const reloadWasAtPager = navigation?.type === 'reload' && freshReloadHint;
+        if (navigation?.type === 'reload' && !reloadWasAtPager) return null;
+        const controller = new AbortController();
+        const options = { capture: true, passive: true, signal: controller.signal };
+        const leave = () => controller.abort();
+        for (const event of ['pointerdown', 'wheel', 'touchmove', 'keydown', 'hashchange', 'popstate', 'pagehide']) {
+            window.addEventListener(event, leave, options);
+        }
+        document.addEventListener('focusin', event => { if (event.target !== pager) leave(); }, options);
+        return { pager, controller, reloadWasAtPager };
+    }
+
+    settlePagerFragmentEntry(entry, wasInView) {
+        if (!entry) return;
+        const { pager, controller } = entry;
+        if (!wasInView || controller.signal.aborted) {
+            controller.abort();
+            return;
+        }
+        requestAnimationFrame(() => {
+            if (!controller.signal.aborted && document.activeElement === pager && pager.matches(':target')) {
+                const bounds = pager.getBoundingClientRect();
+                if (bounds.top < 0 || bounds.bottom > innerHeight) {
+                    // Continue only the same un-interrupted native fragment
+                    // visit when inserting the catalogue shifts its target.
+                    pager.scrollIntoView({ block: 'start', behavior: 'instant' });
+                }
+            }
+            controller.abort();
+        });
     }
 
     async init() {
@@ -32,6 +101,9 @@ class RuffleGamesManager {
             await this.loadGames(AbortSignal.timeout(8000));
         } catch (error) {
             if (status) status.textContent = 'The catalogue did not load. Reload to try again or open the title list directly. No games can launch from this state.';
+            this.updatePager(0, 'The catalogue did not load. Page controls are unavailable.');
+            this.initialPagerEntry?.controller.abort();
+            this.initialPagerEntry = null;
             this.log(`Catalogue initialization failed: ${error.message}`, 'error');
             return;
         }
@@ -175,6 +247,25 @@ class RuffleGamesManager {
                 this.log('⚠️ Games grid not found', 'warning');
             }
 
+            document.getElementById('vault-page-controls')?.addEventListener('click', event => {
+                const control = event.target.closest('button[data-page]');
+                if (!control || control.disabled) return;
+                this.currentPage += control.dataset.page === 'next' ? 1 : -1;
+                this.renderGames();
+                const heading = document.getElementById('vault-results-heading');
+                if (heading) {
+                    heading.focus({ preventScroll: true });
+                    heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+                }
+            });
+
+            document.getElementById('vault-page-controls')?.addEventListener('focusout', event => {
+                const pager = event.currentTarget;
+                if (pager.contains(event.relatedTarget)) return;
+                pager.removeAttribute('data-keep-standby');
+                if (pager.hasAttribute('data-pages-ready')) pager.querySelector('.vault-pager-standby').hidden = true;
+            });
+
             // Modal close buttons
             const closeModalBtn = document.getElementById('close-game-modal');
             const closeGameBtn = document.getElementById('close-game-btn');
@@ -279,9 +370,6 @@ class RuffleGamesManager {
             }
 
 
-            document.querySelector('.games-pager')?.remove();
-            const skipPaging = document.getElementById('vault-pagination-jump');
-            if (skipPaging) skipPaging.hidden = true;
             if (this.filteredGames.length === 0) {
                 gamesGrid.innerHTML = '<div class="no-games"><p>No games found. Try a different search term.</p></div>';
                 if (gameCount) {
@@ -290,6 +378,7 @@ class RuffleGamesManager {
                 if (visibleCount) {
                     visibleCount.textContent = '0';
                 }
+                this.updatePager(0, 'No titles match the current search. Change the search to see more results.');
                 return;
             }
 
@@ -306,6 +395,11 @@ class RuffleGamesManager {
                 }
             }
 
+            const initialEntry = this.initialPagerEntry;
+            this.initialPagerEntry = null;
+            const initialBounds = initialEntry?.pager.getBoundingClientRect();
+            const initialPagerInView = Boolean(initialBounds && document.activeElement === initialEntry.pager
+                && (initialEntry.reloadWasAtPager || (initialBounds.bottom > 0 && initialBounds.top < innerHeight)));
             gamesGrid.innerHTML = visibleGames.map(game => {
                 // Sanitize name to prevent XSS
                 const safeName = this.escapeAttribute(this.formatGameName(game.name));
@@ -330,36 +424,43 @@ class RuffleGamesManager {
                 return publisher ? `<div class="game-publisher-entry">${card}<a class="archive-publisher-link" href="${this.escapeAttribute(game.archive.publisherUrl)}" target="_blank" rel="noopener noreferrer">Play on publisher site<span class="sr-only"> — ${safeName}, opens a new tab</span></a></div>` : card;
             }).join('');
 
-            if (totalPages > 1) {
-                const pager = document.createElement('nav');
-                pager.className = 'games-pager';
-                pager.id = 'vault-page-controls';
-                pager.tabIndex = -1;
-                pager.setAttribute('aria-label', 'Games archive pages');
-                pager.innerHTML = `
-                    <button type="button" data-page="previous" ${this.currentPage === 1 ? 'disabled' : ''}>Previous</button>
-                    <span aria-live="polite">Page ${this.currentPage} of ${totalPages}</span>
-                    <button type="button" data-page="next" ${this.currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
-                pager.addEventListener('click', event => {
-                    const action = event.target.closest('button')?.dataset.page;
-                    if (!action) return;
-                    this.currentPage += action === 'next' ? 1 : -1;
-                    this.renderGames();
-                    const heading = document.getElementById('vault-results-heading');
-                    if (heading) {
-                        heading.focus({ preventScroll: true });
-                        heading.scrollIntoView({ block: 'start', behavior: 'instant' });
-                    }
-                });
-                gamesGrid.after(pager);
-                if (skipPaging) skipPaging.hidden = false;
-            }
-
+            this.updatePager(totalPages, 'The current results fit on one page.');
+            this.settlePagerFragmentEntry(initialEntry, initialPagerInView);
+ 
             this.log(`✅ Rendered ${this.filteredGames.length} game cards`, 'success');
         } catch (error) {
             this.log(`❌ Error rendering games: ${error.message}`, 'error');
             this.showError('Failed to display games', error);
         }
+    }
+
+    updatePager(totalPages, message) {
+        const pager = document.getElementById('vault-page-controls');
+        if (!pager) return;
+        const usable = totalPages > 1;
+        const standby = pager.querySelector('.vault-pager-standby');
+        const feedback = document.getElementById('vault-pager-standby-status');
+        const number = document.getElementById('vault-page-number');
+        const previous = pager.querySelector('button[data-page="previous"]');
+        const next = pager.querySelector('button[data-page="next"]');
+        pager.toggleAttribute('data-pages-ready', usable);
+        if (usable && standby.contains(document.activeElement)) pager.setAttribute('data-keep-standby', '');
+        const keepStandby = usable && pager.hasAttribute('data-keep-standby');
+        standby.hidden = usable && !keepStandby;
+        if (keepStandby && feedback.textContent !== 'The catalogue is ready. The page controls are now available.') {
+            feedback.textContent = 'The catalogue is ready. The page controls are now available.';
+        }
+        for (const control of [previous, number, next]) control.hidden = !usable;
+        previous.disabled = !usable || this.currentPage === 1;
+        next.disabled = !usable || this.currentPage === totalPages;
+        if (usable) {
+            const pageText = 'Page ' + this.currentPage + ' of ' + totalPages;
+            if (number.textContent !== pageText) number.textContent = pageText;
+        } else if (message && feedback.textContent !== message) {
+            feedback.textContent = message;
+        }
+        const jump = document.getElementById('vault-pagination-jump');
+        if (jump) jump.hidden = !usable;
     }
 
     formatGameName(name) {
@@ -455,6 +556,9 @@ class RuffleGamesManager {
         const action = inPager && active.dataset.page;
         const targetLink = inGrid && active.classList.contains('archive-publisher-link') ? active.getAttribute('href') : null;
         this.renderGames();
+        // The pager and fallback links are permanent. A redraw does not
+        // need to refocus a control that remains visible and usable.
+        if (inPager && document.activeElement === active && active.getClientRects().length && !active.disabled) return;
         if (!inGrid && !inPager) return;
         const heading = document.getElementById('vault-results-heading');
         const next = (game && [...grid.querySelectorAll('.game-card:not([disabled])')].find(card => card.dataset.game === game))
