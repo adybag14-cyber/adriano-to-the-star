@@ -351,7 +351,10 @@ class InteractiveStarMaps {
                         <p class="stellar-map-eyebrow">KEYBOARD-ADDRESSABLE CATALOGUE</p>
                         <h3 id="stellar-map-catalogue-title">Visible systems</h3>
                     </div>
-                    <div id="stellar-map-object-list" class="stellar-map-object-list" role="listbox" aria-label="Visible stars and systems"></div>
+                    <div style="min-width:0">
+                        <div id="stellar-map-object-list" class="stellar-map-object-list" role="listbox" aria-label="Visible stars and systems" aria-orientation="horizontal" style="padding-inline:.4rem;scroll-padding-inline:.4rem"></div>
+                        <p id="stellar-map-no-objects" role="status" hidden>No systems match this search and filter.</p>
+                    </div>
                 </div>
                 <div class="stellar-map-legend" aria-label="Map legend">
                     <span style="--legend-color:#f8fafc">Home / nearby</span>
@@ -392,6 +395,35 @@ class InteractiveStarMaps {
         const projection = this.container.querySelector('#stellar-map-projection');
         const routes = this.container.querySelector('#stellar-map-routes');
         const orbits = this.container.querySelector('#stellar-map-orbits');
+        const list = this.container.querySelector('#stellar-map-object-list');
+        list.addEventListener('focusin', event => {
+            if (event.target.matches('[role="option"]')) {
+                this.setObjectTabStop(list, event.target);
+                this.revealObjectOption(list, event.target);
+            }
+        });
+        list.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || !event.target.matches('[role="option"]')) return;
+            const options = [...list.querySelectorAll('[role="option"]')];
+            const index = options.indexOf(event.target);
+            const last = options.length - 1;
+            const horizontal = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+            let next;
+            switch (event.key) {
+                case 'ArrowRight': next = index + horizontal; break;
+                case 'ArrowLeft': next = index - horizontal; break;
+                case 'ArrowDown': next = index + 1; break;
+                case 'ArrowUp': next = index - 1; break;
+                case 'Home': next = 0; break;
+                case 'End': next = last; break;
+                default: return; // Enter and Space retain native button activation.
+            }
+            event.preventDefault();
+            const option = options[Math.max(0, Math.min(next, last))];
+            this.setObjectTabStop(list, option);
+            option.focus({ preventScroll: true });
+            this.revealObjectOption(list, option);
+        });
         search.addEventListener('input', () => {
             this.query = search.value.trim().toLowerCase();
             const exact = this.visibleStars().find(star => star.name.toLowerCase().includes(this.query));
@@ -449,11 +481,13 @@ class InteractiveStarMaps {
             if (!this.pointer.active || event.pointerId !== this.pointer.id) return;
             const moved = this.pointer.moved;
             this.pointer.active = false;
+            this.pointer.id = null;
             this.canvas.classList.remove('is-dragging');
-            if (!moved) this.pick(event.offsetX, event.offsetY);
+            if (event.type === 'pointerup' && !moved) this.pick(event.offsetX, event.offsetY);
         };
         this.canvas.addEventListener('pointerup', endPointer);
         this.canvas.addEventListener('pointercancel', endPointer);
+        this.canvas.addEventListener('lostpointercapture', endPointer);
         this.canvas.addEventListener('wheel', event => {
             event.preventDefault();
             const factor = Math.exp(-event.deltaY * 0.0012);
@@ -537,21 +571,63 @@ class InteractiveStarMaps {
         this.selectStar(visible[next], true);
     }
 
+    revealObjectOption(list, option) {
+        const pane = list.getBoundingClientRect();
+        const item = option.getBoundingClientRect();
+        const extra = 5; // Keep the existing focus ring inside the strip too.
+        const left = pane.left + list.clientLeft + extra;
+        const right = pane.left + list.clientLeft + list.clientWidth - extra;
+        const delta = item.left < left ? item.left - left : item.right > right ? item.right - right : 0;
+        if (delta) list.scrollBy({ left: delta, behavior: 'instant' });
+    }
+
+    setObjectTabStop(list, chosen) {
+        for (const option of list.querySelectorAll('[role="option"]')) {
+            option.tabIndex = option === chosen ? 0 : -1;
+        }
+    }
+
     renderObjectList() {
         const list = this.container?.querySelector('#stellar-map-object-list');
         if (!list) return;
         const visible = this.visibleStars();
-        list.replaceChildren(...visible.map((star) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'stellar-map-object';
-            button.setAttribute('role', 'option');
-            button.setAttribute('aria-selected', String(this.selected?.id === star.id));
-            button.dataset.starId = star.id;
-            button.innerHTML = `<span class="stellar-map-object-spectrum">${star.spectral}</span><strong>${star.name}</strong><span>${star.distance.toLocaleString()} ly</span>`;
-            button.addEventListener('click', () => this.selectStar(star, true));
-            return button;
-        }));
+        const empty = this.container.querySelector('#stellar-map-no-objects');
+        empty.hidden = visible.length !== 0;
+        const focused = document.activeElement;
+        const focusId = list.contains(focused) ? focused.dataset.starId : null;
+        let options = [...list.querySelectorAll('[role="option"]')];
+        if (visible.length !== options.length || visible.some((star, index) => star.id !== options[index].dataset.starId)) {
+            const prior = new Map(options.map(option => [option.dataset.starId, option]));
+            options = visible.map(star => {
+                if (prior.has(star.id)) return prior.get(star.id);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'stellar-map-object';
+                button.setAttribute('role', 'option');
+                button.dataset.starId = star.id;
+                const spectrum = document.createElement('span');
+                spectrum.className = 'stellar-map-object-spectrum';
+                spectrum.textContent = star.spectral;
+                const name = document.createElement('strong');
+                name.textContent = star.name;
+                const distance = document.createElement('span');
+                distance.textContent = `${star.distance.toLocaleString()} ly`;
+                button.append(spectrum, name, distance);
+                button.addEventListener('click', () => this.selectStar(star, true));
+                return button;
+            });
+            list.replaceChildren(...options);
+        }
+        const active = focusId ? options.find(option => option.dataset.starId === focusId) : null;
+        const chosen = active || options.find(option => option.dataset.starId === this.selected?.id) || options[0];
+        for (const option of options) {
+            option.setAttribute('aria-selected', String(option.dataset.starId === this.selected?.id));
+        }
+        this.setObjectTabStop(list, chosen);
+        if (focusId && document.activeElement !== chosen) {
+            if (chosen) chosen.focus();
+            else this.container.querySelector('#stellar-map-search').focus();
+        }
     }
 
     tutorialSteps() {
