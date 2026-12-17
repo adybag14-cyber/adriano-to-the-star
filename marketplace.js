@@ -52,7 +52,34 @@
         this.currentPage = 1;
         this.renderListings();
       });
+      this.prepareResults();
       this.renderListings();
+    }
+
+    prepareResults() {
+      const target = document.getElementById('listings-container');
+      this.listingGrid = document.createElement('div');
+      this.listingGrid.className = 'listings-grid';
+      this.pager = document.createElement('nav');
+      this.pager.className = 'marketplace-pager';
+      this.pager.setAttribute('aria-label', 'Registry pages');
+      this.pager.innerHTML = '<button type="button" data-page="previous">Previous</button><span aria-live="polite"></span><button type="button" data-page="next">Next</button>';
+      this.previousPage = this.pager.querySelector('[data-page="previous"]');
+      this.nextPage = this.pager.querySelector('[data-page="next"]');
+      this.pageStatus = this.pager.querySelector('span');
+      this.pager.addEventListener('click', event => {
+        const control = event.target.closest('button[data-page]');
+        if (!control || control.getAttribute('aria-disabled') === 'true') return;
+        const keepFocus = document.activeElement === control;
+        this.currentPage += control === this.nextPage ? 1 : -1;
+        this.renderListings();
+        if (keepFocus && document.activeElement === control) {
+          control.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        } else if (!keepFocus) {
+          target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+      });
+      target.replaceChildren(this.listingGrid, this.pager);
     }
 
     setupFeatureTabs() {
@@ -116,22 +143,14 @@
       const pageCount = Math.max(1, Math.ceil(filtered.length / this.pageSize));
       this.currentPage = Math.min(pageCount, Math.max(1, this.currentPage));
       const visible = filtered.slice((this.currentPage - 1) * this.pageSize, this.currentPage * this.pageSize);
-      const target = document.getElementById('listings-container');
-      target.innerHTML = `<div class="listings-grid">${visible.map(listing => this.card(listing)).join('')}</div>`;
-      if (pageCount > 1) {
-        const pager = document.createElement('nav');
-        pager.className = 'marketplace-pager';
-        pager.setAttribute('aria-label', 'Registry pages');
-        pager.innerHTML = `<button type="button" data-page="previous" ${this.currentPage === 1 ? 'disabled' : ''}>Previous</button><span aria-live="polite">Page ${this.currentPage} of ${pageCount}</span><button type="button" data-page="next" ${this.currentPage === pageCount ? 'disabled' : ''}>Next</button>`;
-        pager.addEventListener('click', event => {
-          const action = event.target.closest('[data-page]')?.dataset.page;
-          if (!action) return;
-          this.currentPage += action === 'next' ? 1 : -1;
-          this.renderListings();
-          target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        });
-        target.append(pager);
-      }
+      this.listingGrid.innerHTML = visible.map(listing => this.card(listing)).join('');
+      this.previousPage.setAttribute('aria-disabled', String(this.currentPage === 1));
+      this.nextPage.setAttribute('aria-disabled', String(this.currentPage === pageCount));
+      const status = `Page ${this.currentPage} of ${pageCount}`;
+      if (this.pageStatus.textContent !== status) this.pageStatus.textContent = status;
+      const focusedPager = this.pager.contains(document.activeElement);
+      this.pager.hidden = pageCount <= 1;
+      if (focusedPager && this.pager.hidden) document.getElementById('filter-select').focus({ preventScroll: true });
     }
 
     card(listing) {

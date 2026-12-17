@@ -74,7 +74,11 @@
     background: rgba(8, 47, 73, .68);
     color: #e0f2fe;
 }
-.marketplace-pager button:disabled { opacity: .4; }
+.marketplace-pager[hidden] { display:none!important; }
+.marketplace-pager button:is(:disabled,[aria-disabled="true"]) { opacity: .4; cursor: not-allowed; }
+@media(forced-colors:active) {
+    .marketplace-pager button[aria-disabled="true"] { opacity:1; color:GrayText; border-color:GrayText; }
+}
 
 @media (max-width: 640px) {
     .marketplace-features-bar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
