@@ -24,6 +24,7 @@
       this.usage = 0;
       this.readable = false;
       this.refreshGeneration = 0;
+      this.removalPending = false;
     }
 
     async init() {
@@ -97,7 +98,12 @@
 
       byId('search-files')?.addEventListener('input', () => this.renderFiles());
       byId('sort-files')?.addEventListener('change', () => this.renderFiles());
-      byId('clear-vault')?.addEventListener('click', () => this.clearVault());
+      byId('clear-vault')?.addEventListener('click', event => this.clearVault(event.currentTarget));
+      const mutationStatus = document.createElement('div');
+      mutationStatus.id = 'vault-removal-status';
+      mutationStatus.setAttribute('role', 'status');
+      mutationStatus.style.overflowWrap = 'anywhere';
+      byId('files-list').before(mutationStatus);
       byId('files-list')?.addEventListener('click', event => this.handleFileAction(event));
     }
 
@@ -128,7 +134,7 @@
       await this.refresh();
     }
 
-    async refresh() {
+    async refresh(mutationOpener = null) {
       const generation = ++this.refreshGeneration;
       if (!this.readable) this.showReadStatus('Reading files stored in this browser…', true);
       let files;
@@ -136,11 +142,15 @@
         files = await this.transaction('readonly', store => store.getAll());
         if (!Array.isArray(files)) throw new Error('Browser storage did not return a file list.');
       } catch (error) {
-        if (generation === this.refreshGeneration) this.renderFatal(error?.message);
-        return;
+        if (generation !== this.refreshGeneration) return null;
+        const focused = document.activeElement;
+        this.renderFatal(error?.message);
+        if (mutationOpener) this.restoreRemovalFocus(mutationOpener, focused, false);
+        return false;
       }
-      if (generation !== this.refreshGeneration) return;
+      if (generation !== this.refreshGeneration) return null;
 
+      const focused = document.activeElement;
       this.files = files;
       this.usage = files.reduce((sum, file) => sum + (file.size || 0), 0);
       this.readable = true;
@@ -149,8 +159,10 @@
       this.setControls(true);
       this.showReadStatus(files.length ? 'Files on this device are ready.' : 'The local vault is ready. No files are stored here.', false);
       this.renderFiles();
+      if (mutationOpener) this.restoreRemovalFocus(mutationOpener, focused, true);
       this.renderQuota('checking');
       void this.refreshQuota(generation);
+      return true;
     }
 
     async refreshQuota(generation) {
@@ -262,17 +274,68 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      if (button.dataset.fileAction === 'delete' && confirm(`Delete “${file.name}” from this browser?`)) {
-        await this.transaction('readwrite', store => store.delete(file.id));
-        await this.refresh();
+      if (button.dataset.fileAction === 'delete' && !this.removalPending &&
+          confirm(`Delete “${file.name}” from this browser?`)) {
+        await this.removeFiles(button, store => store.delete(file.id),
+          `“${file.name}” was deleted from this browser.`,
+          `“${file.name}” could not be deleted. Try again.`);
       }
     }
 
-    async clearVault() {
-      if (!this.readable || !this.files.length || !confirm('Permanently delete every file from this browser-local vault?')) return;
-      await this.transaction('readwrite', store => store.clear());
-      byId('upload-progress').textContent = 'The local vault has been cleared.';
-      await this.refresh();
+    async clearVault(button) {
+      if (!this.readable || !this.files.length || this.removalPending ||
+          !confirm('Permanently delete every file from this browser-local vault?')) return;
+      await this.removeFiles(button, store => store.clear(),
+        'The local vault has been cleared.',
+        'The local vault could not be cleared. Try again.');
+    }
+
+    async removeFiles(opener, operation, complete, failed) {
+      const status = byId('vault-removal-status');
+      this.removalPending = true;
+      byId('files-list').querySelector('[data-vault-removal-note]')?.remove();
+      status.textContent = 'Updating files stored in this browser…';
+      try {
+        try {
+          await this.transaction('readwrite', operation);
+        } catch {
+          status.textContent = failed;
+          const fileInfo = opener.closest('.file-card')?.querySelector('.file-info');
+          if (fileInfo) {
+            const note = document.createElement('div');
+            note.dataset.vaultRemovalNote = '';
+            note.className = 'file-meta';
+            note.setAttribute('aria-hidden', 'true'); // The live status already announces the same outcome.
+            note.textContent = 'Not deleted. Try again.';
+            fileInfo.append(note);
+          }
+          return;
+        }
+        const readable = await this.refresh(opener);
+        status.textContent = readable === false
+          ? `${complete} The updated file list could not be read. Retry opening the vault.`
+          : complete;
+      } finally {
+        this.removalPending = false;
+      }
+    }
+
+    restoreRemovalFocus(opener, focused, readable) {
+      const current = document.activeElement;
+      if (current !== document.body && !(current === focused && focused?.disabled)) return;
+      // Redraw can replace a file action the visitor deliberately moved to.
+      if (readable && focused?.dataset.fileAction) {
+        const sameAction = [...byId('files-list').querySelectorAll('[data-file-action]')].find(
+          candidate => candidate.dataset.id === focused.dataset.id &&
+            candidate.dataset.fileAction === focused.dataset.fileAction);
+        if (sameAction) {
+          sameAction.focus({ preventScroll: true });
+          return;
+        }
+      }
+      if (focused !== opener) return;
+      const target = byId(readable ? 'search-files' : 'vault-retry');
+      if (target && !target.disabled && !target.hidden) target.focus();
     }
 
     iconFor(fileName) {
