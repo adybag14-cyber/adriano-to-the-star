@@ -90,6 +90,8 @@
         border:1px solid #768a9c;border-radius:14px;color:#edf5fc;
         background:linear-gradient(121deg,#112137f3,#070d17f3 72%);box-shadow:0 14px 40px #0005;
       }
+      #member-auth-startup { margin:0 0 .75rem; }
+      #member-auth-startup[hidden], #member-auth-actions[hidden] { display:none!important; }
       .member-profile-guest { display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,.56fr);align-items:center;gap:1rem; }
       .member-profile-deck p { color:#c1d2e2;line-height:1.48;margin:.4rem 0;overflow-wrap:anywhere; }
       .member-profile-deck .member-profile-index {
@@ -177,16 +179,23 @@
             <div class="content-container">
                 <p id="member-view-status" role="status"></p>
                 <p id="member-claim-recovery" hidden><a id="member-claim-link" href="database.html">Open World Database</a></p>
+                <section id="member-auth-startup" class="member-profile-deck" aria-label="Local profile help">
+                    <p id="member-auth-startup-status" role="status">Loading the browser-local profile tools.</p>
+                    <noscript><style>#member-auth-startup-status{display:none}</style><p>JavaScript is off. Sign-in and profile creation need it, but the catalogue is still available.</p></noscript>
+                    <div class="member-profile-actions">
+                        <a class="member-action" href="">Retry this page</a>
+                        <a class="member-action" href="database.html">Browse World Database</a>
+                    </div>
+                </section>
                 <div id="logged-out-view" class="member-profile-deck member-profile-guest">
                     <div>
                         <p class="member-profile-index">I.T.A. / PROFILE CHECKPOINT</p>
                         <h2>Use a profile on this browser</h2>
                         <p>Use an existing profile or make one here to open the local workspace and learning tools.</p>
-                        <div class="member-profile-actions">
+                        <div id="member-auth-actions" class="member-profile-actions" hidden>
                             <button type="button" id="member-login-control" data-member-view="login" aria-haspopup="dialog" aria-controls="login-modal" class="member-action" data-ita-charge>Sign in</button>
                             <button type="button" data-member-view="register" aria-haspopup="dialog" aria-controls="register-modal" class="member-action" data-ita-charge>Create local profile</button>
                         </div>
-                        <noscript><style>.member-profile-actions{display:none!important}</style>JavaScript is required to open a browser-local profile.</noscript>
                     </div>
                     <svg class="profile-stamp" viewBox="0 0 226 150" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
                         <defs>
@@ -292,6 +301,9 @@
         };
         let activeMemberDialog = null;
         let memberReturnFocus = null;
+        let memberAuth = null;
+        const memberStartup = document.getElementById('member-auth-startup');
+        const memberStartupStatus = document.getElementById('member-auth-startup-status');
 
         function finishMemberDialog(dialog) {
             if (activeMemberDialog !== dialog || dialog.open || dialog.hasAttribute('open')) return;
@@ -314,7 +326,7 @@
         }
 
         function openMemberDialog(view, trigger = null) {
-            if (!Object.hasOwn(memberDialogs, view)) return;
+            if (!memberAuth || !Object.hasOwn(memberDialogs, view)) return;
             const next = memberDialogs[view];
             if (!next || next === activeMemberDialog || next.hasAttribute('open')) return;
             const old = activeMemberDialog;
@@ -350,7 +362,8 @@
         }
 
         window.addEventListener('ita:auth-changed', () => {
-            const user = authManager.getCurrentUser();
+            if (!memberAuth) return;
+            const user = memberAuth.getCurrentUser();
             presentLocalProfile(user);
             document.getElementById('member-view-status').textContent = user ? '' : 'Signed out of this browser-local profile.';
             document.getElementById('member-claim-recovery').hidden = true;
@@ -452,18 +465,53 @@
             return true;
         }
 
-        // Authentication remains authoritative; this is only the optional catalogue navigation.
+        // Keep the links usable while the local auth script is delayed or missing.
+        const memberStartupTimer = setTimeout(() => {
+            if (!memberAuth) memberStartupStatus.textContent =
+                'Local profile tools are taking longer than expected. Retry or browse the catalogue without a profile.';
+        }, 3500);
+
+        function activateMemberAuth() {
+            if (memberAuth) return;
+            const manager = window.authManager;
+            if (!manager?.isLocalPlatform || !manager.isReady ||
+                !['getCurrentUser', 'login', 'register', 'logout'].every(name => typeof manager[name] === 'function')) return;
+            memberAuth = manager;
+            clearTimeout(memberStartupTimer);
+            presentLocalProfile(manager.getCurrentUser());
+            document.getElementById('member-auth-actions').hidden = false;
+
+            // A visitor using a recovery link must be able to finish that action.
+            if (!memberStartup.contains(document.activeElement)) memberStartup.hidden = true;
+            else {
+                memberStartupStatus.textContent = 'Local profile tools are ready. You can continue here or return to sign-in.';
+                const finish = event => {
+                    if (memberStartup.contains(event.target)) return;
+                    memberStartup.hidden = true;
+                    document.removeEventListener('focusin', finish);
+                };
+                document.addEventListener('focusin', finish);
+            }
+        }
+
+        document.addEventListener('auth:ready', activateMemberAuth);
         document.addEventListener('DOMContentLoaded', function () {
-            if (typeof authManager === 'undefined') return;
+            activateMemberAuth();
+            if (!memberAuth) {
+                clearTimeout(memberStartupTimer);
+                memberStartupStatus.textContent =
+                    'Local profile tools did not start. Retry or browse the catalogue without a profile.';
+                return;
+            }
             setTimeout(() => {
-                const user = authManager.getCurrentUser();
-                presentLocalProfile(user);
+                const user = memberAuth.getCurrentUser();
                 const intent = catalogueIntent();
                 if (user) finishCatalogueReturn(intent);
                 else if (intent.kind === 'explicit') {
                     rememberCatalogueIntent(intent.id);
                     setTimeout(() => {
-                        if (!authManager.getCurrentUser() && !activeMemberDialog) openMemberDialog('login');
+                        if (!memberAuth.getCurrentUser() && !activeMemberDialog &&
+                            document.activeElement === document.body) openMemberDialog('login');
                     }, 500);
                 } else if (intent.kind === 'invalid') {
                     showCatalogueRecovery('The catalogue return could not be verified. No local claim was saved here.', null, false);
@@ -476,12 +524,9 @@
             const username = document.getElementById('login-username').value;
             const password = document.getElementById('login-password').value;
 
-            if (!authManager) {
-                alert('Authentication system not loaded. Please refresh the page.');
-                return;
-            }
+            if (!memberAuth) return;
 
-            const result = await authManager.login(username, password);
+            const result = await memberAuth.login(username, password);
             if (result.success) {
                 closeMemberDialog(memberDialogs.login);
 
@@ -513,13 +558,10 @@
                 return;
             }
 
-            if (!authManager) {
-                alert('Authentication system not loaded. Please refresh the page.');
-                return;
-            }
+            if (!memberAuth) return;
 
             try {
-                const result = await authManager.register(username, email, password, fullName);
+                const result = await memberAuth.register(username, email, password, fullName);
                 if (result.success) {
                     closeMemberDialog(memberDialogs.register);
 
