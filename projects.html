@@ -46,6 +46,22 @@
       }
     }
   </style>
+<style>
+    .projects-page #project-reset-filters {
+      min-block-size:44px !important; min-inline-size:44px; inline-size:auto !important; max-inline-size:100%;
+      margin-block-start:.75rem; padding:.58rem .9rem; border:1px solid rgba(219,231,246,.58) !important;
+      border-radius:9px; background:rgba(4,6,10,.78) !important; color:#f8f9ff !important; font:inherit;
+    }
+    .projects-page #project-reset-filters:hover { background:rgba(2,3,6,.91) !important; }
+    .projects-page #project-reset-filters:focus-visible { outline:2px solid #fff !important; outline-offset:3px; }
+    @media(forced-colors:active) {
+      .projects-page #project-reset-filters,
+      .projects-page #project-reset-filters:hover {
+        background:ButtonFace !important; color:ButtonText !important; border-color:ButtonText !important;
+      }
+      .projects-page #project-reset-filters:focus-visible { outline-color:Highlight !important; }
+    }
+  </style>
 </head>
 <body class="projects-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -86,7 +102,7 @@
         <article class="project-card" data-category="connectivity" data-requires="webrtc" data-search="p2p data mesh broadcast channel peers tabs connectivity"><div class="card-topline"><span class="track">CONNECTIVITY / 08</span><span class="status status-simulated">Local simulation</span></div><h3>P2P Data Mesh</h3><p>Broadcast generated planet records between same-origin tabs and inspect the peer and event log.</p><ul class="project-facts"><li>Demonstrates tab coordination, not an internet-wide mesh</li><li>Generated data remains in the browser session</li></ul><div class="card-footer"><span class="requirement is-ready">Tab-local</span><a href="experimental/connected-cosmos/p2p-network.html">Join the mesh <span aria-hidden="true">↗</span></a></div></article>
         <article class="project-card" data-category="device" data-requires="filesystem" data-search="file system access api captain log native device save local"><div class="card-topline"><span class="track">DEVICE / 09</span><span class="status status-device">Permission-based</span></div><h3>Captain’s Log</h3><p>Open, edit, and save a local text file with the File System Access API in a compatible desktop browser.</p><ul class="project-facts"><li>File access starts only after a button click</li><li>Unsupported browsers receive a clear fallback</li></ul><div class="card-footer"><span class="requirement" data-requirement-label>File access API</span><a href="experimental/native-integration/captains-log.html">Open the log <span aria-hidden="true">↗</span></a></div></article>
         <article class="project-card" data-category="device" data-requires="webserial" data-search="webserial hardware telemetry arduino esp32 device simulation"><div class="card-topline"><span class="track">DEVICE / 10</span><span class="status status-device">Permission-based</span></div><h3>Hardware Telemetry</h3><p>Read and send serial telemetry with compatible hardware, with a built-in simulation when WebSerial is unavailable.</p><ul class="project-facts"><li>A device prompt appears only after Connect</li><li>Simulation mode requires no hardware</li></ul><div class="card-footer"><span class="requirement" data-requirement-label>WebSerial optional</span><a href="experimental/native-integration/telemetry.html">Open telemetry <span aria-hidden="true">↗</span></a></div></article>
-      </div><div id="project-empty" class="empty-state" hidden><h3>No matching flight systems</h3><p>Clear the search or choose another technology track.</p></div>
+      </div><div id="project-empty" class="empty-state" hidden><h3>No matching flight systems</h3><p>Clear the search or choose another technology track.</p><button type="button" id="project-reset-filters">Reset search and filters</button></div>
     </section>
 
     <section class="project-boundary section-shell" aria-labelledby="boundary-title"><p class="section-index">02 / DEPLOYMENT BOUNDARY</p><h2 id="boundary-title">Static labs, explicit dependencies.</h2><div class="boundary-grid"><p>The catalog and its browser experiments are deployed with the production website. Separate AI endpoints, mail, Cloudflare tunnels, and other domain services are not part of this release path.</p><p>Capability labels are evaluated locally. A green label means the browser exposes the API; it is not a promise that external hardware, models, or independent services are available.</p></div></section>

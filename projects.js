@@ -46,6 +46,7 @@
     const cards = [...document.querySelectorAll('.project-card')];
     const count = document.getElementById('project-result-count');
     const empty = document.getElementById('project-empty');
+    const reset = document.getElementById('project-reset-filters');
     const tools = document.querySelector('.catalog-tools');
     const fallback = document.getElementById('project-filter-fallback');
     if (!tools || !search || !count || !empty || !chips.length || !cards.length) return;
@@ -61,12 +62,24 @@
       if (count) count.textContent = visible === cards.length ? `Showing all ${cards.length} projects` : `Showing ${visible} of ${cards.length} projects`;
       if (empty) empty.hidden = visible !== 0;
     };
-    search?.addEventListener('input', apply);
-    chips.forEach(chip => chip.addEventListener('click', () => {
+    const selectCategory = chip => {
       category = chip.dataset.filter;
       chips.forEach(option => { const active = option === chip; option.classList.toggle('is-active', active); option.setAttribute('aria-pressed', String(active)); });
       apply();
-    }));
+    };
+    search.addEventListener('input', apply);
+    chips.forEach(chip => chip.addEventListener('click', () => selectCategory(chip)));
+    const all = chips.find(chip => chip.dataset.filter === 'all');
+    if (reset && all) reset.addEventListener('click', () => {
+      search.value = '';
+      selectCategory(all);
+      const box = search.getBoundingClientRect();
+      const headerBottom = document.querySelector('header.site-header')?.getBoundingClientRect().bottom || 0;
+      if (box.top < headerBottom + 8 || box.bottom > innerHeight) {
+        search.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      search.focus({ preventScroll: true });
+    });
     apply();
     tools.hidden = false;
     if (fallback) fallback.hidden = true;
