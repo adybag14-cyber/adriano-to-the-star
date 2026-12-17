@@ -34,9 +34,9 @@
     }
 
     init() {
-      if (!document.getElementById('marketplace-container')) return;
-      this.setupFeatureTabs();
+      if (!this.setupFeatureTabs()) return false;
       this.render();
+      return true;
     }
 
     render() {
@@ -62,7 +62,8 @@
         'view-investments': 'investments-container',
         'view-crowdfunding': 'crowdfunding-container'
       };
-      const buttons = Object.keys(views).map(id => document.getElementById(id)).filter(Boolean);
+      const buttons = Object.keys(views).map(id => document.getElementById(id));
+      if (buttons.some(button => !button) || Object.values(views).some(id => !document.getElementById(id))) return false;
       const activate = button => {
         buttons.forEach(item => {
           const selected = item === button;
@@ -88,6 +89,7 @@
         });
       });
       activate(buttons[0]);
+      return true;
     }
 
     renderPanel(id) {
@@ -145,10 +147,32 @@
 
   window.Marketplace = Marketplace;
   const start = () => {
-    if (!window.marketplace) {
-      window.marketplace = new Marketplace();
-      window.marketplace.init();
+    if (window.marketplace) return;
+    const workbench = document.getElementById('marketplace-workbench');
+    const startup = document.getElementById('marketplace-startup');
+    if (!workbench || !startup) return;
+    const message = document.getElementById('marketplace-startup-status');
+    try {
+      const marketplace = new Marketplace();
+      if (!marketplace.init()) throw new Error('Marketplace controls are incomplete');
+      window.marketplace = marketplace;
+      workbench.hidden = false;
+    } catch {
+      message.textContent = 'The interactive models could not start. Try again or keep using the overview below.';
+      return;
     }
+    if (!startup.contains(document.activeElement)) {
+      startup.hidden = true;
+      return;
+    }
+    message.textContent = 'The interactive models are ready below.';
+    const retire = event => {
+      if (!startup.contains(event.target)) {
+        startup.hidden = true;
+        document.removeEventListener('focusin', retire);
+      }
+    };
+    document.addEventListener('focusin', retire);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

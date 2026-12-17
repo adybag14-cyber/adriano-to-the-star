@@ -108,6 +108,20 @@
                 line-height: 1.2;
             }
         }
+        #marketplace-startup[hidden], #marketplace-workbench[hidden] { display:none!important; }
+        #marketplace-workbench:not([hidden]) { display:contents; }
+        #marketplace-startup { color:inherit; padding:1rem; border:1px solid currentColor; border-radius:.7rem; max-inline-size:68ch; }
+        #marketplace-startup h2, #marketplace-startup p { margin:0 0 .55rem; }
+        #marketplace-startup ul { margin:.6rem 0 1rem; padding-inline-start:1.3rem; }
+        #marketplace-startup nav { display:flex; flex-wrap:wrap; gap:.5rem; margin-block:.7rem; }
+        #marketplace-startup a { color:inherit; display:inline-flex; align-items:center; min-block-size:44px; padding-inline:.75rem;
+            background:rgba(4,6,10,.78); border:1px solid currentColor; border-radius:.55rem; }
+        #marketplace-startup a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+        @media(forced-colors:active) {
+            #marketplace-startup { color:CanvasText; border-color:CanvasText; }
+            #marketplace-startup a { color:LinkText; background:Canvas; }
+            #marketplace-startup a:focus-visible { outline-color:Highlight; }
+        }
     </style>
 </head>
 <body>
@@ -120,6 +134,21 @@
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
                 <p id="marketplace-purpose" class="marketplace-boundary" role="note"><strong>Teaching simulations only.</strong> No real ownership, payments, investments or donations.</p>
+                <section id="marketplace-startup" aria-labelledby="marketplace-startup-title">
+                    <h2 id="marketplace-startup-title">Teaching model overview</h2>
+                    <p id="marketplace-startup-status" role="status">The interactive models are not ready. You can retry or browse the catalogue.</p>
+                    <noscript><p>JavaScript is off. The overview and links still work.</p></noscript>
+                    <nav aria-label="Marketplace recovery">
+                        <a href="marketplace.html">Retry Marketplace</a>
+                        <a href="database.html">World Database</a>
+                    </nav>
+                    <ul>
+                        <li><strong>Rental models:</strong> explore fictional, time-limited access to classroom resources.</li>
+                        <li><strong>Portfolio models:</strong> explore how a classroom budget might support different research topics.</li>
+                        <li><strong>Funding models:</strong> consider milestones, disclosure and peer review for a hypothetical campaign.</li>
+                    </ul>
+                </section>
+                <div id="marketplace-workbench" hidden>
                 <div class="marketplace-features-bar" role="tablist" aria-label="Teaching models" aria-describedby="marketplace-purpose"
                     style="display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
                     <button type="button" id="view-all-listings" class="marketplace-tab active" role="tab" aria-selected="true" aria-controls="marketplace-container"
@@ -146,6 +175,7 @@
                 <div id="crowdfunding-container" role="tabpanel" aria-labelledby="view-crowdfunding" hidden></div>
                 <div id="trading-notifications-container" style="margin-top: 2rem;"></div>
                 <div id="trading-analytics-container" style="margin-top: 2rem;"></div>
+                </div>
             </div>
         </section>
     </main>
