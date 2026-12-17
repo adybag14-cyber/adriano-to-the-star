@@ -851,50 +851,95 @@ class OptimizedDatabase {
                 return;
             }
 
-            const name = planet.kepler_name || planet.kepoi_name || `KOI-${planet.kepid}`;
-            const type = planet.type || 'Unknown';
-            const radius = typeof planet.radius === 'number' && !isNaN(planet.radius) ? planet.radius.toFixed(2) : 'N/A';
-            const distance = typeof planet.distance === 'number' && !isNaN(planet.distance) ? planet.distance.toFixed(0) : 'N/A';
-            const year = planet.disc_year || 'Unknown';
+            const recordId = this.recordKey(planet);
+            const chosenName = planet.kepler_name || planet.kepoi_name || `KOI-${planet.kepid}`;
+            const statuses = {
+                CONFIRMED: 'Confirmed',
+                CANDIDATE: 'Candidate',
+                'FALSE POSITIVE': 'False positive',
+                DISPUTED: 'Disputed',
+                CONTROVERSIAL: 'Controversial',
+                RETRACTED: 'Retracted'
+            };
+            const disposition = statuses[String(planet.status || '').toUpperCase()] || 'Not reported';
+            const type = planet.type === 'Earth-like' ? 'Earth-sized'
+                : planet.type && planet.type !== 'Unknown' ? planet.type : 'Not reported';
+            const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
+            const radius = positive(planet.radius) ? `${planet.radius.toFixed(2)}× Earth` : 'Not reported';
+            const distance = positive(planet.distance) ? `${Math.round(planet.distance).toLocaleString()} ly` : 'Not reported';
+            const year = Number(planet.disc_year);
+            const yearText = Number.isInteger(year) && year > 0 ? String(year) : 'Not reported';
 
             container.innerHTML = `
-                <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 64, 175, 0.85)); border-radius: 18px; border: 2px solid rgba(186, 148, 79, 0.7); padding: 1.75rem; margin: 1.5rem 0; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8);">
+                <section aria-labelledby="catalogue-highlight-name" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 64, 175, 0.85)); border-radius: 18px; border: 2px solid rgba(186, 148, 79, 0.7); padding: clamp(1rem, 2.2vw, 1.75rem); margin: 1.5rem 0; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
-                        <div style="flex: 2; min-width: 220px;">
-                            <div style="font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(248, 250, 252, 0.7); margin-bottom: 0.35rem;">Planet of the Day</div>
-                            <h2 style="margin: 0 0 0.35rem 0; color: #f9fafb; font-size: 1.6rem;">${name}</h2>
-                            <div style="font-size: 0.9rem; color: rgba(226, 232, 240, 0.85);">Type: <span style="color: #bae6fd; font-weight: 600;">${type}</span></div>
-                            <div style="margin-top: 0.4rem; font-size: 0.85rem; color: rgba(148, 163, 184, 0.95);">
-                                Radius: <span style="color: #e5e7eb; font-weight: 500;">${radius}× Earth</span>
-                                · Distance: <span style="color: #e5e7eb; font-weight: 500;">${distance} ly</span>
-                                · Discovery year: <span style="color: #e5e7eb; font-weight: 500;">${year}</span>
+                        <div style="flex: 2 1 240px; min-width: 0; text-align: start;">
+                            <p style="font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: #d6e5fa; margin: 0 0 0.35rem;">Catalogue highlight</p>
+                            <h2 id="catalogue-highlight-name" style="margin: 0 0 0.4rem; color: #f9fafb; font-size: 1.6rem; overflow-wrap: anywhere;"></h2>
+                            <p style="color: #e6f4ff; margin: 0 0 0.5rem;">Status in this snapshot: <strong data-highlight-status></strong></p>
+                            <p data-highlight-note hidden style="margin: 0 0 0.55rem; color: #e6f4ff;"></p>
+                            <div style="display: grid; gap: 0.25rem; font-size: 0.9rem; color: #e6f4ff;">
+                                <div>Size class: <strong data-highlight-type></strong></div>
+                                <div>Radius: <strong data-highlight-radius></strong></div>
+                                <div>Distance: <strong data-highlight-distance></strong></div>
+                                <div>Reported discovery year: <strong data-highlight-year></strong></div>
                             </div>
                         </div>
-                        <div style="flex: 1; min-width: 200px; text-align: right; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;">
-                            <button type="button" onclick="showPlanetDetails('${this.recordKey(planet)}')" style="padding: 0.6rem 1.1rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.8); background: rgba(15, 23, 42, 0.8); color: #f9fafb; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 0.1rem;">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem;">
+                            <button type="button" data-highlight-details style="min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.8); background: rgba(15, 23, 42, 0.8); color: #f9fafb; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                                 🔍 View details
                             </button>
-                            <button type="button" onclick="viewPlanet3D('${this.recordKey(planet)}')" style="padding: 0.55rem 1.05rem; border-radius: 999px; border: 1px solid rgba(129, 140, 248, 0.7); background: rgba(30, 64, 175, 0.85); color: #e0e7ff; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                            <button type="button" data-highlight-renderer style="min-height: 44px; padding: 0.55rem 1.05rem; border-radius: 999px; border: 1px solid rgba(129, 140, 248, 0.7); background: rgba(30, 64, 175, 0.85); color: #e0e7ff; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                                 🪐 View in 3D
                             </button>
                         </div>
                     </div>
-                    <div id="planet-of-day-description" style="margin-top: 1rem; font-size: 0.9rem; line-height: 1.6; color: rgba(248, 250, 252, 0.9); background: rgba(15, 23, 42, 0.9); border-radius: 0.9rem; border: 1px solid rgba(148, 163, 184, 0.45); padding: 0.9rem; min-height: 2.6rem;"></div>
-                </div>
+                </section>
             `;
 
+            const field = name => container.querySelector(`[data-highlight-${name}]`);
+            container.querySelector('#catalogue-highlight-name').textContent = chosenName;
+            field('status').textContent = disposition;
+            field('type').textContent = type;
+            field('radius').textContent = radius;
+            field('distance').textContent = distance;
+            field('year').textContent = yearText;
+            if (disposition === 'False positive') {
+                field('note').textContent = 'This entry is not classified as a confirmed planet in the loaded snapshot.';
+                field('note').hidden = false;
+            }
+            field('details').addEventListener('click', () => window.showPlanetDetails?.(recordId));
+            field('renderer').addEventListener('click', () => window.viewPlanet3D?.(recordId));
+
+            this.highlightDescriptionObserver?.disconnect();
+            this.highlightDescriptionObserver = null;
             try {
-                if (window.aiPlanetDescriptions && typeof window.aiPlanetDescriptions === 'function') {
+                // Preserve the existing optional description hook without reserving blank space.
+                if (typeof window.aiPlanetDescriptions === 'function') {
                     const helper = window.aiPlanetDescriptions();
                     if (helper && typeof helper.renderDescription === 'function') {
-                        const descContainer = document.getElementById('planet-of-day-description');
-                        if (descContainer) {
-                            helper.renderDescription(descContainer, planet);
+                        const panel = document.createElement('div');
+                        panel.id = 'planet-of-day-description';
+                        panel.hidden = true;
+                        panel.style.cssText = 'margin-top: 1rem; font-size: 0.9rem; line-height: 1.6; color: #eff6ff; background: rgba(15, 23, 42, 0.9); border-radius: 0.9rem; border: 1px solid rgba(148, 163, 184, 0.45); padding: 0.9rem;';
+                        container.querySelector('section').append(panel);
+                        const sync = () => {
+                            const copy = panel.textContent?.trim() || '';
+                            panel.hidden = !copy || copy === 'Loading…' || copy === 'Loading...';
+                        };
+                        this.highlightDescriptionObserver = new MutationObserver(sync);
+                        this.highlightDescriptionObserver.observe(panel, { subtree: true, childList: true, characterData: true });
+                        const requested = helper.renderDescription(panel, planet);
+                        sync();
+                        if (requested && typeof requested.then === 'function') {
+                            Promise.resolve(requested).catch(error => {
+                                console.warn('Catalogue highlight description unavailable:', error);
+                            });
                         }
                     }
                 }
-            } catch (e) {
-                console.warn('Failed to render AI description for Planet of the Day:', e);
+            } catch (error) {
+                console.warn('Catalogue highlight description unavailable:', error);
             }
         } catch (error) {
             console.warn('Failed to render Planet of the Day card:', error);
