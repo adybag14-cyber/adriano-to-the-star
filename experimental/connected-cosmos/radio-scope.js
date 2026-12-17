@@ -2,13 +2,48 @@ import { P2PManager } from './p2p-core.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('viz');
-const scope=canvas.getContext('2d');
+const plot=canvas.getContext('2d');
+if (plot) initialize(plot);
+else {
+  canvas.dataset.radioUnavailable='true';
+  $('radio-startup-status').textContent='The simulated waveform is unavailable because this browser could not start Canvas. You can retry or visit Projects or Tab Mesh.';
+  $('signal-strength').textContent='Waveform unavailable';
+}
+
+function initialize(scope) {
 const knob=$('knob-freq');
 const gain=$('knob-gain');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const relay=new P2PManager();
 const pause=$('radio-pause');
 let paused=false, timer, remote=null, previous='', current, w, h, scale;
+
+function revealRadio() {
+  if (canvas.dataset.radioReady==='true') return;
+  delete canvas.dataset.radioUnavailable;
+  canvas.dataset.radioReady='true';
+  canvas.removeAttribute('aria-hidden');
+  $('radio-ruler').hidden=false;
+  $('radio-tune').hidden=false;
+  pause.hidden=false;
+  pause.disabled=false;
+  knob.disabled=false;
+  gain.disabled=false;
+  const startup=$('radio-startup');
+  if (!startup.contains(document.activeElement)) {
+    startup.hidden=true;
+  } else {
+    $('radio-startup-status').textContent='The waveform is ready below.';
+    const retire=event=>{
+      if (!startup.contains(event.target)) {
+        startup.hidden=true;
+        document.removeEventListener('focusin',retire);
+      }
+    };
+    document.addEventListener('focusin',retire);
+  }
+  canvas.dispatchEvent(new Event('ita:radio-ready'));
+}
 
 function say(node,text) {
   if (node.textContent!==text) node.textContent=text;
@@ -93,6 +128,7 @@ function draw(samples) {
   glow.addColorStop(1,'rgba(234,98,44,0)');
   g.fillStyle=glow;
   g.fillRect(ox-.28*base,oy-.28*base,.56*base,.56*base);
+  revealRadio();
 }
 
 function resize() {
@@ -162,3 +198,4 @@ if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
 else window.addEventListener('resize',resize);
 resize();
 updateMotion();
+}

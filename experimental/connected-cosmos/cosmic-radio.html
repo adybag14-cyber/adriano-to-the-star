@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmic Radio | Browser Tab Waveform Lab</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
-  <script type="module" src="radio-scope.js"></script>
+  <script id="radio-module-script" type="module" src="radio-scope.js"></script>
   <link rel="stylesheet" href="../../ita-charge-outline.css">
   <script src="../../ita-charge-outline.js" defer></script>
   <style>
@@ -57,6 +57,18 @@
       .signal-watch .radio-controls #radio-pause:is(:focus-visible,[data-ita-charge-static]) { outline-color:Highlight; }
       .signal-watch .radio-arrow { color:LinkText; background:transparent; }
     }
+    .signal-watch :is(#radio-startup,#radio-pause,.radio-tune,.radio-ruler)[hidden] { display:none!important; }
+    .signal-watch #radio-startup { padding:.8rem 1rem; margin-block:.65rem 1rem; border:1px solid currentColor; border-radius:.7rem; }
+    .signal-watch #radio-startup h2,.signal-watch #radio-startup p { margin:0 0 .45rem; }
+    .signal-watch #radio-startup nav { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .signal-watch #radio-startup a { display:inline-flex; align-items:center; min-block-size:44px; padding-inline:.7rem;
+      color:inherit; background:rgba(3,8,15,.76); border:1px solid currentColor; border-radius:.5rem; }
+    .signal-watch #radio-startup a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+    @media(forced-colors:active) {
+      .signal-watch #radio-startup { color:CanvasText; border-color:CanvasText; }
+      .signal-watch #radio-startup a { color:LinkText; background:Canvas; }
+      .signal-watch #radio-startup a:focus-visible { outline-color:Highlight; }
+    }
   </style>
 </head>
 <body class="signal-deck signal-watch">
@@ -79,26 +91,36 @@
       </div>
       <p>Tune a simulated wave. Open Cosmic Radio in a second tab of this browser to receive its trace here. No antenna, audio or internet peers.</p>
     </div>
+    <section id="radio-startup" aria-labelledby="radio-startup-title">
+      <h2 id="radio-startup-title">Waveform startup</h2>
+      <p id="radio-startup-status" role="status">Waiting for the local waveform. If it does not appear, retry or use the project links.</p>
+      <noscript><style>#radio-startup-status,#viz{display:none!important}</style><p>JavaScript is off. The waveform and tuning are unavailable.</p></noscript>
+      <nav aria-label="Cosmic Radio recovery">
+        <a href="cosmic-radio.html">Retry Cosmic Radio</a>
+        <a href="../../projects.html">Projects</a>
+        <a href="p2p-network.html">Tab Mesh</a>
+      </nav>
+    </section>
     <figure class="scope radio-frame" aria-label="Simulated waveform">
       <figcaption id="radio-legend" class="radio-controls">
-        <span class="radio-channel"><small>SIMULATED SIGNAL</small><strong id="signal-strength" role="status">Ready to tune</strong></span>
-        <button id="radio-pause" type="button" data-ita-charge>Pause transmission</button>
+        <span class="radio-channel"><small>SIMULATED SIGNAL</small><strong id="signal-strength" role="status">Waveform not ready</strong></span>
+        <button id="radio-pause" type="button" data-ita-charge hidden disabled>Pause transmission</button>
       </figcaption>
-      <canvas id="viz" role="img" aria-label="Simulated wave" aria-describedby="trace-explainer">
-        Graph unavailable. The output below reports the current peak.
+      <canvas id="viz" role="img" aria-hidden="true" aria-label="Simulated wave" aria-describedby="trace-explainer">
+        No waveform is available.
       </canvas>
-      <div class="scope-ruler radio-ruler">
+      <div class="scope-ruler radio-ruler" id="radio-ruler" hidden>
         <span id="trace-source">Local trace</span>
         <span>100 samples · relative</span>
         <span>Peak <span id="peak-value">—</span></span>
       </div>
     </figure>
-    <section class="patchbay radio-tune" aria-label="Transmitter and display">
+    <section class="patchbay radio-tune" id="radio-tune" aria-label="Transmitter and display" hidden>
       <label for="knob-freq">Wave frequency <output id="frequency-value" for="knob-freq">1.0</output>
-        <input type="range" id="knob-freq" min="0.2" max="4" step="0.1" value="1">
+        <input type="range" id="knob-freq" disabled min="0.2" max="4" step="0.1" value="1">
       </label>
       <label for="knob-gain">Signal gain <output id="gain-value" for="knob-gain">1.0</output>
-        <input type="range" id="knob-gain" min="0" max="2" step="0.1" value="1">
+        <input type="range" id="knob-gain" disabled min="0" max="2" step="0.1" value="1">
       </label>
     </section>
     <p id="trace-explainer" class="signal-note">
@@ -106,6 +128,22 @@
       <span id="radio-motion"></span>
     </p>
   </main>
-  <noscript><style>#radio-pause,.radio-tune{display:none!important}</style>The simulated trace needs JavaScript. The project and Tab mesh links above still work.</noscript>
+  <script>
+    (() => {
+      const status = document.getElementById('radio-startup-status');
+      const canvas = document.getElementById('viz');
+      function unavailable() {
+        if (canvas.dataset.radioReady !== 'true' && canvas.dataset.radioUnavailable !== 'true') {
+          canvas.dataset.radioUnavailable = 'true';
+          status.textContent = 'The simulated waveform is unavailable. You can retry or visit Projects or Tab Mesh.';
+          document.getElementById('signal-strength').textContent = 'Waveform unavailable';
+        }
+      }
+      if (canvas.dataset.radioReady === 'true' || canvas.dataset.radioUnavailable === 'true') return;
+      document.getElementById('radio-module-script').addEventListener('error', unavailable, { once:true });
+      const timer = setTimeout(unavailable, 4000);
+      canvas.addEventListener('ita:radio-ready', () => clearTimeout(timer), { once:true });
+    })();
+  </script>
 </body>
 </html>
