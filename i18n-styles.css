@@ -66,7 +66,7 @@
 
 .ita-language-menu {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 10px);
   width: min(260px, calc(100vw - 24px));
   max-height: min(520px, 70vh);
@@ -83,8 +83,8 @@
    left edge and open upward so no option can leave the viewport. */
 body > .ita-language-switcher .ita-language-menu,
 body.ita-universe-enabled > .ita-language-switcher .ita-language-menu {
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   top: auto;
   bottom: calc(100% + 10px);
 }
@@ -94,6 +94,7 @@ body.ita-universe-enabled > .ita-language-switcher .ita-language-menu {
 }
 
 .ita-language-option {
+  box-sizing: border-box;
   width: 100%;
   min-height: 44px;
   display: flex;
@@ -101,44 +102,74 @@ body.ita-universe-enabled > .ita-language-switcher .ita-language-menu {
   justify-content: space-between;
   gap: 18px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid rgb(224 232 247 / 24%);
   border-radius: 11px;
-  background: transparent;
-  color: #c8cddd;
-  text-align: left;
+  background: rgb(4 6 10 / 70%);
+  color: #f8f9ff;
+  text-align: start;
   cursor: pointer;
 }
 
-.ita-language-option:hover,
-.ita-language-option:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  outline: 2px solid #8cf7ff;
-  outline-offset: -2px;
+.ita-language-option:is(:hover, :active) {
+  background: rgb(2 3 6 / 90%);
 }
 
-.ita-language-option.is-active {
-  background: linear-gradient(90deg, rgba(140, 247, 255, 0.15), rgba(169, 139, 255, 0.1));
-  color: #fff;
+/* The temporary white stroke should do the talking: keep idle edges quiet. */
+html body .ita-language-menu .ita-language-option[data-ita-charge] {
+  border-color: rgb(224 232 247 / 26%) !important;
+  box-shadow: none !important;
 }
 
-.ita-language-option.is-active::before {
+html body .ita-language-menu .ita-language-option[aria-selected="true"] {
+  border-color: rgb(248 249 255 / 76%) !important;
+  box-shadow: inset 0 0 0 1px rgb(248 249 255 / 20%) !important;
+}
+
+.ita-language-option[aria-selected="true"]::before {
   content: "";
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
+  flex: none;
   border-radius: 50%;
-  background: #8cf7ff;
-  box-shadow: 0 0 12px #8cf7ff;
+  background: currentColor;
 }
 
-.ita-language-option.is-active span {
-  margin-right: auto;
+.ita-language-option[aria-selected="true"] > span {
+  margin-inline-end: auto;
+}
+
+html:not([data-ita-charge-engine="true"]) body .ita-language-menu .ita-language-option:active,
+html body .ita-language-switcher .ita-language-menu .ita-language-option:is(:focus-visible, [data-ita-charge-static]) {
+  outline: 2px solid #fff !important;
+  outline-offset: -3px !important;
 }
 
 .ita-language-option small {
-  color: #8891aa;
+  color: #a3afc5;
   font: 600 9px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   letter-spacing: 0.12em;
+}
+
+@media (forced-colors: active) {
+  html body .ita-language-menu .ita-language-option:is(:hover, :active),
+  html body .ita-language-menu .ita-language-option {
+    color: ButtonText !important;
+    background: ButtonFace !important;
+    box-shadow: none !important;
+  }
+  html body .ita-language-switcher .ita-language-menu .ita-language-option[data-ita-charge] {
+    border-color: ButtonText !important;
+  }
+  html body .ita-language-switcher .ita-language-menu .ita-language-option[aria-selected="true"] {
+    border-color: Highlight !important;
+    box-shadow: none !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  html body .ita-language-switcher .ita-language-menu .ita-language-option:is(:focus-visible, [data-ita-charge-static]) {
+    outline-color: Highlight !important;
+  }
+  .ita-language-option small { color: inherit; }
 }
 
 @media (max-width: 760px) {

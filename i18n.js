@@ -302,7 +302,7 @@
         <div id="ita-language-menu" class="ita-language-menu" hidden>
           <div class="ita-language-status" role="status" lang="en"></div>
           <div id="ita-language-list" role="listbox" aria-label="Choose language">
-            ${LANGUAGES.map(language => `<button class="ita-language-option" type="button" role="option" data-lang="${language.code}" aria-selected="${language.code === this.currentLanguage}"><span>${language.name}</span><small>${language.code.toUpperCase()}</small></button>`).join('')}
+            ${LANGUAGES.map(language => `<button class="ita-language-option" type="button" role="option" data-ita-charge data-lang="${language.code}" aria-selected="${language.code === this.currentLanguage}"><span>${language.name}</span><small>${language.code.toUpperCase()}</small></button>`).join('')}
           </div>
         </div>`;
       const slot = document.querySelector('.ita-language-slot');

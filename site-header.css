@@ -149,17 +149,14 @@ body[data-site-header="home"] .site-header .ita-language-toggle::before { conten
 body[data-site-header="home"] .site-header .ita-language-code { font: 430 1rem/1 var(--atlas-sans); }
 body[data-site-header="home"] .site-header .ita-language-menu {
   position: fixed !important;
-  inset: calc(var(--site-header-height) - 1px) var(--nav-edge) auto auto !important;
+  inset: calc(var(--site-header-height) - 1px) auto auto auto !important;
+  inset-inline-end: var(--nav-edge) !important;
   max-height: calc(100dvh - var(--site-header-height) - 14px);
   max-width: calc(100vw - 28px);
   overflow-y: auto;
   border: 1px solid var(--atlas-hairline);
   border-radius: 6px;
   background: var(--atlas-deep);
-}
-body[data-site-header="home"] .site-header .ita-language-option:is(:hover,[aria-selected="true"]) {
-  background: #ff7d5021;
-  color: var(--atlas-ink);
 }
 body[data-site-header="home"] .site-header .nav-cta {
   display: inline-flex;
