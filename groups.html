@@ -140,6 +140,37 @@
             .groups-notebook-intro,.groups-dialog-kicker,.groups-note-dialog :is(#group-note-status,#groups-local-login-status) { color:CanvasText!important; }
             body[data-stellar-page="groups"] :is(#groups-profile-link,#create-post-btn,#submit-post-btn,#submit-groups-local-login):is(:focus-visible,[data-ita-charge-static]) {outline-color:Highlight!important;}
         }
+        .local-note-filter[hidden],[data-legacy-group-filter][hidden] { display:none!important; }
+        .local-note-filter {
+            display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);
+            align-items:end;gap:.42rem 1.2rem;margin-block:1.02rem .7rem;padding:.8rem 1rem;
+            border:1px solid #516b81;border-radius:.68rem;background:rgba(5,9,17,.81);color:#e8f4ff;
+        }
+        .local-note-filter label { display:block;margin:0 0 .36rem;font-weight:650;color:#eaf4fb; }
+        .local-note-filter select {
+            display:block;max-inline-size:100%;min-inline-size:0;inline-size:100%;min-block-size:44px;
+            padding:.46rem .6rem;border:1px solid #89a7c0;border-radius:.42rem;
+            background:rgba(4,6,10,.8);color:#f0f7ff;font:inherit;
+        }
+        .local-note-filter select:disabled { color:#becbd7;opacity:.7; }
+        .local-note-filter select:focus-visible,.local-note-topic:focus-visible { outline:2px solid #f6fbff;outline-offset:2px; }
+        .local-note-filter-results { color:#c4d8e8;margin:0;min-block-size:44px;display:flex;align-items:center;overflow-wrap:anywhere; }
+        .local-note-topic {
+            display:inline-flex;align-items:center;min-block-size:44px;max-inline-size:100%;padding:.15rem .26rem;
+            color:#d5ecff;border:1px solid transparent;border-radius:.28rem;background:transparent;
+            overflow-wrap:anywhere;text-align:start;text-decoration:underline;text-underline-offset:.22em;
+            cursor:pointer;font:inherit;
+        }
+        @media(max-width:540px) {
+            .local-note-filter { grid-template-columns:minmax(0,1fr);padding:.7rem .8rem; }
+            .local-note-filter-results { min-block-size:1.5em; }
+        }
+        @media(forced-colors:active) {
+            .local-note-filter,.local-note-filter label,.local-note-filter-results { background:Canvas;color:CanvasText;border-color:CanvasText; }
+            .local-note-filter select,.local-note-topic { color:ButtonText;background:ButtonFace;border-color:ButtonText; }
+            .local-note-filter select:disabled { color:GrayText;opacity:1; }
+            .local-note-filter select:focus-visible,.local-note-topic:focus-visible { outline-color:Highlight; }
+        }
     </style>
 </head>
 <body>
@@ -179,8 +210,17 @@
                 </div>
                 <p class="groups-notebook-intro">These notes are stored by the static Groups workspace; they are not posted to a public discussion.</p>
                 <p id="groups-workspace-status" class="groups-workspace-status" role="status"></p>
-                <div class="filter-buttons">
+                <div class="filter-buttons" data-legacy-group-filter>
                     <button class="filter-group-btn active" data-group-id="">All Groups</button>
+                </div>
+                <div class="local-note-filter" id="local-note-filter" hidden>
+                    <div>
+                        <label for="local-note-topic">Filter notes by topic</label>
+                        <select id="local-note-topic" aria-controls="posts-container" aria-describedby="local-note-filter-results">
+                            <option value="">All topics</option>
+                        </select>
+                    </div>
+                    <p class="local-note-filter-results" id="local-note-filter-results" role="status" aria-live="polite"></p>
                 </div>
                 <div id="posts-container">
                     <div class="loading">Loading posts...</div>

@@ -675,6 +675,67 @@ class GroupsManager {
      * @private
      * @returns {void}
      */
+    localTopicOptions() {
+        const options = new Map();
+        if (this.workspaceGroupRecordsReadable) {
+            for (const group of this.groups) {
+                const id = validGroupNumber(group.id);
+                if (id > 0 && !options.has(id)) {
+                    options.set(id, String(group.name ?? '').trim() || `Topic ${id}`);
+                }
+            }
+        }
+        if (this.workspaceNoteRecordsReadable) {
+            for (const post of this.localPosts) {
+                const id = validGroupNumber(post.groupId);
+                if (id > 0 && !options.has(id)) options.set(id, `Unavailable topic · saved ID ${id}`);
+            }
+        }
+        return options;
+    }
+
+    updateLocalTopicFilter() {
+        if (!this.useClientSideStorage) return;
+        const selector = document.getElementById('local-note-topic');
+        const view = document.getElementById('local-note-filter');
+        const status = document.getElementById('local-note-filter-results');
+        const legacy = document.querySelector('[data-legacy-group-filter]');
+        if (!selector || !view || !status || !legacy) return;
+
+        const options = this.localTopicOptions();
+        const wanted = [['', 'All topics'], ...[...options].map(([id, label]) => [String(id), label])];
+        const prior = [...selector.options];
+        const active = document.activeElement === selector;
+        const unavailable = !this.workspaceNoteRecordsReadable;
+        const lostSelection = !unavailable && this.currentGroupFilter !== null && !options.has(this.currentGroupFilter);
+        if (lostSelection) {
+            this.currentGroupFilter = null;
+            this.setLocalPostView(null);
+        }
+
+        legacy.hidden = true;
+        view.hidden = false;
+        if (prior.length !== wanted.length || wanted.some(([value, label], i) => prior[i].value !== value || prior[i].textContent !== label)) {
+            selector.replaceChildren(...wanted.map(([value, label]) => new Option(label, value)));
+        }
+        selector.disabled = unavailable || !options.size;
+        selector.value = this.currentGroupFilter !== null && options.has(this.currentGroupFilter) ? String(this.currentGroupFilter) : '';
+        if (active && selector.disabled) {
+            const retry = document.getElementById('retry-groups-storage');
+            const notice = document.getElementById('groups-storage-notice');
+            const next = unavailable && retry && notice && !notice.hidden ? retry : document.getElementById('groups-note-heading');
+            next?.focus();
+        }
+        const count = this.posts.length;
+        const message = unavailable
+            ? 'Saved notes are unavailable. Retry local storage to check again.'
+            : (lostSelection ? 'The previous topic is no longer available. ' : '') +
+              (count ? `${count} readable ${count === 1 ? 'note' : 'notes'} shown.` :
+               this.currentGroupFilter !== null ? 'No readable notes match this topic.' : 'No readable notes to show.');
+        if (status.textContent !== message) status.textContent = message;
+        return options;
+    }
+
     updateComposerAvailability() {
         const button = document.getElementById('create-post-btn');
         if (button) {
@@ -772,6 +833,20 @@ class GroupsManager {
         this.setupLocalSignIn();
         document.getElementById('retry-groups-storage')?.addEventListener('click', () => this.refresh(true));
         const notes = document.getElementById('posts-container');
+        const topic = document.getElementById('local-note-topic');
+        topic?.addEventListener('change', () => {
+            if (!this.useClientSideStorage || topic.disabled) return;
+            const id = topic.value ? validGroupNumber(topic.value) : null;
+            if (id === null || this.localTopicOptions().has(id)) this.filterByGroup(id);
+        });
+        notes?.addEventListener('click', event => {
+            const action = event.target.closest('button[data-note-topic]');
+            if (!this.useClientSideStorage || !action || !topic || topic.disabled) return;
+            const id = validGroupNumber(action.dataset.noteTopic);
+            if (!this.localTopicOptions().has(id)) return;
+            this.filterByGroup(id);
+            if (!topic.disabled) topic.focus();
+        });
         notes?.addEventListener('submit', async event => {
             const form = event.target.closest('form[data-local-note-reply]');
             if (!form || !this.useClientSideStorage) return;
@@ -942,11 +1017,14 @@ class GroupsManager {
     renderPosts() {
         const container = document.getElementById('posts-container');
         if (!container) return;
+        const localTopics = this.updateLocalTopicFilter();
 
         if (this.posts.length === 0) {
             container.innerHTML = `
                 <div class="no-posts">
-                    <p>${this.workspaceReadOnly ? 'No saved notes could be shown here. Retry local storage to check again.' : this.useClientSideStorage ? (authManager.isAuthenticated() ? 'No local notes yet. Write a note when you are ready.' : 'No local notes yet. Open your local profile to write a note.') : (authManager.isAuthenticated() ? 'No posts yet. Be the first to post!' : 'No posts yet. Login to create posts.')}</p>
+                    <p>${this.useClientSideStorage && this.currentGroupFilter !== null && this.workspaceNoteRecordsReadable
+                        ? 'Choose another topic or All topics to view other readable notes.'
+                        : this.workspaceReadOnly ? 'No saved notes could be shown here. Retry local storage to check again.' : this.useClientSideStorage ? (authManager.isAuthenticated() ? 'No local notes yet. Write a note when you are ready.' : 'No local notes yet. Open your local profile to write a note.') : (authManager.isAuthenticated() ? 'No posts yet. Be the first to post!' : 'No posts yet. Login to create posts.')}</p>
                 </div>
             `;
             return;
@@ -954,6 +1032,8 @@ class GroupsManager {
 
         container.innerHTML = this.posts.map(post => {
             const group = this.groups.find(g => g.id === post.groupId);
+            const localId = validGroupNumber(post.groupId);
+            const localTopic = localTopics?.get(localId);
             const date = new Date(post.createdAt).toLocaleDateString('en-US', {
                 month: 'long',
                 day: 'numeric',
@@ -963,7 +1043,11 @@ class GroupsManager {
             return `
                 <div class="post-card" data-post-id="${validGroupNumber(post.id)}" data-entrance="slideUp">
                     ${this.currentGroupFilter ? '' : `
-                        <p class="post-group-tag">${this.useClientSideStorage ? 'Saved to' : 'Posted in'} <a href="#" onclick="groupsManager.filterByGroup(${validGroupNumber(post.groupId)}); return false;">${groupsPlainText(group?.name || 'Unknown Group')}</a></p>
+                        <p class="post-group-tag">${this.useClientSideStorage
+                            ? localTopic
+                                ? `Saved to <button type="button" class="local-note-topic" data-note-topic="${localId}" aria-label="Filter notes for ${groupsPlainText(localTopic)}">${groupsPlainText(localTopic)}</button>`
+                                : 'Saved to an unavailable topic'
+                            : `Posted in <a href="#" onclick="groupsManager.filterByGroup(${localId}); return false;">${groupsPlainText(group?.name || 'Unknown Group')}</a>`}</p>
                     `}
                     
                     <div class="post-header">
