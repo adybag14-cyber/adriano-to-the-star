@@ -13,6 +13,10 @@
   const canvas = stage.querySelector('.orbital-lens');
   const controls = stage.querySelector('.scene-buttons');
   const caption = stage.querySelector('.stage-caption strong');
+  const captionDetail = stage.querySelector('.stage-caption span');
+  const defaultCaptionDetail = captionDetail?.textContent ?? '';
+  const defaultPlateVisibility = plate.style.visibility;
+  let startupRecoveryUsed = false;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const economy = navigator.connection?.saveData || navigator.deviceMemory <= 2;
   const slides = [
@@ -286,32 +290,69 @@
     }
   }
 
+  function showDecodedPlate(img, index, animate) {
+    const next = slides[index];
+    pause();
+    current = requested = index;
+    dirty = true;
+    plate.src = img.src;
+    plate.style.visibility = defaultPlateVisibility;
+    caption.textContent = next.name;
+    if (captionDetail) captionDetail.textContent = defaultCaptionDetail;
+    stage.dataset.view = next.image;
+    stage.style.setProperty('--view', String(current));
+    stage.removeAttribute('data-error');
+    if (animate && !motion.matches && document.documentElement.dataset.motionPaused !== 'true') {
+      plate.parentElement.animate?.([{opacity: .42}, {opacity: 1}], {duration: 520, easing: 'ease-out'});
+    }
+    reconcile();
+  }
+
+  async function decodePlate(index) {
+    const img = new Image();
+    img.src = 'images/stellar/' + slides[index].image + '.webp';
+    await img.decode();
+    return img;
+  }
+
+  function noIllustration() {
+    stage.dataset.error = 'true';
+    plate.style.visibility = 'hidden';
+    caption.textContent = 'Illustration unavailable';
+    if (captionDetail) captionDetail.textContent = 'Choose another view.';
+  }
+
+  async function recoverInitialPlate() {
+    if (startupRecoveryUsed || generation !== 0 || current !== 0 || !plate.complete || plate.naturalWidth) return;
+    startupRecoveryUsed = true;
+    const token = ++generation;
+    // A manual choice still starts from the last requested plate, not this silent fallback.
+    plate.style.visibility = 'hidden';
+    if (captionDetail) captionDetail.textContent = 'First light unavailable. Loading an alternate view…';
+    try {
+      const img = await decodePlate(1);
+      if (token !== generation) return;
+      showDecodedPlate(img, 1, false);
+    } catch {
+      if (token === generation) noIllustration();
+    }
+  }
+
   async function move(step) {
     const token = ++generation;
-    requested = (requested + step + slides.length) % slides.length;
-    const next = slides[requested];
-    const img = new Image();
-    img.src = 'images/stellar/' + next.image + '.webp';
+    const index = requested = (requested + step + slides.length) % slides.length;
     try {
-      await img.decode();
+      const img = await decodePlate(index);
       if (token !== generation) return;
-      pause();
-      current = requested;
-      dirty = true;
-      plate.src = img.src;
-      caption.textContent = next.name;
-      stage.dataset.view = next.image;
-      stage.style.setProperty('--view', String(current));
-      stage.removeAttribute('data-error');
-      if (!motion.matches && document.documentElement.dataset.motionPaused !== 'true') {
-        plate.parentElement.animate?.([{opacity: .42}, {opacity: 1}], {duration: 520, easing: 'ease-out'});
-      }
-      reconcile();
+      showDecodedPlate(img, index, true);
     } catch {
       if (token !== generation) return;
       requested = current;
-      stage.dataset.error = 'true';
-      caption.textContent = slides[current].name + ' · Other view unavailable';
+      if (plate.complete && !plate.naturalWidth) noIllustration();
+      else {
+        stage.dataset.error = 'true';
+        caption.textContent = slides[current].name + ' · Other view unavailable';
+      }
     }
   }
 
@@ -350,6 +391,8 @@
   motion.addEventListener?.('change', reconcile);
   document.addEventListener('visibilitychange', reconcile);
   plate.addEventListener('load', () => { dirty = true; reconcile(); });
+  plate.addEventListener('error', recoverInitialPlate);
+  recoverInitialPlate();
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => lens?.resize()).observe(plate);
   } else {
