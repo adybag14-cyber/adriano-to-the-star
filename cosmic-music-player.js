@@ -294,11 +294,26 @@
           return track.filename !== previous.filename || track.name !== previous.name ||
             track.description !== previous.description;
         });
+        const selected = this.tracks[this.currentTrackIndex];
+        const loaded = Boolean(selected && this.audio.src === selected.url);
+        let nextIndex = clamp(this.currentTrackIndex, 0, tracks.length - 1);
+        if (changed && loaded) {
+          // A late manifest may reorder a file without changing the audio
+          // that already owns playback. Never relabel it by its old position.
+          const matches = tracks.map((track, index) => track.filename === selected.filename ? index : -1)
+            .filter(index => index >= 0);
+          if (matches.length !== 1) return;
+          [nextIndex] = matches;
+        }
         this.tracks = tracks;
-        this.currentTrackIndex = clamp(this.currentTrackIndex, 0, this.tracks.length - 1);
+        this.currentTrackIndex = nextIndex;
         if (changed) this.renderPlaylist();
         this.updateTrackUi();
-        if (this.restoreTime > 0 || this.pendingAutoplay) this.loadTrack({ autoplay: this.pendingAutoplay, restoreTime: this.restoreTime });
+        // A request that already owns this source should finish on its own,
+        // including a pending Play or seek restoration.
+        if (!loaded && (this.restoreTime > 0 || this.pendingAutoplay)) {
+          this.loadTrack({ autoplay: this.pendingAutoplay, restoreTime: this.restoreTime });
+        }
       } catch {
         this.setStatus('Using the built-in playlist');
       }
