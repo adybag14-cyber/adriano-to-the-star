@@ -14,6 +14,9 @@
 
     window.__themeToggleJsLoaded = true;
 
+const THEME_PREFERENCE = 'theme-preference';
+const TEMPORARY_THEME = 'ita-theme-tab-choice';
+
 class ThemeToggle {
     constructor() {
         this.currentTheme = 'cosmic'; // Production defaults to the deep-space identity.
@@ -38,7 +41,7 @@ class ThemeToggle {
         this.loadTheme();
 
         // Apply theme immediately
-        this.applyTheme(this.currentTheme);
+        this.applyTheme(this.currentTheme, false);
 
         // Create toggle button
         this.createToggleButton();
@@ -48,18 +51,24 @@ class ThemeToggle {
     }
 
     /**
-     * Load theme from localStorage or system preference
+     * Restore a valid saved theme, or keep the default for this page.
      */
     loadTheme() {
-        const saved = localStorage.getItem('theme-preference');
-        this.currentTheme = saved && this.themes[saved] ? saved : 'cosmic';
+        const read = (area, key) => {
+            try { return window[area].getItem(key); }
+            catch { return null; }
+        };
+        const temporary = read('sessionStorage', TEMPORARY_THEME);
+        const saved = Object.prototype.hasOwnProperty.call(this.themes, temporary)
+            ? temporary : read('localStorage', THEME_PREFERENCE);
+        this.currentTheme = Object.prototype.hasOwnProperty.call(this.themes, saved) ? saved : 'cosmic';
     }
 
     /**
      * Apply theme to document
      */
-    applyTheme(theme) {
-        if (!this.themes[theme]) return;
+    applyTheme(theme, persist = true) {
+        if (!Object.prototype.hasOwnProperty.call(this.themes, theme)) return;
 
         const root = document.documentElement;
         const body = document.body;
@@ -77,9 +86,19 @@ class ThemeToggle {
         // Set data attribute for CSS
         root.setAttribute('data-theme', theme);
 
-        // Save preference
-        localStorage.setItem('theme-preference', theme);
+        // Commit the live selection even when preference storage fails.
         this.currentTheme = theme;
+        if (persist) {
+            let saved = false;
+            try {
+                localStorage.setItem(THEME_PREFERENCE, theme);
+                saved = true;
+            } catch { /* A tab-only preference can still be enough. */ }
+            try {
+                if (saved) sessionStorage.removeItem(TEMPORARY_THEME);
+                else sessionStorage.setItem(TEMPORARY_THEME, theme);
+            } catch { /* When both stores are unavailable, the live theme still works. */ }
+        }
 
         // Dispatch event for other components
         window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
@@ -292,7 +311,7 @@ class ThemeToggle {
      * Set specific theme
      */
     setTheme(theme) {
-        if (this.themes[theme]) {
+        if (Object.prototype.hasOwnProperty.call(this.themes, theme)) {
             this.applyTheme(theme);
             this.updateToggleButton();
             this.updateThemeSelector();
