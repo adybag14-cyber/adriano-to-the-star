@@ -5,6 +5,14 @@
 
 const clampEducationValue = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, Number(value) || 0));
 
+const educationSolarPlanets = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+// Stable display names for the two exoplanets already present in the teaching controls.
+const educationTeachingTargets = new Map([
+    ['kepler-186f', 'Kepler-186 f'],
+    ['trappist-1e', 'TRAPPIST-1 e']
+]);
+const educationTargetKey = name => String(name || '').trim().toLowerCase().replace(/\s+/g, '');
+
 class PlanetViewer {
     constructor() {
         this.container = document.getElementById('viewer-container');
@@ -194,6 +202,13 @@ class PlanetViewer {
             });
         }
         this.init();
+        if (this.softwareRenderer) {
+            new MutationObserver(() => {
+                if (!this.unavailableTarget && this.container.dataset.surfaceReady === 'true') {
+                    this.softwareRenderer.canvas.style.visibility = '';
+                }
+            }).observe(this.container, { attributes: true, attributeFilter: ['data-surface-ready'] });
+        }
         const syncMotion = () => {
             this.prefersReducedMotion = Boolean(this.motionQuery?.matches || window.__itaMotionPaused);
             if (this.controls) this.controls.enableDamping = !this.prefersReducedMotion;
@@ -208,9 +223,7 @@ class PlanetViewer {
         this.animate();
 
         const requestedTarget = window.__pendingEducationPlanet || new URLSearchParams(window.location.search).get('target');
-        const initialPlanet = this.resolvePlanetName(requestedTarget);
-        if (requestedTarget && !initialPlanet) this.showUnavailableTarget(requestedTarget);
-        else this.loadPlanet(initialPlanet || 'Earth');
+        this.loadPlanet(requestedTarget || 'Earth');
 
         window.addEventListener('resize', () => this.onWindowResize(), false);
         document.addEventListener('visibilitychange', () => {
@@ -349,23 +362,96 @@ class PlanetViewer {
         const requested = String(name).trim();
         const modelTarget = this.appearanceModel?.resolveTarget?.(requested);
         if (modelTarget?.planet?.name) return modelTarget.planet.name;
-        const exact = Object.keys(this.planets).find(key => key.toLowerCase() === requested.toLowerCase());
-        return exact || null;
+        return educationSolarPlanets.find(key => key.toLowerCase() === requested.toLowerCase())
+            || educationTeachingTargets.get(educationTargetKey(requested)) || null;
     }
 
-    showUnavailableTarget(name) {
-        const label = String(name || 'Unknown target').trim() || 'Unknown target';
-        this.currentPlanet = null;
-        this.updateDataOverlay({
-            name: label.toUpperCase(),
-            diameter: 'No planet record',
-            distance: 'Unavailable',
-            surface: 'Not rendered',
-            desc: `${label} does not resolve to a planet in the published NASA-backed snapshot. Stars and systems are not rendered as planets.`
+    updatePlanetSelection(name) {
+        document.querySelectorAll('[data-education-planet]').forEach(button => {
+            const selected = Boolean(name) && educationTargetKey(button.dataset.educationPlanet) === educationTargetKey(name);
+            button.setAttribute('aria-pressed', String(selected));
         });
-        this.container?.setAttribute('aria-label', `No renderable planet record is available for ${label}.`);
+    }
+
+    showUnavailableTarget(name, exoplanet = false) {
+        const label = String(name || 'Unknown target').trim() || 'Unknown target';
+        const catalogueUnavailable = Boolean(window.__exoplanetAtmosphereCatalog?.loadError);
+        const context = exoplanet ? 'Exoplanet · surface unavailable' : 'Target not resolved';
+        const summary = catalogueUnavailable
+            ? 'The planet appearance catalogue is unavailable. No surface is shown.'
+            : exoplanet
+                ? 'A surface model is unavailable. No surface is shown.'
+                : window.__planetaryAppearanceModelError
+                    ? 'The planet viewer could not check this name. No surface is shown.'
+                    : 'This name did not match a planet in the loaded snapshot. No surface is shown.';
+        const description = exoplanet ? `${label} is outside the Solar System. ${summary}` : summary;
+
+        this.currentPlanet = null;
+        this.unavailableTarget = label;
+        this.loadGeneration++;
+        clearTimeout(this.textureLoadTimer);
+        this.textureLoadTimer = null;
+        const software = this.softwareRenderer;
+        if (software) {
+            // Discard any late texture/paint acknowledgements for the old target.
+            software.generation++;
+            software.canvas.style.visibility = 'hidden';
+            this.container.dataset.surfaceReady = 'false';
+            delete this.container.dataset.surfaceWidth;
+            delete this.container.dataset.cloudsReady;
+            software.worker.postMessage({ type: 'visibility', hidden: true });
+        }
+        if (this.renderer) this.renderer.domElement.style.visibility = 'hidden';
+        this.updatePlanetSelection(exoplanet ? label : null);
+
+        this.showUnavailableEvidence(label, context, description);
+        this.container?.setAttribute('aria-label', description);
         this.container?.classList.add('education-renderer-ready');
         document.dispatchEvent(new CustomEvent('education-planet-unavailable', { detail: { target: label } }));
+    }
+
+
+    showUnavailableEvidence(label, context, description) {
+        const card = document.getElementById('data-overlay');
+        if (!card) return;
+        let panel = document.getElementById('education-unavailable-evidence');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'education-unavailable-evidence';
+            const heading = document.createElement('h2');
+            heading.id = 'education-unavailable-name';
+            heading.style.cssText = 'border:none;margin:0';
+            const status = document.createElement('div');
+            status.className = 'planet-context-label';
+            status.setAttribute('role', 'status');
+            const message = document.createElement('p');
+            const source = document.createElement('a');
+            source.href = 'https://exoplanetarchive.ipac.caltech.edu/';
+            source.target = '_blank';
+            source.rel = 'noopener noreferrer';
+            source.textContent = 'NASA Exoplanet Archive';
+            const links = document.createElement('nav');
+            links.className = 'planet-source-links';
+            links.setAttribute('aria-label', 'Scientific data sources');
+            links.append(source);
+            panel.append(heading, status, message, links);
+            card.append(panel);
+        }
+        const [heading, status, message] = panel.children;
+        heading.textContent = label.toUpperCase();
+        status.textContent = context;
+        message.textContent = description;
+        this.syncEvidenceCard(true);
+    }
+
+    syncEvidenceCard(unavailable) {
+        const panel = document.getElementById('education-unavailable-evidence');
+        if (!panel) return;
+        document.getElementById('data-overlay').setAttribute('aria-labelledby',
+            unavailable ? 'education-unavailable-name' : 'planet-name');
+        document.getElementById('planet-name').hidden = unavailable;
+        document.getElementById('planet-context-label').hidden = unavailable;
+        panel.hidden = !unavailable;
     }
 
     createCatalogPlanet(name) {
@@ -380,27 +466,28 @@ class PlanetViewer {
             return;
         }
         const resolvedName = resolvedTarget || 'Earth';
-        const modeledConfig = this.createCatalogPlanet(resolvedName);
-        if (modeledConfig) this.planets[resolvedName] = modeledConfig;
-        if (!this.planets[resolvedName]) {
-            this.showUnavailableTarget(name);
+        const isSolarPlanet = educationSolarPlanets.includes(resolvedName);
+        const config = isSolarPlanet ? this.planets[resolvedName] : this.createCatalogPlanet(resolvedName);
+        if (!config?.texture && !config?.planetaryModel) {
+            this.showUnavailableTarget(resolvedName, !isSolarPlanet);
             return;
         }
+        this.planets[resolvedName] = config;
         this.skyOnly = false;
+        this.unavailableTarget = null;
         this.currentPlanet = resolvedName;
+        this.syncEvidenceCard(false);
+        if (this.renderer) this.renderer.domElement.style.visibility = '';
         this.requestRender();
-        const config = this.planets[resolvedName];
         const generation = ++this.loadGeneration;
         if (resolvedName !== 'Earth') this.container?.classList.add('education-renderer-ready');
         this.updateDataOverlay(config.data);
         const textureCredit = document.getElementById('solar-texture-credit');
         if (textureCredit) textureCredit.hidden = resolvedName === 'Earth' || Boolean(config.planetaryModel);
-        document.querySelectorAll('[data-education-planet]').forEach(button => {
-            const selected = button.dataset.educationPlanet === resolvedName;
-            button.setAttribute('aria-pressed', String(selected));
-        });
+        this.updatePlanetSelection(resolvedName);
         if (this.container) {
-            this.container.setAttribute('aria-label', `Interactive 3D view of ${config.data.name}. ${config.data.desc}`);
+            const viewLabel = config.planetaryModel ? 'Hypothetical 3D model' : 'Interactive 3D view';
+            this.container.setAttribute('aria-label', `${viewLabel} of ${config.data.name}. ${config.data.desc}`);
         }
 
         clearTimeout(this.textureLoadTimer);
@@ -681,7 +768,7 @@ class PlanetViewer {
             localStorage.setItem('education_hd_textures', String(this.hdTexturesEnabled));
         } catch (e) {
         }
-        this.loadPlanet(this.currentPlanet);
+        if (this.currentPlanet) this.loadPlanet(this.currentPlanet);
     }
 
     updateDataOverlay(data) {

@@ -38,7 +38,7 @@
   }
   class EducationSky {
     constructor(viewer) {
-      this.viewer=viewer;this.stars=[];this.observers=[];this.result=null;this.target=viewer.currentPlanet || 'Earth';this.raf=null;this.grid=false;this.labels=true;this.frameCount=0;this.projectCount=0;
+      this.viewer=viewer;this.stars=[];this.observers=[];this.result=null;this.target=viewer.unavailableTarget || viewer.currentPlanet || 'Earth';this.raf=null;this.grid=false;this.labels=true;this.frameCount=0;this.projectCount=0;
       this.date=new URLSearchParams(location.search).get('skyDate') || new Date().toISOString().slice(0,10);
       this.magnitudeLimit=6.5;
       this.labelMetrics=new Map();
@@ -81,30 +81,39 @@
         node('p','The geometry below relocates only the measured Solar-neighbourhood catalogue. Most or all of those stars become too faint to see from M31. A blank local sky here means missing local observations—not that Andromeda has no stars.'));
       const reference=node('a','Read the candidate record');reference.href='https://exoplanet.eu/catalog/pa_99_n2_b--556/';reference.target='_blank';reference.rel='noopener noreferrer';this.limitPanel.append(reference);document.body.append(this.limitPanel);
       document.addEventListener('education-planet-change',event=>this.setTarget(event.detail.name));
+      document.addEventListener('education-planet-unavailable',event=>this.setTarget(event.detail.target));
       viewer.controls?.addEventListener('change',()=>this.requestDraw());
       window.addEventListener('resize',()=>this.resize(),{passive:true});
       document.addEventListener('visibilitychange',()=>{if(document.hidden){if(this.raf!=null)cancelAnimationFrame(this.raf);this.raf=null;}else this.requestDraw();});
       window.addEventListener('pagehide',()=>{if(this.raf!=null)cancelAnimationFrame(this.raf);this.raf=null;});
-      window.addEventListener('pageshow',()=>this.requestDraw());
+      const holdUnavailableSurface=()=>{
+        if(this.viewer.unavailableTarget)this.viewer.softwareRenderer?.worker?.postMessage({type:'visibility',hidden:true});
+      };
+      document.addEventListener('visibilitychange',holdUnavailableSurface);
+      window.addEventListener('pageshow',()=>{holdUnavailableSurface();this.requestDraw();});
       this.resize();this.ready=this.load();
     }
     makePlanetEvidencePanel() {
       const panel=document.getElementById('data-overlay');
       if(!panel || document.getElementById('education-planet-details'))return;
       const content=node('div');content.id='education-planet-details';
-      for(const child of [...panel.children])if(!['planet-name','planet-context-label'].includes(child.id))content.append(child);
+      for(const child of [...panel.children])if(!['planet-name','planet-context-label','education-unavailable-evidence'].includes(child.id))content.append(child);
       const button=node('button','Show planet evidence','education-details-toggle');button.id='education-details-toggle';button.type='button';button.setAttribute('aria-controls',content.id);
       panel.append(button,content);
       const narrow=matchMedia('(max-width:760px)');let expanded=false;
       const sync=()=>{
-        const open=!narrow.matches || expanded;
-        button.hidden=!narrow.matches;content.hidden=!open;
+        const surfaceAvailable=!this.viewer.unavailableTarget;
+        const open=surfaceAvailable && (!narrow.matches || expanded);
+        button.hidden=!surfaceAvailable || !narrow.matches;content.hidden=!open;
         button.textContent=expanded?'Hide planet evidence':'Show planet evidence';
         button.setAttribute('aria-expanded',String(open));
         panel.dataset.detailsExpanded=String(open);
       };
       button.addEventListener('click',()=>{expanded=!expanded;sync();});
-      narrow.addEventListener('change',sync);sync();
+      narrow.addEventListener('change',sync);
+      document.addEventListener('education-planet-change',sync);
+      document.addEventListener('education-planet-unavailable',sync);
+      sync();
     }
     makeControls() {
       const sidebar=document.getElementById('ui-sidebar');if(!sidebar)return;
@@ -136,7 +145,7 @@
         const [stars,observers]=await Promise.all([read(manifest.stars.path,manifest.stars.sha256),read(manifest.observers.path,manifest.observers.sha256)]);
         if(stars.schemaVersion!==1 || observers.schemaVersion!==1 || stars.epoch!==2000 || stars.rows.length!==manifest.stars.rows || stars.rows.length>30000 || !stars.columns.includes('distanceKnown'))throw new Error('Unsupported sky catalogue schema');
         this.stars=decode(stars);this.observers=decode(observers);this.catalogue=stars;
-        this.setTarget(new URLSearchParams(location.search).get('target') || this.viewer.currentPlanet || this.target);
+        this.setTarget(this.target);
         this.canvas.dataset.ready='true';return true;
       } catch(error) {
         this.canvas.dataset.ready='error';this.statusText.textContent=`Catalogue sky unavailable: ${error.message}. No synthetic stars substituted.`;this.status.classList.add('observatory-warning');
@@ -151,14 +160,19 @@
         document.querySelectorAll('[data-education-planet]').forEach(button=>button.setAttribute('aria-pressed','false'));
         this.viewer.container.setAttribute('aria-label','Evidence-limited sky at the candidate PA-99-N2 b host location. Local Andromeda stars and a planet surface are not established by this dataset.');
       }
-      this.viewer.softwareRenderer?.worker?.postMessage({type:'visibility',hidden:document.hidden || m31});
+      this.viewer.softwareRenderer?.worker?.postMessage({type:'visibility',hidden:document.hidden || m31 || Boolean(this.viewer.unavailableTarget)});
       this.viewer.requestRender?.();this.compute();
     }
     compute() {
       if(!this.stars.length)return;
       try {
         const jd=math.julianDate(`${this.date}T12:00:00Z`);const observer=math.resolveObserver(this.target,jd,this.observers);
-        if(!observer){this.result=null;this.statusText.textContent=`No measured host location in this snapshot for ${this.target}. No random sky substituted.`;this.requestDraw();return;}
+        if(!observer){
+          this.result=null;this.observer=null;
+          for(const field of ['observer','starCount','computeMs','projections','maxShiftArcsec','model'])delete this.canvas.dataset[field];
+          this.statusHeading.textContent='CATALOGUE SKY';this.status.removeAttribute('title');this.limitNote.textContent='';
+          this.statusText.textContent=`No measured host location in this snapshot for ${this.target}. No random sky substituted.`;this.requestDraw();return;
+        }
         const start=performance.now();this.result=math.projectCatalogue(this.stars,observer,math.julianYear(jd),this.magnitudeLimit,this.catalogue.solarReference);this.projectCount++;
         this.observer=observer;this.computeMs=performance.now()-start;
         this.statusHeading.textContent=`${observer.name.toUpperCase()} / ${observer.status} / CATALOGUE SKY`;
