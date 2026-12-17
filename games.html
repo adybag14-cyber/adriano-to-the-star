@@ -130,7 +130,7 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-conn
  color:var(--vault-ink);
 }
 html body[data-stellar-page="games"] #main-content.vault-catalogue #archive-connection-message {margin:0!important;color:var(--vault-ink)!important;font:500 .85rem/1.38 system-ui,sans-serif!important}
-html body[data-stellar-page="games"] #main-content.vault-catalogue :is(#archive-retry-connection,.games-pager button) {
+html body[data-stellar-page="games"] #main-content.vault-catalogue :is(#archive-retry-connection,.games-pager button,.vault-standby a) {
  margin:0;min-height:44px;padding:.35rem .66rem;border:1px solid #a5b7c3!important;border-radius:8px!important;
  background:rgba(3,6,11,.83)!important;color:#f0f6fd!important;font:650 .83rem/1.2 system-ui,sans-serif;
 }
@@ -149,7 +149,11 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .
 .vault-catalogue .game-size {margin:0!important;color:var(--vault-muted);font:650 .74rem/1.25 ui-monospace,monospace!important;white-space:nowrap}
 .vault-catalogue .game-availability {grid-column:1/-1;padding:.08rem 0 0;color:var(--vault-muted)}
 .vault-catalogue .game-publisher-entry {gap:.35rem}
-.vault-catalogue .vault-no-script {border:1px solid var(--vault-border);padding:.8rem .85rem;border-radius:9px;background:#142333;color:var(--vault-ink);margin:.4rem 0 .55rem}
+.vault-catalogue .vault-standby {border:1px solid var(--vault-border);padding:.8rem .85rem;border-radius:9px;background:#142333;color:var(--vault-ink);margin:.4rem 0 .68rem}
+.vault-catalogue .vault-standby h2 {font:700 1.1rem/1.25 system-ui,sans-serif;margin:0 0 .35rem;color:inherit;text-align:left}
+.vault-catalogue .vault-standby p {margin:0 0 .55rem;color:inherit;max-width:66ch}
+.vault-catalogue .vault-standby nav {display:flex;flex-wrap:wrap;gap:.46rem}
+.vault-catalogue .vault-standby a {display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.16em;box-sizing:border-box}
 html body[data-stellar-page="games"] #main-content.vault-catalogue .vault-results > a.cta-button {
  display:inline-flex;min-height:44px;align-items:center;margin:.75rem 0 0!important;padding:.37rem .46rem;
  color:var(--vault-muted)!important;background:transparent!important;text-decoration:underline;
@@ -174,7 +178,7 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
 }
 @media(forced-colors:active) {
  .vault-catalogue .vault-register {display:none}
- html body[data-stellar-page="games"] #main-content.vault-catalogue :is(.vault-index-hero,.search-filter-section,#archive-connection-status,#game-search,#game-sort,#games-grid .game-card,#archive-retry-connection,.games-pager button) {background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(.vault-index-hero,.search-filter-section,#archive-connection-status,#game-search,#game-sort,#games-grid .game-card,#archive-retry-connection,.games-pager button,.vault-standby,.vault-standby a) {background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
  html body[data-stellar-page="games"] #main-content.vault-catalogue #games-grid .game-card:disabled {color:GrayText!important}
  html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,input,select,[tabindex]):focus-visible {outline-color:Highlight!important}
 }
@@ -206,7 +210,15 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
             </svg>
         </section>
 
-        <section class="vault-index-controls" aria-label="Catalogue controls">
+        <section class="vault-standby" id="vault-standby" aria-labelledby="vault-standby-title">
+            <h2 id="vault-standby-title">Catalogue access</h2>
+            <p id="vault-standby-message" role="status">If the search tools don’t start, open the title list directly or try reloading. Search and paging require JavaScript. Playback also requires a verified archive.</p>
+            <nav aria-label="Catalogue recovery">
+                <a href="games.html">Reload archive page</a>
+                <a href="games-manifest.json">Open title list (JSON)</a>
+            </nav>
+        </section>
+        <section class="vault-index-controls" id="vault-index-controls" aria-label="Catalogue controls" hidden>
             <div class="search-filter-section" role="search">
                 <div class="vault-field">
                     <label for="game-search">Search archived titles</label>
@@ -221,21 +233,16 @@ html body[data-stellar-page="games"] #main-content.vault-catalogue :is(a,button,
                         <option value="size-desc">Largest first</option>
                     </select>
                 </div>
-                <p id="game-count" class="game-count" role="status">Loading the same-origin catalogue…</p>
+                <p id="game-count" class="game-count" role="status"></p>
             </div>
         </section>
 
         <section class="vault-results" aria-labelledby="vault-results-heading">
-            <noscript>
-                <style>.vault-catalogue .vault-index-controls,.vault-catalogue #loading-indicator,.vault-catalogue .vault-results-head{display:none!important}</style>
-                <p class="vault-no-script">JavaScript is off. Search, paging and browser playback are unavailable here. The rest of the site’s navigation still works.</p>
-            </noscript>
-            <div class="vault-results-head">
+            <div class="vault-results-head" id="vault-results-head" hidden>
                 <h2 id="vault-results-heading" tabindex="-1">Catalogue results</h2>
                 <a id="vault-pagination-jump" href="#vault-page-controls" aria-label="Skip to page controls" hidden>Page controls</a>
             </div>
             <div id="games-grid" class="games-grid"></div>
-            <div id="loading-indicator" class="loading-indicator" role="status">Loading games…</div>
                 <a href="https://mega.nz/folder/loEEwSyK#jSp-o-9ZdcUbV9aXlKd3AA" target="_blank" rel="noopener noreferrer" class="cta-button" style="margin-top: 2rem;">
                     Download from MEGA
                 </a>

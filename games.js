@@ -16,23 +16,34 @@ class RuffleGamesManager {
         this.pageSize = 48;
         this.lastLaunchControl = null;
         this.archiveState = 'checking';
+        this.archiveSequence = 0;
+        this.archiveController = null;
         this.launchSequence = 0;
         this.init();
     }
 
     async init() {
+        const standby = document.getElementById('vault-standby');
+        const status = document.getElementById('vault-standby-message');
+        if (status) status.textContent = 'Loading the game catalogue. You can also open the title list directly.';
         try {
-            this.log('🎮 Initializing Ruffle Games Manager...', 'info');
-            await this.loadGames();
-            await this.loadArchiveIndex();
-            this.setupEventListeners();
-            this.renderGames(); // FIXED: was "render Games()" with space
-            await this.checkArchiveAvailability();
-            this.log(`✅ Initialization complete! ${this.games.length} games loaded`, 'success');
+            await this.loadGames(AbortSignal.timeout(8000));
         } catch (error) {
-            this.log(`❌ Initialization failed: ${error.message}`, 'error');
-            this.showError('Failed to initialize games system', error);
+            if (status) status.textContent = 'The catalogue did not load. Reload to try again or open the title list directly. No games can launch from this state.';
+            this.log(`Catalogue initialization failed: ${error.message}`, 'error');
+            return;
         }
+        this.setupEventListeners();
+        if (standby) {
+            const focused = document.activeElement;
+            if (standby.contains(focused)) {
+                if (status) status.textContent = 'The catalogue is ready. The search tools are below.';
+                focused.addEventListener('blur', () => { standby.hidden = true; }, { once: true });
+            } else standby.hidden = true;
+        }
+        document.getElementById('vault-index-controls').hidden = false;
+        document.getElementById('vault-results-head').hidden = false;
+        await this.checkArchiveAvailability();
     }
 
     log(message, level = 'info') {
@@ -56,7 +67,7 @@ class RuffleGamesManager {
         return response.json();
     }
 
-    async loadGames() {
+    async loadGames(signal) {
         try {
             this.log('📥 Loading games manifest...', 'info');
 
@@ -74,6 +85,7 @@ class RuffleGamesManager {
                     this.log(`🔍 Trying manifest path: ${manifestPath}`, 'info');
                     allGames = await this.fetchJSON(manifestPath, {
                         method: 'GET',
+                        signal,
                         cache: 'default', // Allow browser caching for faster subsequent loads
                         headers: {
                             'Accept': 'application/json'
@@ -87,7 +99,7 @@ class RuffleGamesManager {
                 } catch (err) {
                     lastError = err;
                     this.log(`⚠️ Error fetching ${manifestPath}: ${err.message}`, 'warning');
-                    continue;
+                    if (signal.aborted) break;
                 }
             }
 
@@ -113,7 +125,6 @@ class RuffleGamesManager {
 
         } catch (error) {
             this.log(`❌ Error loading games manifest: ${error.message}`, 'error');
-            this.showError('Failed to load games list', error);
             throw error;
         }
     }
@@ -257,7 +268,6 @@ class RuffleGamesManager {
             this.log(`🎨 Rendering page ${this.currentPage} of the filtered archive...`, 'info');
 
             const gamesGrid = document.getElementById('games-grid');
-            const loadingIndicator = document.getElementById('loading-indicator');
             const gameCount = document.getElementById('game-count');
             const visibleCount = document.getElementById('visible-count');
 
@@ -265,9 +275,6 @@ class RuffleGamesManager {
                 throw new Error('Games grid element not found');
             }
 
-            if (loadingIndicator) {
-                loadingIndicator.style.display = 'none';
-            }
 
             document.querySelector('.games-pager')?.remove();
             const skipPaging = document.getElementById('vault-pagination-jump');
@@ -299,12 +306,12 @@ class RuffleGamesManager {
             gamesGrid.innerHTML = visibleGames.map(game => {
                 // Sanitize name to prevent XSS
                 const safeName = this.escapeAttribute(this.formatGameName(game.name));
-                const canLaunch = this.archiveState === 'available' && game.archive?.status !== 'unavailable' && !this.isRuntimeBlocked(game.archive);
+                const canLaunch = this.archiveState === 'available' && game.archive?.status === 'verified-container' && !this.isRuntimeBlocked(game.archive);
                 const unavailableReason = game.archive?.status === 'unavailable' ? `<div class="game-availability">${this.escapeAttribute(game.archive.reason)} Original preserved; replacement needed.</div>` : '';
                 const publisher = this.isRuntimeBlocked(game.archive) && ['https://www.coolmathgames.com/0-bloxorz', 'https://www.coolmathgames.com/0-sugar-sugar'].includes(game.archive.publisherUrl);
                 const restrictedReason = publisher ? `<div class="game-availability">${this.escapeAttribute(game.archive.runtimeReason)}</div>` : '';
                 const card = `
-                <button type="button" class="game-card" data-game="${this.escapeAttribute(game.file)}" data-name="${this.escapeAttribute(game.name)}" aria-label="${canLaunch ? 'Launch' : 'Unavailable:'} ${safeName}" ${canLaunch ? '' : 'disabled aria-describedby="archive-connection-message"'}>
+                <button type="button" class="game-card" data-game="${this.escapeAttribute(game.file)}" data-name="${this.escapeAttribute(game.name)}" aria-label="${canLaunch ? 'Launch' : this.archiveState === 'available' ? 'Unavailable:' : 'Catalogue only:'} ${safeName}" ${canLaunch ? '' : 'disabled aria-describedby="archive-connection-message"'}>
                     <div class="game-thumbnail">
                         <div class="play-icon" aria-hidden="true">${canLaunch ? '▷' : '—'}</div>
                         <div class="game-name">${safeName}</div>
@@ -369,23 +376,27 @@ class RuffleGamesManager {
         return ['publisher-restricted', 'startup-blocked'].includes(record?.runtimeStatus);
     }
 
-    archiveUrl(gameFile) {
+    archiveUrl(gameFile, base = this.r2BaseUrl) {
         if (!/^swf\/[^/]+\.swf(?:\.part-\d+)?$/i.test(gameFile)) throw new Error('Invalid archive path');
-        return `${this.r2BaseUrl.replace(/\/$/, '')}/${gameFile.split('/').map(encodeURIComponent).join('/')}`;
+        return `${base.replace(/\/$/, '')}/${gameFile.split('/').map(encodeURIComponent).join('/')}`;
     }
 
-    async loadArchiveIndex() {
-        const index = await this.fetchJSON('games-archive-index.json');
+    async loadArchiveIndex(signal) {
+        const index = await this.fetchJSON('games-archive-index.json', { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), cache: 'no-store' });
         const approvedBase = 'https://starisdons-archive-assets.adybag14.workers.dev';
         if (index.schemaVersion !== 1 || index.assetBaseUrl !== approvedBase || !index.entries) throw new Error('Archive verification index is invalid');
         for (const game of this.games) {
             const record = index.entries[game.file];
             if (!record || !['verified-container', 'unavailable'].includes(record.status)) throw new Error(`Archive verification index is incomplete for ${game.file}`);
             if (record.status === 'verified-container' && (!Number.isSafeInteger(record.bytes) || record.bytes < 8 || !/^[a-f0-9]{64}$/.test(record.sha256))) throw new Error('Archive verification record is invalid');
-            game.archive = record;
         }
+        return index;
+    }
+
+    commitArchiveIndex(index) {
         this.archiveIndex = index;
-        this.r2BaseUrl = approvedBase;
+        if (index) this.r2BaseUrl = index.assetBaseUrl;
+        for (const game of this.games) game.archive = index?.entries[game.file];
     }
 
     async loadChunkedGame(record, gameFile, signal) {
@@ -425,37 +436,75 @@ class RuffleGamesManager {
         }
         status.dataset.state = this.archiveState;
         status.querySelector('p').textContent = message;
-        status.querySelector('button').disabled = this.archiveState === 'checking';
+        status.querySelector('button').textContent = this.archiveState === 'checking' ? 'Restart verification' : this.archiveState === 'available' ? 'Check archive connection' : 'Retry verification';
+    }
+
+    renderVerificationResults() {
+        const active = document.activeElement;
+        const grid = document.getElementById('games-grid');
+        const pager = document.getElementById('vault-page-controls');
+        const inGrid = grid?.contains(active);
+        const inPager = pager?.contains(active);
+        const game = inGrid && active.closest('.game-card')?.dataset.game;
+        const action = inPager && active.dataset.page;
+        const targetLink = inGrid && active.classList.contains('archive-publisher-link') ? active.getAttribute('href') : null;
+        this.renderGames();
+        if (!inGrid && !inPager) return;
+        const heading = document.getElementById('vault-results-heading');
+        const next = (game && [...grid.querySelectorAll('.game-card:not([disabled])')].find(card => card.dataset.game === game))
+            || (targetLink && [...grid.querySelectorAll('.archive-publisher-link')].find(link => link.getAttribute('href') === targetLink))
+            || (action && [...document.querySelectorAll('.games-pager button:not([disabled])')].find(button => button.dataset.page === action))
+            || (inPager && document.getElementById('vault-page-controls'))
+            || heading;
+        next?.focus({ preventScroll: true });
     }
 
     async checkArchiveAvailability() {
         if (!this.games.length) return;
+        const attempt = ++this.archiveSequence;
+        this.archiveController?.abort();
+        this.archiveController = new AbortController();
+        const signal = this.archiveController.signal;
+        const current = () => attempt === this.archiveSequence && !signal.aborted;
         this.archiveState = 'checking';
-        this.renderArchiveStatus('Checking the remote archive storage. You can continue searching the catalogue.');
-        this.renderGames();
+        this.commitArchiveIndex(null);
+        this.renderArchiveStatus('Checking playback verification. Search and sort still work; play is disabled until verification succeeds.');
+        this.renderVerificationResults();
+        let index = null;
         try {
-            const sample = this.games.find(game => (!game.archive || game.archive.status === 'verified-container') && !this.isRuntimeBlocked(game.archive));
+            index = await this.loadArchiveIndex(signal);
+            if (!current()) return;
+            const sample = this.games.find(game => {
+                const record = index.entries[game.file];
+                return record.status === 'verified-container' && !this.isRuntimeBlocked(record);
+            });
             if (!sample) throw new Error('No verified game copies are currently available');
-            await this.checkAssetHeader(sample.file);
+            await this.checkAssetHeader(sample.file, { index, base: index.assetBaseUrl, signal });
+            if (!current()) return;
+            this.commitArchiveIndex(index);
             this.archiveState = 'available';
             const available = this.games.filter(game => game.archive?.status === 'verified-container').length;
-            const summary = this.archiveIndex ? ` ${available} original game containers verified; ${this.games.length - available} original downloads need recovery and cannot launch.` : '';
-            this.renderArchiveStatus(`Archive storage is reachable.${summary} Individual legacy games may depend on features or remote services that Ruffle cannot reproduce.`);
+            this.renderArchiveStatus(`Archive storage is reachable. ${available} original game containers verified; ${this.games.length - available} original downloads need recovery and cannot launch. Individual legacy games may depend on features or remote services that Ruffle cannot reproduce.`);
         } catch (error) {
+            if (!current()) return;
+            this.commitArchiveIndex(index);
             this.archiveState = 'unavailable';
-            const detail = error instanceof TypeError ? '' : ' ' + error.message;
-            this.renderArchiveStatus(`The remote game files couldn’t be reached. You can still search the catalogue. Check the archive connection to try again.${detail}`);
+            this.log(`Archive verification failed: ${error.message}`, 'error');
+            this.renderArchiveStatus(index
+                ? 'The remote archive could not be verified. You can still search and sort the catalogue. Playback is unavailable; retry verification to check again.'
+                : 'The playback verification index did not load. You can still search and sort the catalogue. Playback is unavailable; retry verification to check again.');
         }
-        this.renderGames();
+        this.renderVerificationResults();
     }
 
-    async checkAssetHeader(gameFile) {
-        const record = this.archiveIndex?.entries[gameFile];
+    async checkAssetHeader(gameFile, { index = this.archiveIndex, base = this.r2BaseUrl, signal } = {}) {
+        const record = index?.entries[gameFile];
         if (record?.status === 'unavailable') throw new Error(record.reason);
         if (this.isRuntimeBlocked(record)) throw new Error(record.runtimeReason);
         const probePath = record?.chunks?.[0]?.path || gameFile;
-        const response = await fetch(this.archiveUrl(probePath), {
-            headers: { Range: 'bytes=0-7' }, signal: window.AbortSignal.timeout(10000), cache: 'no-store'
+        const deadline = AbortSignal.timeout(10000);
+        const response = await fetch(this.archiveUrl(probePath, base), {
+            headers: { Range: 'bytes=0-7' }, signal: signal ? AbortSignal.any([signal, deadline]) : deadline, cache: 'no-store'
         });
         if (!response.ok) { await response.body?.cancel(); throw new Error(`Archive storage returned HTTP ${response.status}`); }
         const reader = response.body.getReader();
