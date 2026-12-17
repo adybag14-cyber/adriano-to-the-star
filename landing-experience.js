@@ -40,45 +40,42 @@
   }
   function initMusicLaunchers() {
     const buttons = [...document.querySelectorAll('[data-music-action]')];
-    const sync = player => {
-      const playing = Boolean(player && player.audio && !player.audio.paused);
+    const standby = document.querySelector('[data-home-soundtrack-standby]');
+    let player = null;
+    const sync = ready => {
+      const playing = Boolean(ready && ready.audio && !ready.audio.paused);
       body.classList.toggle('music-playing', playing);
       buttons.forEach(button => button.setAttribute('aria-pressed', String(playing)));
     };
-    const getPlayer = () => window.cosmicMusicPlayer?.() || window.globalMusicPlayer || null;
-    const bindPlayer = player => {
-      if (!player?.audio || player.audio.dataset.itaLandingBound) return;
-      // The player already starts compact unless the visitor saved another
-      // preference; asynchronously binding playback must not close it.
+    const bindPlayer = () => {
+      // The shared singleton is exported only after its controls and audio
+      // are bound. Do not offer a launcher earlier or queue an early gesture.
+      const ready = window.globalMusicPlayer;
+      if (!ready?.audio || typeof ready.play !== 'function' || typeof ready.pause !== 'function') return false;
+      player = ready;
       player.audio.dataset.itaLandingBound = 'true';
       player.audio.addEventListener('play', () => sync(player));
       player.audio.addEventListener('pause', () => sync(player));
       player.audio.addEventListener('ended', () => sync(player));
       sync(player);
+      buttons.forEach(button => { button.hidden = false; });
+      if (standby) standby.hidden = true;
+      return true;
     };
     buttons.forEach(button => button.addEventListener('click', async () => {
-      let player = getPlayer();
-      if (!player) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-        player = getPlayer();
-      }
-      if (player) {
-        bindPlayer(player);
-        try {
-          if (button.dataset.musicAction === 'pause' || (button.dataset.musicAction === 'toggle' && player.isPlaying)) player.pause();
-          else await Promise.resolve(player.play());
-        } catch (error) { console.warn('[ITA music]', error); }
-        sync(player);
-      } else {
-        document.getElementById('play-pause')?.click();
-      }
+      if (!player) return;
+      try {
+        if (button.dataset.musicAction === 'pause' || (button.dataset.musicAction === 'toggle' && player.isPlaying)) player.pause();
+        else await Promise.resolve(player.play());
+      } catch (error) { console.warn('[ITA music]', error); }
+      sync(player);
     }));
     let attempts = 0;
-    const timer = setInterval(() => {
-      const player = getPlayer();
-      if (player) { bindPlayer(player); clearInterval(timer); }
-      if (++attempts > 30) clearInterval(timer);
-    }, 200);
+    if (!bindPlayer()) {
+      const timer = setInterval(() => {
+        if (bindPlayer() || ++attempts > 30) clearInterval(timer);
+      }, 200);
+    }
     addEventListener('ita:musicstate', event => body.classList.toggle('music-playing', Boolean(event.detail?.playing)));
   }
   function initYear() { document.querySelectorAll('[data-current-year]').forEach(node => { node.textContent = String(new Date().getFullYear()); }); }

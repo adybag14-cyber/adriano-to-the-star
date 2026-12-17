@@ -84,6 +84,13 @@
   <link rel="stylesheet" href="site-header.css" data-source-navigation>
   <link rel="stylesheet" href="stellar-atlas.css">
   <link rel="stylesheet" href="stellar-home.css">
+  <style>
+    .hero-actions > :is([data-music-action],[data-home-soundtrack-standby])[hidden] { display:none }
+    .hero-actions > [data-home-soundtrack-standby] {
+      max-inline-size:27ch;margin:0;align-self:center;color:inherit;
+      font-size:.875rem;line-height:1.4;text-align:start;
+    }
+  </style>
   <script src="stellar-lens.js" defer></script>
   <script src="stellar-transit.js" type="module"></script>
   <link rel="stylesheet" href="ita-charge-outline.css">
@@ -119,11 +126,28 @@
           <p class="hero-lead" data-i18n="hero.lead">Compare exoplanets, trace future routes and explore the research behind distant worlds.</p>
           <div class="hero-actions">
             <a data-ita-charge class="button button-primary" href="database.html"><span data-i18n="hero.primary">Enter the world database</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-            <button class="button soundtrack" type="button" data-music-action="toggle" aria-pressed="false">
+            <button class="button soundtrack" type="button" data-music-action="toggle" aria-pressed="false" hidden>
               <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               <span data-i18n="hero.soundtrack">Launch soundtrack</span>
             </button>
+            <p role="status" data-home-soundtrack-standby>Soundtrack controls need JavaScript.</p>
           </div>
+          <script>
+          (() => {
+            const standby = document.querySelector('[data-home-soundtrack-standby]');
+            if (!standby) return;
+            standby.textContent = 'Loading soundtrack controls…';
+            document.addEventListener('DOMContentLoaded', () => {
+              setTimeout(() => {
+                if (standby.hidden) return;
+                const floating = window.globalMusicPlayer?.audio && document.getElementById('cosmic-music-player');
+                standby.textContent = floating && !floating.hidden
+                  ? 'Soundtrack shortcut unavailable. Use the floating playlist.'
+                  : 'Soundtrack unavailable. Reload the page to try again.';
+              }, 0);
+            }, { once: true });
+          })();
+          </script>
         </div>
         <div class="hero-bar">
           <a class="scroll-cue" href="#routes" aria-label="Scroll to traverse route systems">
