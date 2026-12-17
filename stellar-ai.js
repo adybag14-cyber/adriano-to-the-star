@@ -86,7 +86,6 @@
       document.getElementById('metrics-btn')?.addEventListener('click', () => this.showMetricsDashboard());
       document.getElementById('ai-usage-btn')?.addEventListener('click', () => this.showAIUsageDialog());
       document.getElementById('login-btn')?.addEventListener('click', () => { location.href = 'members.html'; });
-      document.getElementById('download-cli-btn')?.addEventListener('click', () => this.downloadCLI());
       document.getElementById('attach-btn')?.addEventListener('click', () => document.getElementById('file-input')?.click());
       document.getElementById('file-input')?.addEventListener('change', event => this.attachFiles([...event.target.files]));
       document.getElementById('voice-input-btn')?.addEventListener('click', () => this.toggleVoiceInput());
@@ -465,11 +464,6 @@
       const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
       utterance.lang = document.documentElement.lang || 'en-US';
       speechSynthesis.speak(utterance);
-    }
-
-    downloadCLI() {
-      const anchor = Object.assign(document.createElement('a'), { href: 'stellar-ai-cli.zip', download: 'stellar-ai-cli.zip' });
-      anchor.click();
     }
 
     bonsaiSetupReady() {

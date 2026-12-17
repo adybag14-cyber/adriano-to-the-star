@@ -99,6 +99,15 @@
         #stellar-chat-startup a { color:inherit; display:inline-flex; align-items:center; min-block-size:44px;
             padding-inline:.8rem; border:1px solid currentColor; border-radius:.55rem; }
         #stellar-chat-startup a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+        #download-cli-btn { border:1px solid rgba(103,232,249,.38); border-radius:5px; letter-spacing:.01em; text-decoration:none; }
+        #download-cli-btn:focus-visible { border-color:var(--stellar-cyan)!important; outline:2px solid rgba(103,232,249,.32); outline-offset:2px; }
+        @media(hover:none) and (pointer:coarse) {
+            #download-cli-btn { min-width:44px; min-height:44px; padding:.75rem 1rem; }
+        }
+        @media(forced-colors:active) {
+            #download-cli-btn { color:ButtonText!important; background-color:ButtonFace; border-color:ButtonText; }
+            #download-cli-btn:focus-visible { border-color:Highlight!important; outline-color:Highlight; }
+        }
         #stellar-chat-session-note:not([hidden]) { margin:.5rem .85rem; padding:.6rem .75rem; color:inherit; border:1px solid currentColor; border-radius:.55rem; }
         @media(forced-colors:active) {
             #stellar-chat-startup { color:CanvasText; background:Canvas; border-color:CanvasText; }
@@ -313,7 +322,7 @@
                     <div class="cli-icon">💻</div>
                     <h2>Run Stellar AI Locally</h2>
                     <p>Download the Stellar AI CLI to run AI chat from your terminal with advanced tool calling, file system integration, and multi-agent support.</p>
-                    <button id="download-cli-btn" class="download-cli-btn"><span>⬇️</span> Download CLI</button>
+                    <a id="download-cli-btn" class="download-cli-btn" href="stellar-ai-cli.zip" download="stellar-ai-cli.zip"><span>⬇️</span> Download CLI</a>
                 </div>
             </div>
         </div>
