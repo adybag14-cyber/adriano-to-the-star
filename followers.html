@@ -153,9 +153,25 @@
                         <h2 id="connections-preview-heading">No public follower feed</h2>
                         <p>This page does not show a list of followers or a public follower count. To manage your browser-local profile, go to Members.</p>
                         <div class="connection-actions">
-                            <a href="members.html" data-ita-charge>Open local profile</a>
-                            <button class="logout-button" type="button" onclick="authManager.logout()" style="display:none" data-ita-charge>Sign out of local profile</button>
+                            <a id="connections-profile-link" href="members.html" data-ita-charge>Open local profile</a>
+                            <button id="connections-sign-out" class="logout-button" type="button" style="display:none" data-ita-charge>Sign out of local profile</button>
                         </div>
+                        <script>
+                            (() => {
+                                const signOut = document.getElementById('connections-sign-out');
+                                const profile = document.getElementById('connections-profile-link');
+                                signOut.addEventListener('click', event => {
+                                    const before = document.activeElement;
+                                    const result = window.authManager?.logout();
+                                    if (!event.isTrusted || result?.success !== true) return;
+                                    const current = document.activeElement;
+                                    const atSignOut = node => node === signOut || node === document.body;
+                                    if (atSignOut(before) && atSignOut(current) && profile.getClientRects().length) {
+                                        profile.focus();
+                                    }
+                                });
+                            })();
+                        </script>
                     </div>
                     <svg class="connection-engraving" viewBox="0 0 302 198" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
                         <defs>
