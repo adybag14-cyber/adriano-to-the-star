@@ -28,9 +28,9 @@ class DatabaseVisualizationFeatures {
         if (document.getElementById('size-comparison-btn')) return;
 
         const comparisonHTML = `
-            <div style="margin-bottom: 1.5rem; text-align: right;">
-                <button id="size-comparison-btn" style="background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.75rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600; margin-left: 0.5rem;">
-                    📏 Size Comparison
+            <div class="catalogue-visual-tool-rail" role="group" aria-label="Catalogue visualizations">
+                <button id="size-comparison-btn" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false"><circle cx="10.1" cy="8" r="4.75"/><circle cx="4" cy="10.8" r="2.3"/></svg><span>Size Comparison</span>
                 </button>
             </div>
         `;
@@ -160,15 +160,14 @@ class DatabaseVisualizationFeatures {
         if (document.getElementById('timeline-btn')) return;
 
         const timelineHTML = `
-            <div style="margin-bottom: 1.5rem; text-align: right;">
-                <button id="timeline-btn" style="background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.75rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600; margin-left: 0.5rem;">
-                    📅 Discovery Timeline
-                </button>
-                <button id="view-3d-btn" disabled title="Select a planet with its Compare button first" style="background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.75rem 1.5rem; border-radius: 10px; cursor: pointer; font-weight: 600; margin-left: 0.5rem;">
-                    View selected planet in 3D
-                </button>
-            </div>
-            `;
+            <button id="timeline-btn" type="button">
+                <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false"><path d="M2.5 12.5h11M3.5 12.5v-3m3 3V6m3 6.5V8m3 4.5V3.5"/></svg><span>Discovery Timeline</span>
+            </button>
+            <button id="view-3d-btn" type="button" disabled aria-describedby="catalogue-3d-help">
+                <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false"><circle cx="8" cy="8" r="5"/><ellipse cx="8" cy="8" rx="2.4" ry="5"/><path d="M3 8h10"/></svg><span>View selected planet in 3D</span>
+            </button>
+            <p class="catalogue-visual-tool-note" id="catalogue-3d-help">Select a world with Compare to enable 3D. With several selected, 3D opens the last world you added.</p>
+        `;
 
         const sizeBtn = document.getElementById('size-comparison-btn');
         if (sizeBtn) {
