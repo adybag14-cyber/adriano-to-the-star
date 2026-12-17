@@ -25,6 +25,42 @@
 body[data-xr-mode="VR"] .xr-surface-optic {
     align-items: start;
 }
+/* Keep the native bearing and its neutral mark in one unobstructed console. */
+.xr-surface-optic #xr-surface-controls > label { grid-column:1; grid-row:1; min-inline-size:0; }
+.xr-surface-optic #xr-surface-controls > output { grid-column:2; grid-row:1; justify-self:end; }
+.xr-surface-optic #xr-surface-controls > input { grid-column:1; grid-row:2; inline-size:100%; min-inline-size:0; }
+.xr-surface-optic #xr-surface-controls .surface-graticule { grid-column:1; grid-row:3; }
+.xr-surface-optic #xr-bearing-reset {
+    grid-column:2;
+    grid-row:2 / span 2;
+    min-inline-size:5.2rem;
+    min-block-size:44px;
+    padding:.3rem .48rem;
+    border:1px solid #ab9b93;
+    border-radius:.48rem;
+    background:rgb(4 6 10 / 86%);
+    color:#fcf5ec;
+    font:600 .78rem/1.25 var(--atlas-sans,system-ui);
+    white-space:nowrap;
+    cursor:pointer;
+}
+.xr-surface-optic .xr-plate #xr-study:not([hidden]) + #xr-surface-image { display:none; }
+/* The Lab explanation belongs with the optional device controls, not over the dial. */
+[data-xr-mode="VR"] .xr-surface-optic .xr-launch .ita-lab-disclosure {
+    position:static;
+    inset:auto;
+    z-index:auto;
+    inline-size:min(100%,24rem);
+    max-block-size:none;
+    overflow:visible;
+    margin-block:.75rem 0;
+}
+.xr-surface-optic .xr-launch .ita-lab-disclosure summary { margin-inline:0 auto; }
+.xr-surface-optic .xr-launch .ita-lab-disclosure div { box-sizing:border-box; }
+@media (forced-colors:active) {
+    .xr-surface-optic #xr-bearing-reset { color:ButtonText; background:ButtonFace; border-color:ButtonText; }
+    .xr-surface-optic #xr-surface-controls :focus-visible { outline-color:Highlight; }
+}
 .xr-surface-optic .xr-plate {
     border: 1px solid #7c96ab88;
     border-radius: .8rem .8rem .28rem .8rem;
@@ -169,8 +205,7 @@ body[data-xr-mode="VR"] .xr-surface-optic {
         <figure>
             <div class="xr-plate">
                 <canvas id="xr-study" width="1080" height="900" aria-hidden="true" hidden></canvas>
-                <img id="xr-surface-image" width="768" height="640" alt="Illustrated layered ridges at dusk, with a crescent above a warm horizon." data-still-src="./surface-bearing-zero.webp" hidden>
-                <noscript><img width="768" height="640" alt="Illustrated layered ridges at dusk, with a crescent above a warm horizon." src="./surface-bearing-zero.webp"></noscript>
+                <img id="xr-surface-image" width="768" height="640" alt="Illustrated layered ridges at dusk, with a crescent above a warm horizon." src="./surface-bearing-zero.webp" data-still-src="./surface-bearing-zero.webp" loading="lazy" decoding="async">
                 <p class="xr-key">Fictional terrain · 2D</p>
             </div>
             <figcaption>
@@ -178,6 +213,7 @@ body[data-xr-mode="VR"] .xr-surface-optic {
                     <label for="xr-bearing">Viewing direction</label>
                     <output for="xr-bearing">0°</output>
                     <input type="range" min="-180" max="180" step="1" value="0" id="xr-bearing">
+                    <button id="xr-bearing-reset" type="button">Reset to 0°</button>
                     <div class="surface-graticule" aria-hidden="true"><span>−180°</span><span>0°</span><span>180°</span></div>
                 </div>
                 <div id="xr-surface-note">
@@ -192,6 +228,18 @@ body[data-xr-mode="VR"] .xr-surface-optic {
             <p id="xr-guidance" role="status">Immersive VR needs a compatible headset and browser. The illustrated preview does not.</p>
         </section>
     </main>
+    <script>
+        (() => {
+            const dock = document.querySelector('body > .ita-lab-disclosure');
+            if (dock) document.querySelector('.xr-launch').append(dock);
+            const bearing = document.getElementById('xr-bearing');
+            document.getElementById('xr-bearing-reset').addEventListener('click', () => {
+                if (bearing.valueAsNumber === 0) return;
+                bearing.valueAsNumber = 0;
+                bearing.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        })();
+    </script>
     <div id="container"></div>
     <div id="xr-overlay" hidden>
         <button id="xr-exit" type="button">Exit VR</button>
