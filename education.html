@@ -68,7 +68,24 @@
 
     <script data-cfasync="false" src="ita-charge-outline.js" data-ita-charge-scope="data-education-control-charge" defer></script>
 
-    <script data-cfasync="false" src="education-bootstrap.js" defer></script>
+    <script data-cfasync="false">
+        (() => {
+            const page = document.documentElement;
+            page.dataset.educationStartupJs = '';
+            const requested = new URLSearchParams(location.search).get('target');
+            if (!requested || requested.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '') === 'earth') return;
+            page.dataset.educationTargetBoot = 'pending';
+            const onBootstrapResult = (event) => {
+                if (event.target?.id !== 'education-bootstrap-script') return;
+                if (event.type === 'error' && page.dataset.educationTargetBoot === 'pending') page.dataset.educationTargetBoot = 'failed';
+                document.removeEventListener('error', onBootstrapResult, true);
+                document.removeEventListener('load', onBootstrapResult, true);
+            };
+            document.addEventListener('error', onBootstrapResult, true);
+            document.addEventListener('load', onBootstrapResult, true);
+        })();
+    </script>
+    <script data-cfasync="false" id="education-bootstrap-script" src="education-bootstrap.js" defer></script>
     <script data-cfasync="false" src="navigation.js" async></script>
     <script data-cfasync="false" src="theme-toggle.js" defer></script>
     <script data-cfasync="false" src="cosmic-music-player.js" async fetchpriority="low"></script>
@@ -150,6 +167,20 @@
         #viewer-container.education-renderer-ready::before {
             opacity: 0;
             pointer-events: none;
+        }
+
+        /* The initial Blue Marble poster belongs only to the Earth reference. */
+        html[data-education-target-boot] #viewer-container::before { content: none; background: none; box-shadow: none; }
+        html[data-education-startup-js] #education-earth-fallback-note { display: none; }
+        #education-initial-target { display: none; }
+        html[data-education-target-boot] #data-overlay > :not(#education-initial-target) { display: none; }
+        html[data-education-target-boot] #education-initial-target { display: block; }
+        #education-initial-target-recovery[hidden] { display: none; }
+        #education-initial-target [role="status"] { margin: .65rem 0 0; }
+        #education-initial-target a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
         }
 
         #viewer-container > canvas {
@@ -572,7 +603,12 @@
 <body>
     <main id="main-content" tabindex="-1" aria-label="Interactive planetary education viewer">
     <!-- 3D Viewer Container -->
-    <div id="viewer-container" role="img" aria-label="Interactive 3D view of Earth with surface, clouds, atmosphere, and directional sunlight"></div>
+    <div id="viewer-container" role="img" aria-label="Static Earth reference globe"></div>
+    <script data-cfasync="false">
+        if (document.documentElement.hasAttribute('data-education-target-boot')) {
+            document.getElementById('viewer-container').setAttribute('aria-label', 'Requested world. No surface is shown yet.');
+        }
+    </script>
 
     <!-- Sidebar Toggle -->
     <button id="education-menu-toggle" type="button" class="toggle-btn" aria-label="Toggle Planetary OS controls" aria-controls="ui-sidebar" aria-expanded="false">
@@ -745,7 +781,16 @@
 
     <!-- Data Overlay -->
     <aside id="data-overlay" aria-labelledby="planet-name">
+        <section id="education-initial-target" aria-labelledby="education-initial-target-heading">
+            <h2 id="education-initial-target-heading">Loading requested world</h2>
+            <p id="education-initial-target-status" role="status">Waiting for the local catalogue and viewer. No surface is shown yet.</p>
+            <nav id="education-initial-target-recovery" class="planet-source-links" aria-label="Viewer recovery" hidden>
+                <a href="">Retry this view</a>
+                <a href="database.html">Open the World Database</a>
+            </nav>
+        </section>
         <h2 id="planet-name" style="border:none; margin:0;">EARTH</h2>
+        <p id="education-earth-fallback-note">Static Earth reference. JavaScript is needed to load other worlds or the interactive viewer.</p>
         <div id="planet-context-label" class="planet-context-label">Observed Solar System world</div>
 
         <div class="data-row">
@@ -786,6 +831,49 @@
             </nav>
         </details>
     </aside>
+    <script data-cfasync="false">
+        (() => {
+            const page = document.documentElement;
+            if (!page.hasAttribute('data-education-target-boot')) return;
+            const viewer = document.getElementById('viewer-container');
+            const evidence = document.getElementById('data-overlay');
+            const heading = document.getElementById('education-initial-target-heading');
+            const copy = document.getElementById('education-initial-target-status');
+            const links = document.getElementById('education-initial-target-recovery');
+            evidence.setAttribute('aria-labelledby', heading.id);
+            const bootstrap = document.getElementById('education-bootstrap-script');
+            const disconnect = () => {
+                watch.disconnect();
+                document.removeEventListener('education-planet-change', accept);
+                document.removeEventListener('education-planet-unavailable', accept);
+                bootstrap.removeEventListener('error', fail);
+            };
+            const accept = (event) => {
+                if (page.dataset.educationTargetBoot !== 'pending') return;
+                evidence.setAttribute('aria-labelledby',
+                    event.type === 'education-planet-unavailable' ? 'education-unavailable-name' : 'planet-name');
+                delete page.dataset.educationTargetBoot;
+                disconnect();
+            };
+            const fail = () => {
+                page.dataset.educationTargetBoot = 'failed';
+                heading.textContent = 'Viewer unavailable';
+                copy.textContent = 'The viewer could not start. Retry this view or browse the World Database.';
+                viewer.setAttribute('aria-label', 'Requested world unavailable. No surface is shown.');
+                links.hidden = false;
+                disconnect();
+            };
+            const watch = new MutationObserver(() => {
+                if (page.dataset.educationTargetBoot === 'pending'
+                    && viewer.getAttribute('aria-label')?.startsWith('Planet viewer unavailable:')) fail();
+            });
+            document.addEventListener('education-planet-change', accept);
+            document.addEventListener('education-planet-unavailable', accept);
+            bootstrap.addEventListener('error', fail);
+            watch.observe(viewer, { attributes: true, attributeFilter: ['aria-label'] });
+            if (page.dataset.educationTargetBoot === 'failed') fail();
+        })();
+    </script>
     </main>
 
 </body>
