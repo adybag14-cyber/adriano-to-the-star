@@ -378,9 +378,15 @@ class OptimizedDatabase {
       const { target, kind, message } = this.latestFavouriteNotice;
       let card;
       for (const candidate of document.querySelectorAll('.planet-card[data-record-id],.planet-card[data-kepid]')) {
-        const reference = candidate.dataset.recordId || candidate.dataset.kepid;
-        const planet = this.findPlanet(reference);
-        if (planet && this.recordKey(planet) === target && candidate.querySelector(kind)) { card = candidate; break; }
+        let key;
+        if (candidate.classList.contains('ita-planet-card')) {
+          key = candidate.dataset.recordId;
+        } else {
+          const reference = candidate.dataset.recordId || candidate.dataset.kepid;
+          const planet = this.findPlanet(reference);
+          if (planet) key = this.recordKey(planet);
+        }
+        if (key != null && key === target && candidate.querySelector(kind)) { card = candidate; break; }
       }
       for (const old of document.querySelectorAll('[data-catalogue-favourite-notice]')) {
         if (old.parentElement !== card) old.remove();

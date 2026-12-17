@@ -257,9 +257,12 @@ class DatabaseAdvancedFeatures {
             return;
         }
         const saved = new Set(this.favorites.map(key => this.db.favouriteRecord(key)).filter(Boolean));
+        const savedKeys = new Set(Array.from(saved, planet => this.db.recordKey(planet)));
         document.querySelectorAll('.favorite-btn,.bookmark-btn').forEach(btn => {
-            const key = btn.closest('[data-record-id]')?.dataset.recordId || btn.dataset.kepid;
-            const selected = saved.has(this.db.findPlanet(key));
+            const card = btn.closest('.ita-planet-card');
+            const selected = card
+                ? savedKeys.has(card.dataset.recordId)
+                : saved.has(this.db.findPlanet(btn.closest('[data-record-id]')?.dataset.recordId || btn.dataset.kepid));
             const isBookmark = btn.classList.contains('bookmark-btn');
             if (isBookmark) btn.dataset.i18n = selected ? 'common.saved' : 'common.save';
             const text = isBookmark ? (window.i18n?.()?.t(btn.dataset.i18n) || (selected ? 'Saved' : 'Save')) : (selected ? '⭐' : '☆');
