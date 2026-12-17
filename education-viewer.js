@@ -464,6 +464,7 @@ class PlanetViewer {
 
     surfaceNotice(state, name) {
         this.container.dataset.surfaceState = state;
+        this.syncEarthDetailControl();
         let notice = document.getElementById('education-surface-status');
         if (!notice && (state === 'loading' || state === 'unavailable')) {
             const context = document.getElementById('planet-context-label');
@@ -578,7 +579,10 @@ class PlanetViewer {
         this.textureLoadTimer = null;
 
         if (this.softwareRenderer) {
-            this.softwareRenderer.load(config, resolvedName).then(() => {
+            // This saved preference belongs to Earth; other worlds keep their published
+            // single texture or their separate procedural model resolution.
+            const renderConfig = resolvedName === 'Earth' ? config : { ...config, textureHd: null };
+            this.softwareRenderer.load(renderConfig, resolvedName).then(() => {
                 // This shared renderer reports a failed decode/request through the container
                 // label. Read it only after its own load has settled and before another
                 // selection is allowed to change this generation's outcome.
@@ -735,7 +739,7 @@ class PlanetViewer {
         };
 
         const standardUrl = config.texture;
-        const preferredUrl = this.hdTexturesEnabled && config.textureHd ? config.textureHd : standardUrl;
+        const preferredUrl = resolvedName === 'Earth' && this.hdTexturesEnabled && config.textureHd ? config.textureHd : standardUrl;
         this.textureLoadTimer = setTimeout(() => {
             const stillPending = () => this.isPendingSurface(generation, resolvedName) && this.planetMesh === mesh;
             if (!stillPending()) return;
@@ -846,13 +850,52 @@ class PlanetViewer {
         }, undefined, () => console.info('Cloud texture unavailable; Earth surface and atmosphere remain active.'));
     }
 
+    canChangeEarthDetail() {
+        const earth = this.planets.Earth;
+        return this.currentPlanet === 'Earth' && !this.skyOnly && !this.unavailableTarget
+            && Boolean(earth.texture && earth.textureHd && earth.texture !== earth.textureHd);
+    }
+
+    syncEarthDetailControl() {
+        const control = document.getElementById('hd-textures-toggle');
+        const help = document.getElementById('education-earth-detail-help');
+        if (!control) return;
+        const available = this.canChangeEarthDetail();
+        control.disabled = !available;
+        control.checked = this.hdTexturesEnabled;
+        if (!help) return;
+
+        let description = 'Earth only. Switching worlds keeps this preference.';
+        if (available) {
+            const state = this.container.dataset.surfaceState;
+            const width = Number(this.container.dataset.surfaceWidth);
+            const size = this.hdTexturesEnabled ? '5.4K' : '2K';
+            if (state === 'ready' && width > 0) {
+                const actual = width.toLocaleString('en-GB');
+                description = this.hdTexturesEnabled && width < 5400
+                    ? `5.4K requested; showing the ${actual}-pixel source map.`
+                    : `Showing the ${actual}-pixel Blue Marble source map.`;
+            } else if (state === 'unavailable') {
+                description = `${size} requested; Earth’s surface image is unavailable.`;
+            } else {
+                description = `Loading the ${size} Blue Marble source map…`;
+            }
+        }
+        if (help.textContent !== description) help.textContent = description;
+    }
+
     setHdTextures(enabled) {
-        this.hdTexturesEnabled = !!enabled;
+        const next = Boolean(enabled);
+        if (!this.canChangeEarthDetail() || next === this.hdTexturesEnabled) {
+            this.syncEarthDetailControl();
+            return;
+        }
+        this.hdTexturesEnabled = next;
         try {
-            localStorage.setItem('education_hd_textures', String(this.hdTexturesEnabled));
+            localStorage.setItem('education_hd_textures', String(next));
         } catch (e) {
         }
-        if (this.currentPlanet) this.loadPlanet(this.currentPlanet);
+        this.loadPlanet('Earth');
     }
 
     updateDataOverlay(data) {

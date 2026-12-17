@@ -154,6 +154,7 @@
     }
     setTarget(name) {
       this.target=name;const m31=math.key(name)===math.key('PA-99-N2 b');this.viewer.skyOnly=m31;
+      this.viewer.syncEarthDetailControl?.();
       document.body.classList.toggle('education-sky-only',m31);this.limitPanel.hidden=!m31;
       document.getElementById('education-m31-candidate')?.setAttribute('aria-pressed',String(m31));
       if(m31) {

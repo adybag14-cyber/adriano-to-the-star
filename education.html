@@ -545,6 +545,12 @@
                 outline-color: Highlight; outline-offset: 3px;
             }
         }
+        #education-earth-detail { min-height: 44px; gap: 8px; cursor: pointer; }
+        #education-earth-detail:has(input:disabled) { cursor: not-allowed; }
+        #education-earth-detail:has(input:focus-visible) { outline: 2px solid #f1f5ff; outline-offset: 2px; }
+        @media (forced-colors: active) {
+            #education-earth-detail:has(input:focus-visible) { outline-color: Highlight; }
+        }
     </style>
     <link rel="stylesheet" href="observatory-experience.css">
     <script src="observatory-experience.js" defer></script>
@@ -572,14 +578,14 @@
             <a href="privacy.html">Privacy notice</a>
         </nav>
 
-        <div
+        <label id="education-earth-detail" for="hd-textures-toggle"
             style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; margin-bottom:18px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px;">
-            <div style="display:flex; flex-direction:column;">
-                <span style="font-size:0.85rem; color:#ddd;">Enhanced Surface Detail</span>
-                <span style="font-size:0.7rem; color:#93c5d8; margin-top:2px;">Loads the native 5.4K surface map</span>
-            </div>
-            <input id="hd-textures-toggle" type="checkbox" aria-label="Use enhanced 5.4K planetary surface detail" style="transform: scale(1.1); cursor:pointer;">
-        </div>
+            <span style="display:flex; flex-direction:column;">
+                <span id="education-earth-detail-title" style="font-size:0.85rem; color:#ddd;">5.4K Earth map</span>
+                <span id="education-earth-detail-help" style="font-size:0.7rem; color:#93c5d8; margin-top:2px;">Available in the interactive Earth viewer.</span>
+            </span>
+            <input id="hd-textures-toggle" type="checkbox" aria-labelledby="education-earth-detail-title" aria-describedby="education-earth-detail-help" disabled style="transform: scale(1.1); flex:none;">
+        </label>
 
         <div class="planet-group-title">Inner Solar System</div>
         <button type="button" class="planet-btn" data-ita-charge data-education-planet="Mercury" aria-pressed="false"><span class="planet-marker" aria-hidden="true">ME</span><span>Mercury</span></button>
