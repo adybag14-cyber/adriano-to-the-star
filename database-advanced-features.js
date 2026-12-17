@@ -83,20 +83,13 @@ class DatabaseAdvancedFeatures {
 
     // Create advanced filter controls
     createAdvancedFilters() {
-        const filterContainer = document.getElementById('filter-buttons');
+        const filterContainer = document.getElementById('catalogue-advanced-controls');
         if (!filterContainer) return;
         if (document.getElementById('advanced-filters')) return;
 
         const advancedFiltersHTML = `
-            <div id="advanced-filters" style="margin-top: 1.5rem; padding: 1.5rem; background: rgba(0, 0, 0, 0.4); border-radius: 15px; border: 2px solid rgba(186, 148, 79, 0.2);">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-                    <h3 style="color: #ba944f; margin: 0;">🔍 Advanced Filters</h3>
-                    <button id="toggle-advanced-filters" style="background: transparent; border: 1px solid rgba(186, 148, 79, 0.5); color: #ba944f; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer;">
-                        <span id="advanced-filters-toggle-text">Show</span>
-                    </button>
-                </div>
-                
-                <div id="advanced-filters-content" style="display: none; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div id="advanced-filters">
+                <div id="advanced-filters-content" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem;">
                     <div class="filter-section">
                         <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Distance (ly):</label>
                         <div style="display: flex; gap: 0.5rem;">
@@ -140,20 +133,7 @@ class DatabaseAdvancedFeatures {
             </div>
         `;
 
-        filterContainer.insertAdjacentHTML('afterend', advancedFiltersHTML);
-
-        // Toggle advanced filters
-        const toggleBtn = document.getElementById('toggle-advanced-filters');
-        const filtersContent = document.getElementById('advanced-filters-content');
-        const toggleText = document.getElementById('advanced-filters-toggle-text');
-
-        if (toggleBtn && filtersContent && toggleText) {
-            toggleBtn.addEventListener('click', () => {
-                const isVisible = filtersContent.style.display !== 'none';
-                filtersContent.style.display = isVisible ? 'none' : 'grid';
-                toggleText.textContent = isVisible ? 'Show' : 'Hide';
-            });
-        }
+        filterContainer.innerHTML = advancedFiltersHTML;
 
         // Add filter event listeners
         this.setupAdvancedFilterListeners();
@@ -404,7 +384,7 @@ class DatabaseAdvancedFeatures {
 
     // Keep comparison independent of the retired catalogue export controls.
     createComparisonButton() {
-        const anchor = document.getElementById('search-performance-status');
+        const anchor = document.getElementById('catalogue-instruments');
         if (!anchor || document.getElementById('compare-planets-btn')) return;
         const rail = document.createElement('div');
         rail.className = 'comparison-entry';
@@ -415,7 +395,7 @@ class DatabaseAdvancedFeatures {
         button.setAttribute('aria-haspopup', 'dialog');
         button.addEventListener('click', event => this.showComparison(event.currentTarget));
         rail.append(button);
-        anchor.before(rail);
+        anchor.prepend(rail);
     }
 
     toggleComparison(kepid) {

@@ -65,7 +65,7 @@ class OptimizedDatabase {
         if (typeof document !== 'undefined') {
             const markResultNavigation = (event) => {
                 const target = event.target && event.target.closest
-                    ? event.target.closest('#nasa-data-container input, #nasa-data-container select, #nasa-data-container [data-quick-filter], #nasa-data-container .pagination-button, #nasa-data-container .page-button')
+                    ? event.target.closest('#nasa-data-container input, #nasa-data-container select, #nasa-data-container [data-quick-filter]')
                     : null;
                 if (target) this.scrollResultsAfterInteraction = true;
             };
@@ -1055,9 +1055,19 @@ class OptimizedDatabase {
                 <div id="nl-query-context" style="min-height: 1.1rem; font-size: 0.85rem; color: rgba(186, 148, 79, 0.9); opacity: 0; visibility: hidden; margin-bottom: 0.5rem;"></div>
                 
                 <div id="filter-buttons"></div>
-                <div id="results-container"></div>
-                <div id="pagination-container" style="margin-top: 2rem;"></div>
-                <div id="results-export-container" style="margin-top: 1rem;"></div>
+                <details id="catalogue-advanced-panel">
+                    <summary id="toggle-advanced-filters">Advanced filters</summary>
+                    <div id="catalogue-advanced-controls">
+                        <p>Advanced filters aren’t available yet. Search and the standard filters still work.</p>
+                    </div>
+                </details>
+                <div id="pagination-container" style="margin: 1.25rem 0;"></div>
+                <div class="catalogue-results-body">
+                    <div id="catalogue-instruments"></div>
+                    <div id="results-container"></div>
+                    <button id="catalogue-return-to-pager" type="button" hidden>Back to result pages</button>
+                    <div id="results-export-container" style="margin-top: 1rem;"></div>
+                </div>
             </div>
         `;
 
@@ -2488,114 +2498,111 @@ class OptimizedDatabase {
         if (!container) return;
 
         const totalPages = Math.ceil(this.filteredData.length / this.itemsPerPage);
-
+        const returnToPager = document.getElementById('catalogue-return-to-pager');
+        let nav = container.querySelector('.catalogue-pagination');
+        const previousFocus = document.activeElement;
+        const focusedPager = Boolean(nav?.contains(previousFocus));
         if (totalPages <= 1) {
-            container.innerHTML = '';
+            if (nav) nav.hidden = true;
+            if (returnToPager) returnToPager.hidden = true;
+            if (focusedPager || previousFocus === returnToPager) {
+                document.getElementById('planet-search')?.focus({ preventScroll: true });
+            }
             return;
+        }
+
+        if (!nav) {
+            container.innerHTML = `
+                <nav class="catalogue-pagination" aria-label="Catalogue result pages">
+                    <div class="catalogue-page-numbers" role="group" aria-label="Page numbers"></div>
+                    <div class="catalogue-page-steps">
+                        <button id="prev-page" class="pagination-button" type="button" data-page-step="-1" data-ita-charge data-catalogue-page-charge>
+                            <span aria-hidden="true">←</span> Previous
+                        </button>
+                        <button id="next-page" class="pagination-button" type="button" data-page-step="1" data-ita-charge data-catalogue-page-charge>
+                            Next <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+                    <p class="catalogue-page-status" role="status" aria-atomic="true"></p>
+                </nav>`;
+            nav = container.firstElementChild;
+            nav.addEventListener('click', event => {
+                const button = event.target.closest('button[data-page], button[data-page-step]');
+                if (!button || !nav.contains(button) || button.disabled) return;
+                const max = Math.ceil(this.filteredData.length / this.itemsPerPage);
+                const next = button.hasAttribute('data-page')
+                    ? Number(button.dataset.page) : this.currentPage + Number(button.dataset.pageStep);
+                if (!Number.isInteger(next) || next < 1 || next > max || next === this.currentPage) return;
+                this.currentPage = next;
+                this.scrollResultsAfterInteraction = false;
+                this.updateURLFromState();
+                this.updatePaginationControls();
+                this.renderPage();
+            });
+            returnToPager?.addEventListener('click', () => {
+                if (nav.hidden) return;
+                nav.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+                nav.scrollIntoView({ block: 'start', behavior: 'instant' });
+            });
+        }
+        nav.hidden = false;
+        if (returnToPager) returnToPager.hidden = false;
+        nav.querySelector('#prev-page').disabled = this.currentPage === 1;
+        nav.querySelector('#next-page').disabled = this.currentPage === totalPages;
+
+        const wanted = [];
+        if (totalPages <= 7) {
+            for (let number = 1; number <= totalPages; number++) wanted.push(number);
+        } else {
+            // Reserve the same five button tracks and two small gaps on every page.
+            const firstInterior = Math.min(totalPages - 3, Math.max(2, this.currentPage - 1));
+            wanted.push(1, 'start-gap', firstInterior, firstInterior + 1, firstInterior + 2, 'end-gap', totalPages);
+        }
+
+        const numbers = nav.querySelector('.catalogue-page-numbers');
+        const nodes = new Map([...numbers.children].map(node => [node.dataset.pageItem, node]));
+        const keep = new Set(wanted.map(String));
+        for (const [key, node] of nodes) if (!keep.has(key)) node.remove();
+        let cursor = numbers.firstElementChild;
+        for (const item of wanted) {
+            const key = String(item);
+            let node = nodes.get(key);
+            if (!node) {
+                if (typeof item === 'number') {
+                    node = document.createElement('button');
+                    node.type = 'button';
+                    node.className = 'page-button';
+                    node.dataset.page = key;
+                    node.setAttribute('aria-label', `Page ${key}`);
+                    node.setAttribute('data-ita-charge', '');
+                    node.setAttribute('data-catalogue-page-charge', '');
+                    node.textContent = key;
+                } else {
+                    node = document.createElement('span');
+                    node.className = 'catalogue-page-gap';
+                    node.setAttribute('aria-hidden', 'true');
+                    node.textContent = '…';
+                }
+                node.dataset.pageItem = key;
+            }
+            if (item === this.currentPage) node.setAttribute('aria-current', 'page');
+            else node.removeAttribute('aria-current');
+            if (item === 'start-gap' || item === 'end-gap') {
+                const omitted = item === 'start-gap' ? wanted[2] > 2 : wanted[4] < totalPages - 1;
+                node.dataset.omitted = String(omitted);
+            }
+            if (node !== cursor) numbers.insertBefore(node, cursor);
+            cursor = node.nextElementSibling;
         }
 
         const start = (this.currentPage - 1) * this.itemsPerPage + 1;
         const end = Math.min(this.currentPage * this.itemsPerPage, this.filteredData.length);
-
-        let pagesHTML = '';
-        const maxButtons = 7;
-
-        if (totalPages <= maxButtons) {
-            // Show all pages
-            for (let i = 1; i <= totalPages; i++) {
-                pagesHTML += this.createPageButton(i);
-            }
-        } else {
-            // Show first page
-            pagesHTML += this.createPageButton(1);
-
-            // Show ellipsis or pages around current
-            if (this.currentPage > 3) {
-                pagesHTML += '<span style="padding: 0.5rem 1rem; color: rgba(255, 255, 255, 0.5);">...</span>';
-            }
-
-            // Show pages around current
-            const startPage = Math.max(2, this.currentPage - 1);
-            const endPage = Math.min(totalPages - 1, this.currentPage + 1);
-
-            for (let i = startPage; i <= endPage; i++) {
-                pagesHTML += this.createPageButton(i);
-            }
-
-            // Show ellipsis or last page
-            if (this.currentPage < totalPages - 2) {
-                pagesHTML += '<span style="padding: 0.5rem 1rem; color: rgba(255, 255, 255, 0.5);">...</span>';
-            }
-
-            // Show last page
-            pagesHTML += this.createPageButton(totalPages);
+        const message = `Page ${this.currentPage} of ${totalPages}. Showing ${start}–${end} of ${this.filteredData.length} planets.`;
+        const status = nav.querySelector('.catalogue-page-status');
+        if (status.textContent !== message) status.textContent = message;
+        if (focusedPager && (!previousFocus.isConnected || previousFocus.disabled || document.activeElement !== previousFocus)) {
+            nav.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
         }
-
-        container.innerHTML = `
-            <div style="display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 2rem; background: rgba(0, 0, 0, 0.5); border-radius: 15px; border: 2px solid rgba(186, 148, 79, 0.3);">
-                <button id="prev-page" ${this.currentPage === 1 ? 'disabled' : ''} class="pagination-button" style="padding: 0.75rem 1.5rem; background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600; transition: all 0.3s ease;" ${this.currentPage === 1 ? 'style="opacity: 0.5; cursor: not-allowed;"' : ''}>
-                    ← Previous
-                </button>
-                
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-                    ${pagesHTML}
-                </div>
-                
-                <button id="next-page" ${this.currentPage === totalPages ? 'disabled' : ''} class="pagination-button" style="padding: 0.75rem 1.5rem; background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); border-radius: 10px; color: white; cursor: pointer; font-weight: 600; transition: all 0.3s ease;" ${this.currentPage === totalPages ? 'style="opacity: 0.5; cursor: not-allowed;"' : ''}>
-                    Next →
-                </button>
-                
-                <div style="width: 100%; text-align: center; margin-top: 1rem; opacity: 0.7; font-size: 0.9rem;">
-                    Showing ${start}-${end} of ${this.filteredData.length} planets
-                </div>
-            </div>
-        `;
-
-        // Add event listeners
-        const prevButton = document.getElementById('prev-page');
-        const nextButton = document.getElementById('next-page');
-
-        if (prevButton && this.currentPage > 1) {
-            prevButton.addEventListener('click', () => {
-                this.currentPage--;
-                this.updateURLFromState();
-                this.renderPage();
-            });
-        }
-
-        if (nextButton && this.currentPage < totalPages) {
-            nextButton.addEventListener('click', () => {
-                this.currentPage++;
-                this.updateURLFromState();
-                this.renderPage();
-            });
-        }
-
-        // Add event listeners for page number buttons
-        document.querySelectorAll('.page-button').forEach(button => {
-            button.addEventListener('click', (e) => {
-                const page = parseInt(e.target.dataset.page, 10);
-                this.currentPage = page;
-                this.updateURLFromState();
-                this.renderPage();
-            });
-        });
-    }
-
-    /**
-     * Create a single pagination page button
-     * 
-     * @private
-     * @param {number} pageNum - Page number to create button for
-     * @returns {string} HTML string for the page button
-     */
-    createPageButton(pageNum) {
-        const isActive = pageNum === this.currentPage;
-        return `
-            <button class="page-button" data-page="${pageNum}" style="padding: 0.5rem 1rem; background: ${isActive ? 'rgba(186, 148, 79, 0.5)' : 'rgba(186, 148, 79, 0.1)'}; border: 2px solid ${isActive ? '#ba944f' : 'rgba(186, 148, 79, 0.3)'}; border-radius: 8px; color: ${isActive ? '#ba944f' : 'white'}; cursor: pointer; font-weight: ${isActive ? 'bold' : 'normal'}; transition: all 0.3s ease; min-width: 40px;">
-                ${pageNum}
-            </button>
-        `;
     }
 
     /**

@@ -103,6 +103,84 @@
     <script src="metaphysics-apotheosis-engine.js"></script>
     <link rel="stylesheet" href="observatory-experience.css">
     <script src="observatory-experience.js" defer></script>
+
+    <link rel="stylesheet" href="ita-charge-outline.css">
+    <script src="ita-charge-outline.js" defer data-ita-charge-scope="data-catalogue-page-charge"></script>
+    <style>
+        #pagination-container .catalogue-pagination[hidden] { display:none; }
+        #pagination-container .catalogue-pagination {
+            display:grid; grid-template-columns:repeat(2, max-content);
+            justify-content:center; align-items:center; gap:.65rem 1rem;
+            padding:clamp(.35rem,2vw,1.15rem); border:1px solid rgba(224,232,247,.24);
+            border-radius:14px; background:rgba(4,6,10,.55);
+        }
+        #pagination-container .catalogue-pagination { scroll-margin-block-start:calc(var(--site-header-height, 72px) + 12px); }
+        #catalogue-return-to-pager[hidden] { display:none; }
+        #catalogue-return-to-pager:not([hidden]) {
+            display:block; margin:1rem auto; min-block-size:46px; padding:.45rem .85rem; font:inherit;
+            color:#f8f9ff; border:1px solid rgba(224,232,247,.49); border-radius:8px; background:rgba(4,6,10,.78);
+        }
+        #catalogue-return-to-pager:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+        @media (forced-colors:active) {
+            #catalogue-return-to-pager { color:ButtonText; border-color:ButtonText; background:ButtonFace; }
+            #catalogue-return-to-pager:focus-visible { outline-color:Highlight; }
+        }
+        /* Keep the catalogue coordinates fixed during its inherited section reveal.
+           Opacity and other sections remain unchanged. */
+        .database-page .content-section.ita-reveal-ready:has(#nasa-data-container) { transform:none !important; }
+        .database-page .catalogue-results-body { overflow-anchor:none; }
+        #catalogue-advanced-panel {
+            margin:.25rem 0 1rem; padding:0 .8rem; border:1px solid rgba(224,232,247,.25);
+            border-radius:12px; background:rgba(4,6,10,.55);
+        }
+        #catalogue-advanced-panel > summary {
+            box-sizing:border-box; min-block-size:48px; padding:.7rem .15rem; cursor:pointer;
+            color:#f8f9ff; font-weight:650;
+        }
+        #catalogue-advanced-panel > summary:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+        #catalogue-advanced-controls { padding:.1rem 0 .75rem; }
+        #catalogue-instruments:not(:empty) {
+            display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:.5rem;
+            margin-block:.5rem 1rem;
+        }
+        #catalogue-instruments .comparison-entry, #catalogue-instruments > div { display:contents; }
+        #catalogue-instruments button { min-block-size:48px; }
+        @media(forced-colors:active) {
+            #catalogue-advanced-panel { border-color:ButtonText; }
+            #catalogue-advanced-panel > summary:focus-visible { outline-color:Highlight; }
+        }
+        #pagination-container .catalogue-page-numbers, #pagination-container .catalogue-page-steps {
+            display:flex; align-items:center; justify-content:center; gap:clamp(2px, .7vw, 8px);
+        }
+        #pagination-container .catalogue-pagination button[data-catalogue-page-charge] {
+            box-sizing:border-box; width:auto !important; min-inline-size:48px; min-height:48px !important;
+            padding:.3rem .55rem !important; border:1px solid rgba(224,232,247,.49);
+            border-radius:8px; font:inherit; white-space:nowrap; transform:none;
+        }
+        #pagination-container .catalogue-page-numbers button[data-catalogue-page-charge] {
+            width:48px !important; max-inline-size:none !important; font-variant-numeric:tabular-nums;
+        }
+        @media (max-width:590px) {
+            #pagination-container .catalogue-pagination { grid-template-columns:minmax(0,1fr); }
+        }
+        @media (max-width:355px) {
+            #pagination-container .catalogue-page-numbers {
+                display:grid; grid-template-columns:repeat(4, minmax(0,max-content)); grid-auto-rows:minmax(46px,auto);
+            }
+        }
+        #pagination-container .catalogue-pagination button[data-catalogue-page-charge][aria-current="page"] {
+            border-color:#f8f9ff !important; box-shadow:inset 0 0 0 1px #f8f9ff !important;
+            font-weight:bold; text-decoration:underline; text-underline-offset:.17em;
+        }
+        #pagination-container .catalogue-page-gap { inline-size:.65rem; text-align:center; }
+        #pagination-container .catalogue-page-gap[data-omitted="false"] { visibility:hidden; }
+        #pagination-container .catalogue-page-status { grid-column:1 / -1; text-align:center; margin:.05rem 0 0; overflow-wrap:anywhere; }
+        @media (forced-colors:active) {
+            #pagination-container .catalogue-pagination button[data-catalogue-page-charge][aria-current="page"] {
+                border-color:Highlight !important; box-shadow:none !important; text-decoration-color:Highlight;
+            }
+        }
+    </style>
 </head>
 
 <body class="database-page">

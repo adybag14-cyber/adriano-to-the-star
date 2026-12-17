@@ -35,17 +35,7 @@ class DatabaseVisualizationFeatures {
             </div>
         `;
 
-        const filterButtons = document.getElementById('filter-buttons');
-        const compareBtn = document.getElementById('compare-planets-btn');
-
-        if (compareBtn) {
-            compareBtn.insertAdjacentHTML('afterend', comparisonHTML);
-        } else if (filterButtons) {
-            // Append to filter buttons container if specific button not found
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = comparisonHTML;
-            filterButtons.appendChild(tempDiv.firstElementChild);
-        }
+        document.getElementById('catalogue-instruments')?.insertAdjacentHTML('beforeend', comparisonHTML);
 
         const sizeBtn = document.getElementById('size-comparison-btn');
         if (sizeBtn) {
@@ -382,9 +372,9 @@ if (typeof window !== 'undefined') {
 
             // Use MutationObserver to ensure buttons persist after re-renders
             const observer = new MutationObserver((mutations) => {
-                const filterButtons = document.getElementById('filter-buttons');
-                // Check if buttons are missing and filter container exists
-                if (filterButtons && (!document.getElementById('size-comparison-btn') || !document.getElementById('timeline-btn'))) {
+                const tools = document.getElementById('catalogue-instruments');
+                // Keep the tools in their own mount, below result pagination.
+                if (tools && (!document.getElementById('size-comparison-btn') || !document.getElementById('timeline-btn'))) {
                     console.log('🔄 Re-adding visualization buttons...');
                     window.databaseVisualizationFeatures.createSizeComparisonTool();
                     window.databaseVisualizationFeatures.createTimelineVisualization();
