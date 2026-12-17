@@ -77,7 +77,9 @@
       this.currentTrackIndex = 0;
       this.audio = new Audio();
       this.audio.preload = 'metadata';
-      this.isPlaying = false;
+      this.playbackRevision = 0;
+      this.playInFlight = 0;
+      this.explicitlyPaused = false;
       this.loop = readPreference('localStorage', STORAGE.loop) === 'true';
       this.restoreTime = 0;
       this.pendingAutoplay = false;
@@ -200,7 +202,9 @@
     }
 
     bindControls() {
-      this.$('play-pause')?.addEventListener('click', () => this.togglePlay());
+      this.$('play-pause')?.addEventListener('click', () => {
+        this.togglePlay()?.catch(() => { /* The transport already reports the failure. */ });
+      });
       this.$('prev-track')?.addEventListener('click', () => this.previousTrack());
       this.$('next-track')?.addEventListener('click', () => this.nextTrack());
       this.$('minimize-player')?.addEventListener('click', () => this.toggleMinimize());
@@ -215,7 +219,7 @@
 
     bindAudio() {
       this.audio.addEventListener('loadstart', () => {
-        this.setStatus('Loading audio…');
+        if (!this.explicitlyPaused) this.setStatus('Loading audio…');
         this.updateDuration();
       });
       this.audio.addEventListener('emptied', () => this.updateDuration());
@@ -228,27 +232,29 @@
         this.updateDuration();
       });
       this.audio.addEventListener('canplay', async () => {
+        if (this.audio.currentSrc !== this.audio.src || this.audio.readyState < 2) return;
         this.updateProgress();
-        this.setStatus('Ready');
-        if (!this.pendingAutoplay) return;
-        this.pendingAutoplay = false;
-        try { await this.play(); } catch { /* play() already presents status */ }
+        if (this.pendingAutoplay) {
+          try { await this.play(); } catch { /* play() already presents status */ }
+        } else if (!this.explicitlyPaused && !this.isPlaying) {
+          this.setStatus('Ready');
+        }
       });
-      this.audio.addEventListener('waiting', () => this.setStatus('Buffering…'));
-      this.audio.addEventListener('stalled', () => this.setStatus('Network stalled; retrying…'));
-      this.audio.addEventListener('play', () => {
-        this.isPlaying = true;
-        this.updatePlayButton();
-        this.emitState();
+      this.audio.addEventListener('waiting', () => {
+        if (this.isPlaying) this.setStatus('Buffering…');
       });
-      this.audio.addEventListener('pause', () => {
-        this.isPlaying = false;
-        this.updatePlayButton();
-        this.emitState();
+      this.audio.addEventListener('stalled', () => {
+        if (this.isPlaying) this.setStatus('Network stalled; retrying…');
       });
+      this.audio.addEventListener('play', () => this.refreshPlaybackUi());
+      this.audio.addEventListener('pause', () => this.refreshPlaybackUi());
       this.audio.addEventListener('ended', () => {
+        if (!this.audio.ended) return;
         if (this.loop || this.currentTrackIndex < this.tracks.length - 1) this.nextTrack(true);
-        else this.pause();
+        else {
+          this.pause();
+          this.setStatus('Stopped');
+        }
       });
       this.audio.addEventListener('timeupdate', () => {
         this.updateProgress();
@@ -260,10 +266,13 @@
       });
       this.audio.addEventListener('durationchange', () => this.updateDuration());
       this.audio.addEventListener('error', () => {
-        const message = this.audio.error?.message || 'This track could not be decoded.';
-        this.pendingAutoplay = false;
+        if (!this.audio.error) return;
+        const message = this.audio.error.message || 'This track could not be decoded.';
+        this.invalidatePlaybackRequest();
+        this.explicitlyPaused = true;
         this.setStatus(`Audio unavailable: ${message}`, true);
         this.updateDuration();
+        this.refreshPlaybackUi();
         this.updatePlayButton();
       });
     }
@@ -312,7 +321,9 @@
     loadTrack({ autoplay = false, restoreTime = 0 } = {}) {
       const track = this.tracks[this.currentTrackIndex];
       if (!track) return;
+      this.invalidatePlaybackRequest();
       this.pendingAutoplay = Boolean(autoplay);
+      this.explicitlyPaused = false;
       this.restoreTime = Number.isFinite(restoreTime) ? Math.max(0, restoreTime) : 0;
       this.audio.pause();
       this.audio.src = track.url;
@@ -320,41 +331,75 @@
       this.updateDuration();
       this.updateTrackUi();
       this.setStatus('Loading audio…');
+      this.refreshPlaybackUi();
       this.saveSession();
+    }
+
+    isActuallyPlaying() {
+      return !this.audio.paused && !this.audio.ended && !this.playInFlight;
+    }
+
+    // A native pause during load() is temporary, not a user request to stop.
+    get isPlaying() {
+      return Boolean(this.pendingAutoplay || this.playInFlight || this.isActuallyPlaying());
+    }
+
+    invalidatePlaybackRequest() {
+      this.playbackRevision++;
+      this.pendingAutoplay = false;
+      this.playInFlight = 0;
     }
 
     async play() {
       if (!this.audio.src) this.loadTrack({ autoplay: false, restoreTime: this.restoreTime });
+      const revision = ++this.playbackRevision;
+      this.playInFlight = revision;
+      this.pendingAutoplay = false;
+      this.explicitlyPaused = false;
+      this.setStatus('Starting audio…');
+      this.refreshPlaybackUi();
       try {
         await this.audio.play();
-        this.setStatus('Playing');
+        if (revision === this.playbackRevision) this.setStatus('Playing');
       } catch (error) {
-        if (error?.name === 'AbortError') return;
+        if (revision !== this.playbackRevision) return;
+        // Metadata may still arrive after the browser denies a play request.
+        // Ready must not overwrite the instruction to explicitly try again.
+        this.explicitlyPaused = true;
+        if (error?.name === 'AbortError') {
+          this.setStatus('Playback stopped');
+          return;
+        }
         if (error?.name === 'NotAllowedError') this.setStatus('Press Play to start audio');
         else this.setStatus('Audio could not start', true);
         throw error;
+      } finally {
+        if (revision === this.playbackRevision) {
+          this.playInFlight = 0;
+          this.refreshPlaybackUi();
+        }
       }
     }
 
     pause() {
-      this.pendingAutoplay = false;
+      this.invalidatePlaybackRequest();
+      this.explicitlyPaused = true;
       this.audio.pause();
       this.setStatus('Paused');
+      this.refreshPlaybackUi();
       this.saveSession();
     }
 
     togglePlay() {
-      return this.audio.paused ? this.play() : this.pause();
+      return this.isPlaying ? this.pause() : this.play();
     }
 
     previousTrack() {
-      const autoplay = !this.audio.paused;
-      this.selectTrack((this.currentTrackIndex - 1 + this.tracks.length) % this.tracks.length, autoplay);
+      this.selectTrack((this.currentTrackIndex - 1 + this.tracks.length) % this.tracks.length, this.isPlaying);
     }
 
     nextTrack(forcePlay = false) {
-      const autoplay = forcePlay || !this.audio.paused;
-      this.selectTrack((this.currentTrackIndex + 1) % this.tracks.length, autoplay);
+      this.selectTrack((this.currentTrackIndex + 1) % this.tracks.length, forcePlay || this.isPlaying);
     }
 
     setVolume(value) {
@@ -449,13 +494,19 @@
       });
     }
 
+    refreshPlaybackUi() {
+      this.updatePlayButton();
+      this.emitState();
+    }
+
     updatePlayButton() {
       const button = this.$('play-pause');
       if (!button) return;
-      const playing = !this.audio.paused && !this.audio.ended;
-      button.classList.toggle('is-playing', playing);
-      button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-      button.setAttribute('aria-pressed', String(playing));
+      const playing = this.isActuallyPlaying();
+      const pending = Boolean(this.pendingAutoplay || this.playInFlight);
+      button.classList.toggle('is-playing', playing || pending);
+      button.setAttribute('aria-label', pending ? 'Cancel pending playback' : playing ? 'Pause' : 'Play');
+      button.setAttribute('aria-pressed', String(playing || pending));
     }
 
     updateProgress() {
@@ -491,7 +542,7 @@
 
     emitState() {
       window.dispatchEvent(new CustomEvent('ita:musicstate', {
-        detail: { playing: !this.audio.paused, trackIndex: this.currentTrackIndex }
+        detail: { playing: this.isActuallyPlaying(), trackIndex: this.currentTrackIndex }
       }));
     }
 
