@@ -309,12 +309,15 @@ class RuffleGamesManager {
             gamesGrid.innerHTML = visibleGames.map(game => {
                 // Sanitize name to prevent XSS
                 const safeName = this.escapeAttribute(this.formatGameName(game.name));
-                const canLaunch = this.archiveState === 'available' && game.archive?.status === 'verified-container' && !this.isRuntimeBlocked(game.archive);
+                const canLaunch = this.canCheckTitle(game.archive);
+                const actionName = canLaunch
+                    ? (this.archiveState === 'unknown' ? 'Check and launch:' : 'Launch')
+                    : (this.archiveIndex ? 'Unavailable:' : 'Catalogue only:');
                 const unavailableReason = game.archive?.status === 'unavailable' ? `<div class="game-availability">${this.escapeAttribute(game.archive.reason)} Original preserved; replacement needed.</div>` : '';
                 const publisher = this.isRuntimeBlocked(game.archive) && ['https://www.coolmathgames.com/0-bloxorz', 'https://www.coolmathgames.com/0-sugar-sugar'].includes(game.archive.publisherUrl);
                 const restrictedReason = publisher ? `<div class="game-availability">${this.escapeAttribute(game.archive.runtimeReason)}</div>` : '';
                 const card = `
-                <button type="button" class="game-card" data-game="${this.escapeAttribute(game.file)}" data-name="${this.escapeAttribute(game.name)}" aria-label="${canLaunch ? 'Launch' : this.archiveState === 'available' ? 'Unavailable:' : 'Catalogue only:'} ${safeName}" ${canLaunch ? '' : 'disabled aria-describedby="archive-connection-message"'}>
+                <button type="button" class="game-card" data-game="${this.escapeAttribute(game.file)}" data-name="${this.escapeAttribute(game.name)}" aria-label="${actionName} ${safeName}" ${canLaunch ? '' : 'disabled aria-describedby="archive-connection-message"'}>
                     <div class="game-thumbnail">
                         <div class="play-icon" aria-hidden="true">${canLaunch ? '▷' : '—'}</div>
                         <div class="game-name">${safeName}</div>
@@ -462,6 +465,18 @@ class RuffleGamesManager {
         next?.focus({ preventScroll: true });
     }
 
+    canCheckTitle(record) {
+        return (this.archiveState === 'available' || this.archiveState === 'unknown')
+            && record?.status === 'verified-container' && !this.isRuntimeBlocked(record);
+    }
+
+    describeArchiveIndex() {
+        const verified = this.games.filter(game => game.archive?.status === 'verified-container').length;
+        const recovery = this.games.length - verified;
+        return 'The local index lists ' + verified + ' verified containers and ' + recovery
+            + ' original copies needing recovery. Container verification is not proof that a game can run.';
+    }
+
     async checkArchiveAvailability() {
         if (!this.games.length) return;
         const attempt = ++this.archiveSequence;
@@ -471,13 +486,14 @@ class RuffleGamesManager {
         const current = () => attempt === this.archiveSequence && !signal.aborted;
         this.archiveState = 'checking';
         this.commitArchiveIndex(null);
-        this.renderArchiveStatus('Checking playback verification. Search and sort still work; play is disabled until verification succeeds.');
+        this.renderArchiveStatus('Checking the archive index and a sample copy. Search and sort are still available.');
         this.renderVerificationResults();
         let index = null;
+        let sample = null;
         try {
             index = await this.loadArchiveIndex(signal);
             if (!current()) return;
-            const sample = this.games.find(game => {
+            sample = this.games.find(game => {
                 const record = index.entries[game.file];
                 return record.status === 'verified-container' && !this.isRuntimeBlocked(record);
             });
@@ -486,16 +502,19 @@ class RuffleGamesManager {
             if (!current()) return;
             this.commitArchiveIndex(index);
             this.archiveState = 'available';
-            const available = this.games.filter(game => game.archive?.status === 'verified-container').length;
-            this.renderArchiveStatus(`Archive storage is reachable. ${available} original game containers verified; ${this.games.length - available} original downloads need recovery and cannot launch. Individual legacy games may depend on features or remote services that Ruffle cannot reproduce.`);
+            this.renderArchiveStatus('The archive sample responded. Each title is checked again before the player starts. ' + this.describeArchiveIndex());
         } catch (error) {
             if (!current()) return;
             this.commitArchiveIndex(index);
-            this.archiveState = 'unavailable';
-            this.log(`Archive verification failed: ${error.message}`, 'error');
-            this.renderArchiveStatus(index
-                ? 'The remote archive could not be verified. You can still search and sort the catalogue. Playback is unavailable; retry verification to check again.'
-                : 'The playback verification index did not load. You can still search and sort the catalogue. Playback is unavailable; retry verification to check again.');
+            this.archiveState = index && sample ? 'unknown' : 'unavailable';
+            this.log('Archive verification failed: ' + error.message, 'error');
+            if (this.archiveState === 'unknown') {
+                this.renderArchiveStatus('The sample copy could not be checked. That does not rule out other titles. Choose an eligible title to check its own copy. ' + this.describeArchiveIndex());
+            } else {
+                this.renderArchiveStatus(index
+                    ? 'No indexed copy is eligible for local playback. You can still search and sort the catalogue. ' + this.describeArchiveIndex()
+                    : 'The playback verification index did not load. You can still search and sort the catalogue. Playback is unavailable; retry verification to check again.');
+            }
         }
         this.renderVerificationResults();
     }
@@ -597,13 +616,16 @@ class RuffleGamesManager {
     }
 
     async playGame(gameFile, gameName) {
+        const index = this.archiveIndex;
+        const record = index?.entries[gameFile];
+        if (!this.canCheckTitle(record)) return;
+
         const launchId = ++this.launchSequence;
         this.loadAbortController?.abort();
         this.loadAbortController = new window.AbortController();
         const signal = this.loadAbortController.signal;
+        let headerVerified = false;
         try {
-
-            if (this.archiveState !== 'available') return;
 
             this.log(`🎮 Loading game: ${gameName}`, 'info');
 
@@ -639,11 +661,12 @@ class RuffleGamesManager {
             document.getElementById('close-game-modal')?.focus();
 
             // Clear previous game
-            gameContainer.innerHTML = '<div style="color: white; text-align: center; padding: 2rem;">Loading game...</div>';
+            gameContainer.innerHTML = '<div role="status" style="color: white; text-align: center; padding: 2rem;">Checking this archived copy…</div>';
 
-            // Confirm the archive file before fetching any player code.
-            await this.checkAssetHeader(gameFile);
-            if (launchId !== this.launchSequence) return;
+            // Confirm this exact archive file before fetching any player code.
+            await this.checkAssetHeader(gameFile, { index, base: index.assetBaseUrl, signal });
+            if (launchId !== this.launchSequence || signal.aborted) return;
+            headerVerified = true;
             gameContainer.firstElementChild.textContent = 'Preparing the local legacy player…';
             const ruffle = await this.loadLegacyPlayer();
             if (launchId !== this.launchSequence || signal.aborted) return;
@@ -663,10 +686,9 @@ class RuffleGamesManager {
 
             // Load the SWF from Cloudflare R2 (via Worker)
             // gameFile is "swf/filename.swf"
-            const swfUrl = this.archiveUrl(gameFile);
+            const swfUrl = this.archiveUrl(gameFile, index.assetBaseUrl);
             this.log(`📂 Loading SWF file from R2: ${swfUrl}`, 'info');
             const api = typeof player.ruffle === 'function' ? player.ruffle() : player;
-            const record = this.archiveIndex?.entries[gameFile];
             const loadOptions = record?.chunks ? await this.loadChunkedGame(record, gameFile, signal) : { url: swfUrl, allowScriptAccess: false, openUrlMode: 'confirm', letterbox: 'on' };
             await api.load(loadOptions);
             await this.waitForMovie(player, api, signal);
@@ -687,7 +709,9 @@ class RuffleGamesManager {
                         <h3>Game could not start</h3>
                         <p>Could not load game: ${this.escapeAttribute(gameName)}</p>
                         <p class="error-details">${this.escapeAttribute(error.message)}</p>
-                        <p>The original file, remote archive storage, or an unsupported legacy runtime feature may be responsible. This does not establish that the file is corrupt.</p>
+                        <p role="status">${headerVerified
+                            ? 'The original file, remote archive storage, or an unsupported legacy runtime feature may be responsible. This does not establish that the file is corrupt.'
+                            : 'This title’s archive check did not pass. No player was started. Other titles are checked separately.'}</p>
                         <button type="button" class="retry-btn">Retry this game</button>
                     </div>
                 `;
