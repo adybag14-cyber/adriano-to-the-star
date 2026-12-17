@@ -334,6 +334,50 @@
   background: linear-gradient(90deg, rgba(140, 247, 255, 0.14), rgba(169, 139, 255, 0.1)) !important;
 }
 
+/* Playlist rows use the same quiet action treatment without changing their playback. */
+html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed] {
+  position: relative;
+  background: rgba(4, 6, 10, .78) !important;
+  border-color: rgba(224, 232, 247, .38) !important;
+  box-shadow: none !important;
+}
+html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed="true"] {
+  background: rgba(4, 6, 10, .92) !important;
+  border-color: rgba(232, 239, 253, .78) !important;
+}
+html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: .43rem;
+  inline-size: 2px;
+  border-radius: 1px;
+  background: #edf3ff;
+  pointer-events: none;
+}
+html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed]:is(:hover,:active) {
+  background: rgba(2, 3, 6, .93) !important;
+  border-color: #f3f6ff !important;
+}
+html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed]:is(:focus-visible,[data-ita-charge-static]) {
+  outline: 2px solid #fff !important;
+  outline-offset: -3px !important;
+}
+@media (forced-colors: active) {
+  html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed],
+  html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed]:is(:hover,:active) {
+    background: ButtonFace !important;
+    border-color: ButtonText !important;
+  }
+  html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed="true"]::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  html body #cosmic-music-player #playlist-container button.playlist-item[data-ita-charge][aria-pressed]:is(:focus-visible,[data-ita-charge-static]) {
+    outline-color: Highlight !important;
+  }
+}
+
 .playlist-item__title {
   font-size: 0.76rem;
   font-weight: 700;

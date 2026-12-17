@@ -290,7 +290,7 @@
       const container = this.$('playlist-container');
       if (!container) return;
       container.innerHTML = this.tracks.map((track, index) => `
-        <button class="playlist-item" type="button" data-index="${index}"
+        <button class="playlist-item" type="button" data-ita-charge data-index="${index}"
                 aria-pressed="${index === this.currentTrackIndex}"
                 aria-label="Play ${escapeHtml(track.name)}. ${escapeHtml(track.description)}">
           <span class="playlist-item__title">${escapeHtml(track.name)}</span>
