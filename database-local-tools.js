@@ -125,30 +125,122 @@
 
   function exportData() {
     const values = {};
-    allowedKeys.forEach(key => {
-      const value = localStorage.getItem(key);
-      if (value != null) values[key] = value;
+    let url;
+    try {
+      for (const key of allowedKeys) {
+        const value = localStorage.getItem(key);
+        if (value != null) values[key] = value;
+      }
+      const payload = { schema: 'ita-database-local-export', version: 1, exportedAt: new Date().toISOString(), values };
+      const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
+      url = URL.createObjectURL(blob);
+      const anchor = Object.assign(document.createElement('a'), { href: url, download: 'ita-database-local-data.json' });
+      anchor.click();
+      status(`Download started for ${Object.keys(values).length} browser-local entries. Claim entries may include your local username and catalogue object details. Full profiles, passwords, encrypted notebooks, and files are not included.`);
+    } catch {
+      status('Could not start the download. No partial export was created. Check that browser storage and downloads are available, then try again.');
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  const settingLabels = {
+    'planet-claims': 'teaching claims',
+    user_claims: 'legacy claims',
+    planet_favorites: 'favourites',
+    favorites: 'legacy favourites',
+    'saved-planets': 'saved worlds',
+    'language-preference': 'language',
+    'theme-preference': 'theme preference',
+    theme: 'legacy theme',
+    cosmicPlayerVolume: 'player volume',
+    cosmicPlayerLoop: 'player repeat',
+    cosmicPlayerMinimized: 'player layout'
+  };
+
+  function restoreImport(attempted) {
+    const unresolved = [];
+    for (const item of [...attempted].reverse()) {
+      try {
+        const latest = localStorage.getItem(item.key);
+        if (latest === item.before) continue;
+        // Do not replace a new value written by another tab or preference control.
+        if (latest === item.incoming) {
+          if (item.before === null) localStorage.removeItem(item.key);
+          else localStorage.setItem(item.key, item.before);
+          if (localStorage.getItem(item.key) === item.before) continue;
+        }
+      } catch {
+        // A rollback can also fail. Continue restoring the other entries.
+      }
+      unresolved.push(settingLabels[item.key] || item.key);
+    }
+    return unresolved.reverse();
+  }
+
+  function confirmImportSettings(count) {
+    const dialog = openReport('Import local data?', [
+      `This will import ${count} settings and replace matching values in this browser. Nothing is sent to a server.`
+    ]);
+    const cancel = dialog.lastElementChild;
+    cancel.textContent = 'Cancel import';
+    const accept = document.createElement('button');
+    accept.type = 'button';
+    accept.textContent = 'Import settings';
+    accept.style.marginInlineStart = '0.65rem';
+    accept.addEventListener('click', () => dialog.close('import'));
+    dialog.append(accept);
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'import'), { once: true });
     });
-    const payload = { schema: 'ita-database-local-export', version: 1, exportedAt: new Date().toISOString(), values };
-    const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = Object.assign(document.createElement('a'), { href: url, download: 'ita-database-local-data.json' });
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status(`Exported ${Object.keys(values).length} browser-local settings. Profiles, passwords, encrypted notebooks, and files were excluded.`);
   }
 
   async function importData(file) {
     if (!file || file.size > 1024 * 1024) throw new Error('Choose an I.T.A JSON export smaller than 1 MB.');
-    const payload = JSON.parse(await file.text());
+    let payload;
+    try { payload = JSON.parse(await file.text()); }
+    catch { throw new Error('This is not a supported I.T.A database export.'); }
     if (payload?.schema !== 'ita-database-local-export' || payload.version !== 1 || !payload.values || typeof payload.values !== 'object') {
       throw new Error('This is not a supported I.T.A database export.');
     }
     const entries = Object.entries(payload.values).filter(([key, value]) => allowedKeys.includes(key) && typeof value === 'string');
     if (!entries.length) throw new Error('The export contains no supported settings.');
-    if (!confirm(`Import ${entries.length} local settings and replace matching values in this browser?`)) return;
-    entries.forEach(([key, value]) => localStorage.setItem(key, value));
-    status(`Imported ${entries.length} browser-local settings. Refreshing the catalogue…`);
+    let settings;
+    try {
+      settings = entries.map(([key, incoming]) => ({ key, incoming, before: localStorage.getItem(key) }));
+    } catch {
+      status('Import could not start because existing settings could not be read. No settings were written. Check browser storage and try again.');
+      return;
+    }
+    if (!await confirmImportSettings(settings.length)) {
+      status('Import cancelled. No settings were written.');
+      return;
+    }
+    const attempted = [];
+    try {
+      if (settings.some(item => localStorage.getItem(item.key) !== item.before)) {
+        status('A local setting changed while import was open. No settings were written. Review the change and try again.');
+        return;
+      }
+      for (const item of settings) {
+        if (localStorage.getItem(item.key) !== item.before) throw new Error('Setting changed before write.');
+        if (item.incoming === item.before) continue;
+        attempted.push(item);
+        localStorage.setItem(item.key, item.incoming);
+      }
+      if (settings.some(item => localStorage.getItem(item.key) !== item.incoming)) throw new Error('Setting changed before verification.');
+    } catch {
+      const unresolved = restoreImport(attempted);
+      if (unresolved.length) {
+        status(`Import stopped. The original values could not be verified or restored for: ${unresolved.join(', ')}. Review those settings before trying again. The page has not been reloaded.`);
+      } else {
+        status(attempted.length
+          ? 'Import stopped. The settings touched by this import were returned to their previous values. You can try again.'
+          : 'Import stopped before any settings were written. Review your browser storage and try again.');
+      }
+      return;
+    }
+    status(`Imported ${settings.length} browser-local settings. Refreshing the catalogue…`);
     setTimeout(() => location.reload(), 350);
   }
 
