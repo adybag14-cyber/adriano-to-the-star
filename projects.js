@@ -1,44 +1,43 @@
 (() => {
   'use strict';
+  // Inspect the interface shapes only. Never start a device check here.
   const capabilities = {
-    webgpu: async () => {
-      if (!navigator.gpu) return false;
-      try {
-        return Boolean(await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
-          || await navigator.gpu.requestAdapter());
-      } catch { return false; }
-    },
-    webxr: () => Boolean(navigator.xr),
-    webrtc: () => Boolean(window.RTCPeerConnection && window.BroadcastChannel),
-    filesystem: () => Boolean(window.showOpenFilePicker && window.showSaveFilePicker),
-    webserial: () => Boolean(navigator.serial)
+    webgpu: () => typeof navigator.gpu?.requestAdapter === 'function',
+    webxr: () => typeof navigator.xr?.isSessionSupported === 'function',
+    webrtc: () => typeof window.RTCPeerConnection === 'function' && typeof window.BroadcastChannel === 'function',
+    filesystem: () => typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
+    webserial: () => typeof navigator.serial?.requestPort === 'function'
   };
 
-  async function checkCapabilities() {
-    let supported = 0;
+  function checkInterfaces() {
+    let detected = 0;
+    let unchecked = 0;
     for (const [name, check] of Object.entries(capabilities)) {
-      const ready = await check();
-      supported += Number(ready);
+      let present;
+      try { present = check(); }
+      catch { present = null; }
+      if (present === true) detected++;
+      if (present === null) unchecked++;
       const item = document.querySelector(`[data-capability="${name}"]`);
       if (item) {
-        item.classList.toggle('is-ready', ready);
-        item.classList.toggle('is-limited', !ready);
+        item.classList.toggle('is-ready', present === true);
+        item.classList.toggle('is-limited', present === false);
         const label = item.querySelector('b');
-        if (label) label.textContent = ready ? 'Available' : 'Unavailable';
+        if (label) label.textContent = present === true ? 'Detected' : present === false ? 'Not detected' : 'Not checked';
       }
       document.querySelectorAll(`[data-requires="${name}"]`).forEach(card => {
         const label = card.querySelector('[data-requirement-label]');
         if (label) {
-          label.classList.toggle('is-ready', ready);
-          label.title = ready ? `${name} is usable in this browser` : `${name} is unavailable in this browser`;
-          if (name === 'webgpu' && card.dataset.cpuRenderer === 'true') {
-            label.textContent = ready ? 'WebGPU ready' : 'CPU renderer available';
-          }
+          label.classList.toggle('is-ready', present === true);
+          label.title = present === true ? 'Browser interface detected. Lab compatibility was not tested.'
+            : present === false ? 'Browser interface not detected. Check the lab’s listed requirements.'
+            : 'Browser interface could not be checked.';
         }
       });
     }
     const summary = document.getElementById('readiness-summary');
-    if (summary) summary.textContent = `${supported} / ${Object.keys(capabilities).length} available`;
+    if (summary) summary.textContent = `${detected} / ${Object.keys(capabilities).length} detected` +
+      (unchecked ? ` · ${unchecked} not checked` : '');
   }
 
   function setupCatalog() {
@@ -47,6 +46,9 @@
     const cards = [...document.querySelectorAll('.project-card')];
     const count = document.getElementById('project-result-count');
     const empty = document.getElementById('project-empty');
+    const tools = document.querySelector('.catalog-tools');
+    const fallback = document.getElementById('project-filter-fallback');
+    if (!tools || !search || !count || !empty || !chips.length || !cards.length) return;
     let category = 'all';
     const apply = () => {
       const query = search?.value.trim().toLocaleLowerCase() || '';
@@ -66,7 +68,9 @@
       apply();
     }));
     apply();
+    tools.hidden = false;
+    if (fallback) fallback.hidden = true;
   }
-  const boot = () => { checkCapabilities(); setupCatalog(); };
+  const boot = () => { setupCatalog(); checkInterfaces(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 })();
