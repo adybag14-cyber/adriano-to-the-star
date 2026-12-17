@@ -27,7 +27,7 @@ class SpaceAPIDashboard {
             return;
         }
         
-        this.render();
+        return this.render();
     }
     
     /**

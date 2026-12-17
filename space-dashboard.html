@@ -89,6 +89,68 @@
     <script src="procedural-content-engine.js"></script>
     <script src="galactic-commerce-engine.js"></script>
     <script src="metaphysics-apotheosis-engine.js"></script>
+    <style>
+        .mission-boot-standby {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+            gap: clamp(1rem, 3vw, 2rem);
+            align-items: center;
+            padding: clamp(1rem, 3vw, 2rem);
+            color: #e9f4fd;
+            background: linear-gradient(137deg, #0b1b2a, #0a121d 70%);
+            border: 1px solid #506e86;
+            border-radius: 1rem;
+        }
+        .mission-boot-standby .mission-boot-kicker {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            margin: 0 0 .5rem;
+            color: #88dbe8;
+            font: 650 .7rem/1.45 ui-monospace, monospace;
+            text-transform: uppercase;
+            letter-spacing: .065em;
+        }
+        .mission-boot-kicker span {
+            width: .42rem;
+            height: .42rem;
+            flex: none;
+            border: 1px solid currentColor;
+            border-radius: 50%;
+        }
+        .mission-boot-standby h2 {
+            margin: 0 0 .45rem;
+            color: inherit;
+            font-size: clamp(1.3rem, 3vw, 2rem);
+        }
+        .mission-boot-standby [data-mission-boot-status] {
+            margin: 0;
+            color: #bed1e0;
+        }
+        .mission-boot-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+        .mission-boot-standby .mission-boot-links a {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: .38rem .72rem;
+            color: #e9f4fd;
+            background: #090f16d9;
+            border: 1px solid #627a8f;
+            border-radius: .6rem;
+            text-decoration: none;
+        }
+        .mission-boot-standby .mission-boot-links a:hover { text-decoration: underline; }
+        .mission-boot-standby .mission-boot-links a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+        @media (max-width: 700px) {
+            .mission-boot-standby { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (forced-colors: active) {
+            .mission-boot-standby { border-color: CanvasText; }
+            .mission-boot-standby .mission-boot-kicker { color: CanvasText; }
+            .mission-boot-standby .mission-boot-links a { color: LinkText; border-color: LinkText; }
+            .mission-boot-standby .mission-boot-links a:focus-visible { outline-color: Highlight; }
+        }
+    </style>
 </head>
 <body>
     <main>
@@ -100,7 +162,20 @@
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
-                <div id="space-api-dashboard-container"></div>
+                <div id="space-api-dashboard-container">
+                    <section class="mission-boot-standby" aria-labelledby="mission-boot-title">
+                        <div class="mission-boot-copy">
+                            <p class="mission-boot-kicker"><span aria-hidden="true"></span> Mission Data Array / Standby</p>
+                            <h2 id="mission-boot-title">Open the source records</h2>
+                            <p data-mission-boot-status role="status">The interactive snapshot viewer requires JavaScript. You can still open the archive and related routes below.</p>
+                        </div>
+                        <nav class="mission-boot-links" aria-label="Mission data alternate routes">
+                            <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>
+                            <a href="event-calendar.html">Launch calendar</a>
+                            <a href="space-dashboard.html">Retry the snapshot viewer</a>
+                        </nav>
+                    </section>
+                </div>
             </div>
         </section>
     </main>
@@ -114,20 +189,35 @@
     <script src="space-api-integrations.js" defer></script>
     <script src="space-api-dashboard.js" defer></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const init = () => {
-                const container = document.getElementById('space-api-dashboard-container');
-                if (container && typeof SpaceAPIDashboard !== 'undefined') {
-                    const spaceAPI = new SpaceAPIIntegrations({ nasaApiKey: window.NASA_API_KEY || null });
-                    const dashboard = new SpaceAPIDashboard(spaceAPI);
-                    dashboard.init(container);
-                    dashboard.show();
-                } else {
-                    setTimeout(init, 500);
-                }
+        document.addEventListener('DOMContentLoaded', async () => {
+            const container = document.getElementById('space-api-dashboard-container');
+            const standby = container?.querySelector('.mission-boot-standby');
+            if (!container || !standby) return;
+            const status = standby.querySelector('[data-mission-boot-status]');
+            const unavailable = () => {
+                const restoreFocus = container.contains(document.activeElement) && !standby.contains(document.activeElement);
+                status.textContent = 'The interactive snapshot viewer could not start. Open the archive, visit the launch calendar, or retry the viewer.';
+                if (!standby.isConnected) container.replaceChildren(standby);
+                if (restoreFocus) standby.querySelector('a')?.focus({ preventScroll: true });
             };
-            init();
-        });
+
+            if (typeof SpaceAPIDashboard !== 'function' || typeof SpaceAPIIntegrations !== 'function') {
+                unavailable();
+                return;
+            }
+
+            const transferFocus = standby.contains(document.activeElement);
+            try {
+                const spaceAPI = new SpaceAPIIntegrations({ nasaApiKey: window.NASA_API_KEY || null });
+                const dashboard = new SpaceAPIDashboard(spaceAPI);
+                const ready = dashboard.init(container);
+                dashboard.show();
+                if (transferFocus) container.querySelector('#refresh-space-data')?.focus({ preventScroll: true });
+                await ready;
+            } catch {
+                unavailable();
+            }
+        }, { once: true });
     </script>
     <script src="pwa-loader.js"></script>
 </body>
