@@ -64,6 +64,12 @@
   transform: rotate(225deg) translate(-1px, -1px);
 }
 
+/* Keep the open instrument chooser above the main content's paint level.
+   Equal levels used to put the later page content over this menu. */
+body.ita-site-refresh > :is(header.stellar-rail[data-instrument-rail], header.tracker-header):has(.ita-language-switcher.is-open) {
+  z-index: 2;
+}
+
 .ita-language-menu {
   position: absolute;
   inset-inline-end: 0;
