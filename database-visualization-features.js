@@ -39,78 +39,118 @@ class DatabaseVisualizationFeatures {
 
         const sizeBtn = document.getElementById('size-comparison-btn');
         if (sizeBtn) {
-            sizeBtn.addEventListener('click', () => {
-                this.showSizeComparison();
-            });
+            sizeBtn.setAttribute('aria-haspopup', 'dialog');
+            sizeBtn.addEventListener('click', event => this.showSizeComparison(event.currentTarget));
         }
     }
 
-    showSizeComparison() {
-        if (!window.databaseAdvancedFeatures || window.databaseAdvancedFeatures.comparisonList.length === 0) {
-            alert('Please select planets for comparison first (click ⚖️ on planets)');
-            return;
-        }
-
-        const planets = window.databaseAdvancedFeatures.comparisonList.map(kepid =>
-            this.db.findPlanet(kepid)
-        ).filter(p => p && p.radius);
-
-        if (planets.length === 0) {
-            alert('No planets with radius data selected');
-            return;
-        }
-
-        // Find max radius for scaling
-        const maxRadius = Math.max(...planets.map(p => p.radius || 1));
-        const earthRadius = 1; // Earth = 1
-
-        const modal = document.createElement('div');
-        modal.id = 'size-comparison-modal';
-        modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.95); z-index: 10000; overflow-y: auto; padding: 2rem;';
-
-        const planetsHTML = planets.map(planet => {
-            const radius = planet.radius || 1;
-            const scale = (radius / maxRadius) * 300; // Max 300px
-            const earthScale = (earthRadius / maxRadius) * 300;
-
-            return `
-                <div style="text-align: center; margin: 2rem 0;">
-                    <h3 style="color: #ba944f; margin-bottom: 1rem;">${planet.kepler_name || planet.kepoi_name || `KOI-${planet.kepid}`}</h3>
-                    <div style="display: flex; align-items: flex-end; justify-content: center; gap: 2rem; margin: 2rem 0;">
-                        <div style="text-align: center;">
-                            <div style="width: ${earthScale}px; height: ${earthScale}px; background: linear-gradient(135deg, #4a90e2, #2e5c8a); border-radius: 50%; margin: 0 auto; box-shadow: 0 0 20px rgba(74, 144, 226, 0.5);"></div>
-                            <div style="margin-top: 0.5rem; color: rgba(255, 255, 255, 0.8); font-size: 0.9rem;">Earth (1x)</div>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="width: ${scale}px; height: ${scale}px; background: linear-gradient(135deg, #ba944f, #8b6f3d); border-radius: 50%; margin: 0 auto; box-shadow: 0 0 30px rgba(186, 148, 79, 0.6);"></div>
-                            <div style="margin-top: 0.5rem; color: #ba944f; font-weight: 600;">${radius.toFixed(2)}x Earth</div>
-                        </div>
-                    </div>
-                    <div style="color: rgba(255, 255, 255, 0.7); font-size: 0.9rem;">
-                        ${planet.type || 'Unknown'} • ${planet.radius ? planet.radius.toFixed(2) : 'N/A'}x Earth radius
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        modal.innerHTML = `
-            <div style="max-width: 1200px; margin: 0 auto; background: rgba(0, 0, 0, 0.8); border: 2px solid #ba944f; border-radius: 15px; padding: 2rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-                    <h2 style="color: #ba944f; margin: 0;">📏 Planet Size Comparison</h2>
-                    <button onclick="document.getElementById('size-comparison-modal').remove()" style="background: transparent; border: none; color: white; font-size: 2rem; cursor: pointer;">×</button>
-                </div>
-                <div style="text-align: center; margin-bottom: 2rem; color: rgba(255, 255, 255, 0.8);">
-                    <p>Visual comparison of planet sizes relative to Earth</p>
-                </div>
-                ${planetsHTML}
-                <div style="margin-top: 2rem; text-align: center;">
-                    <button onclick="document.getElementById('size-comparison-modal').remove()" style="padding: 0.75rem 2rem; background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: white; border-radius: 10px; cursor: pointer;">
-                        Close
-                    </button>
-                </div>
+    showSizeComparison(opener = document.getElementById('size-comparison-btn')) {
+        if (document.getElementById('size-comparison-modal')) return;
+        const selections = window.databaseAdvancedFeatures?.comparisonList || [];
+        const records = selections.map(key => ({ key, planet: this.db.findPlanet(key) }));
+        const measuredRadius = planet => Number.isFinite(planet?.radius) && planet.radius > 0 ? planet.radius : null;
+        const radii = records.map(entry => measuredRadius(entry.planet)).filter(radius => radius !== null);
+        // Earth is part of the scale. Every row uses the same ratio, including when
+        // all selected worlds are smaller than Earth or when one is much larger.
+        const peak = Math.max(1, ...radii);
+        const pixelsPerEarthRadius = 39 / peak;
+        const number = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 12 });
+        const dialog = document.createElement('dialog');
+        dialog.id = 'size-comparison-modal';
+        dialog.setAttribute('aria-labelledby', 'catalogue-size-title');
+        dialog.setAttribute('aria-describedby', 'catalogue-size-description');
+        dialog.innerHTML = `
+            <div class="catalogue-size-header">
+                <div><p class="catalogue-size-kicker" aria-hidden="true">WORLD DATABASE / RADIUS INSTRUMENT</p><h2 id="catalogue-size-title">Planet size comparison</h2></div>
+                <button type="button" class="catalogue-size-close" autofocus>Close</button>
             </div>
-            `;
-        document.body.appendChild(modal);
+            <div class="catalogue-size-body" role="region" aria-label="Relative size measurements" tabindex="0">
+                <p id="catalogue-size-description">Reported catalogue radii compared with Earth. The circles share one linear scale and depict size only, not observed surfaces.</p>
+                <p class="catalogue-size-coverage" data-size-coverage></p>
+                <div class="catalogue-size-reference" aria-label="Earth reference: one Earth radius"><span>Reference</span><strong>Earth · 1 Earth radius</strong></div>
+                <ul class="catalogue-size-rows" aria-label="Selected records"></ul>
+                <p class="catalogue-size-note">A very small circle may be less than a screen pixel at this scale. Its reported value is still shown in full.</p>
+            </div>`;
+        const list = dialog.querySelector('.catalogue-size-rows');
+        const note = dialog.querySelector('.catalogue-size-note');
+        if (!records.length) {
+            dialog.querySelector('[data-size-coverage]').textContent = 'Select a world with Compare on a catalogue card, then reopen Size Comparison.';
+            list.hidden = true;
+            note.hidden = true;
+        } else {
+            dialog.querySelector('[data-size-coverage]').textContent = `${records.length} selected · ${radii.length} with a reported radius`;
+            if (!radii.length) note.hidden = true;
+        }
+        for (const [index, entry] of records.entries()) {
+            const { key, planet } = entry;
+            const row = document.createElement('li');
+            row.dataset.sizeRecord = String(key);
+            const title = document.createElement('h3');
+            title.textContent = planet ? (planet.kepler_name || planet.kepoi_name || this.db.recordKey(planet)) : 'Unavailable record';
+            const figure = document.createElement('div');
+            figure.className = 'catalogue-size-figure';
+            row.append(title);
+            const radius = measuredRadius(planet);
+            if (radius === null) {
+                const missing = document.createElement('p');
+                missing.className = 'catalogue-size-missing';
+                missing.textContent = planet ? 'Radius not reported in this snapshot. No circle is drawn.'
+                    : 'This selection is not available in the loaded snapshot.';
+                row.append(missing);
+            } else {
+                row.dataset.reportedRadius = String(radius);
+                const earthR = pixelsPerEarthRadius;
+                const planetR = radius * pixelsPerEarthRadius;
+                // The two filled circles have no artificial minimum pixel size.
+                figure.innerHTML = `
+                    <svg viewBox="0 0 340 104" aria-hidden="true" focusable="false">
+                        <defs>
+                            <radialGradient id="size-earth-ink-${index}" cx="31%" cy="25%" r="78%">
+                                <stop offset="0" stop-color="#b6f4ff"/><stop offset=".38" stop-color="#479ce9"/>
+                                <stop offset=".76" stop-color="#16406e"/><stop offset="1" stop-color="#0d213e"/>
+                            </radialGradient>
+                            <radialGradient id="size-world-ink-${index}" cx="33%" cy="27%" r="78%">
+                                <stop offset="0" stop-color="#f2e3ff"/><stop offset=".4" stop-color="#b1a1f3"/>
+                                <stop offset=".77" stop-color="#584c97"/><stop offset="1" stop-color="#241e4b"/>
+                            </radialGradient>
+                        </defs>
+                        <path class="catalogue-size-grid" d="M12 23H328 M12 44H328 M12 65H328 M12 84H328 M170 9V98"/>
+                        <path class="catalogue-size-baseline" d="M16 90H324"/>
+                        <circle data-size-earth cx="94" cy="${90-earthR}" r="${earthR}" fill="url(#size-earth-ink-${index})"/>
+                        <circle data-size-world cx="246" cy="${90-planetR}" r="${planetR}" fill="url(#size-world-ink-${index})"/>
+                    </svg>
+                    <div class="catalogue-size-values"><span>Earth reference</span><strong></strong></div>`;
+                figure.querySelector('strong').textContent = `${number.format(radius)} Earth ${radius === 1 ? 'radius' : 'radii'}`;
+                row.append(figure);
+            }
+            list.append(row);
+        }
+        const close = dialog.querySelector('.catalogue-size-close');
+        const scroller = dialog.querySelector('.catalogue-size-body');
+        close.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            if (event.shiftKey && document.activeElement === close) {
+                event.preventDefault();
+                scroller.focus();
+            } else if (!event.shiftKey && document.activeElement === scroller) {
+                event.preventDefault();
+                close.focus();
+            }
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            const returnTarget = opener?.isConnected ? opener : document.getElementById('size-comparison-btn');
+            if (!returnTarget) return;
+            const rect = returnTarget.getBoundingClientRect();
+            const header = document.querySelector('.site-header')?.getBoundingClientRect();
+            if (rect.top < (header?.bottom || 0) || rect.bottom > innerHeight) {
+                returnTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+            returnTarget.focus({ preventScroll: true });
+        }, { once: true });
+        document.body.append(dialog);
+        dialog.showModal();
     }
 
     // Planet discovery timeline visualization
