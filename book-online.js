@@ -50,6 +50,19 @@
         }
         init() {
             const form = el('mission-plan-form');
+            // Native backward tabbing can scroll a segmented date field under the fixed header.
+            form.addEventListener('focusin', ({target}) => {
+                if (!target.matches('input, select, button')) return;
+                requestAnimationFrame(() => {
+                    if (document.activeElement !== target) return;
+                    const header = document.querySelector('header.site-header');
+                    if (!header || !['fixed','sticky'].includes(getComputedStyle(header).position)) return;
+                    const field = target.getBoundingClientRect(), bar = header.getBoundingClientRect();
+                    if (bar.bottom <= 0 || bar.top > Math.max(0, field.bottom) || bar.bottom + 8 <= field.top ||
+                        field.left >= bar.right || field.right <= bar.left) return;
+                    window.scrollBy({top: field.top - bar.bottom - 8, behavior: 'instant'});
+                });
+            });
             el('mission-time-zone').textContent = `Browser time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time'}.`;
             form.addEventListener('submit', event => { event.preventDefault(); this.generate(); });
             const edited = event => {
