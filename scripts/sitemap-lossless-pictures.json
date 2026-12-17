@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "pictures": [
+    {
+      "original": "images/event-opening.png",
+      "alternative": "images/event-opening-lossless.webp",
+      "originalBlob": "4d4f94415c19bebb470a2e8c70c557ccff55d85f",
+      "alternativeBlob": "d1c988dbec045c827379166d6681f2da2136f09e",
+      "decodedRGBA256": "6390009c3bfeb7c7c73aa900a51cc63bae0879be1136124ffd06efa87a5723aa",
+      "width": 1344,
+      "height": 768
+    }
+  ]
+}
