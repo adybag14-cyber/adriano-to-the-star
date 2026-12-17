@@ -778,13 +778,20 @@ class DatabaseAdvancedFeatures {
     }
 }
 
-// Initialize when database is ready
+// Catalogue initialization and its native results mount can arrive before or
+// after this optional script. Create the advanced controls exactly once.
 if (typeof window !== 'undefined') {
-    window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => {
-            if (window.databaseInstance) {
-                window.databaseAdvancedFeatures = new DatabaseAdvancedFeatures(window.databaseInstance);
-            }
-        }, 2000);
-    });
+    const initCatalogueTools = () => {
+        if (window.databaseAdvancedFeatures) {
+            document.removeEventListener('ita:database-ready', initCatalogueTools);
+            return;
+        }
+        const database = window.databaseInstance;
+        if (!database?.allData?.length || !document.getElementById('catalogue-instruments')) return;
+
+        document.removeEventListener('ita:database-ready', initCatalogueTools);
+        window.databaseAdvancedFeatures = new DatabaseAdvancedFeatures(database);
+    };
+    document.addEventListener('ita:database-ready', initCatalogueTools);
+    initCatalogueTools();
 }
