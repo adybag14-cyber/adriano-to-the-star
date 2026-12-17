@@ -39,3 +39,15 @@ test('fails closed if the archive no longer provides an illustrative paired trac
   assert.throws(()=>addIllustrativeReadout(fixture([{...trace,z:{dtype:'f8',bdata:'BA=='}}])),/Incomplete/);
   assert.throws(()=>addIllustrativeReadout(fixture([{...trace,locations:['AAA']} ])),/geography labels/);
 });
+
+test('offers a native site-home path without changing the first map jump or escaping a mount prefix', () => {
+  const h = addIllustrativeReadout(fixture());
+  const nav = /<nav class="plot-actions" aria-label="Archive navigation">([\s\S]*?)<\/nav>/.exec(h)?.[1];
+  assert.ok(nav);
+  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ['#archived-map', '../../index.html']);
+  const direct = 'https://site.example.invalid/mount/analysis/plots/hiv_southern_africa_choropleth.html';
+  assert.equal(new URL('../../index.html', direct).pathname, '/mount/index.html');
+  assert.equal(new URL('#archived-map', direct).hash, '#archived-map');
+  assert.match(h, /\.plot-skip,\.plot-home\{[^}]*min-width:44px;min-height:44px/);
+  assert.match(h, /\.plot-home:focus-visible\{color:LinkText;outline-color:Highlight\}/);
+});

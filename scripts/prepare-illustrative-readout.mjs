@@ -49,7 +49,8 @@ body{margin:0}
 .plot-eyebrow{color:#ffbd9b;margin:0 0 .34rem;font-weight:750;font-size:.77rem;letter-spacing:.11em;text-transform:uppercase}
 .plot-readout h1{font-size:clamp(1.8rem,4.4vw,2.84rem);line-height:1.08;letter-spacing:-.035em;margin:0 0 .52rem}
 .plot-intro > p:last-of-type{margin:.42rem 0;color:#c7d4e9;max-width:70ch}
-.plot-skip{display:inline-grid;place-items:center;min-height:44px;color:#afdfff;text-underline-offset:.22em}
+.plot-actions{display:flex;flex-wrap:wrap;align-items:center;column-gap:1rem}
+.plot-skip,.plot-home{display:inline-grid;place-items:center;min-width:44px;min-height:44px;color:#afdfff;text-underline-offset:.22em}
 .plot-records{display:grid;grid-template-columns:minmax(235px,.48fr) minmax(0,1fr);gap:clamp(12px,2vw,22px);align-items:start}
 .plot-card{min-width:0;border:1px solid #384e73;border-radius:15px;background:#101e36;padding:clamp(12px,2.25vw,22px)}
 .plot-card h2{font-size:1.17rem;margin:0 0 .35rem;letter-spacing:-.025em}
@@ -63,7 +64,7 @@ body{margin:0}
 .plot-card td:last-child,.plot-card thead th:last-child{text-align:right}
 .plot-map .plotly-graph-div{width:100%!important;height:min(54vh,514px)!important;min-height:320px}
 .plot-map[data-geometry-state=unavailable] .plotly-graph-div{display:none}
-.plot-map .modebar-btn:focus-visible,.plot-skip:focus-visible,.plot-map:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.plot-map .modebar-btn:focus-visible,.plot-skip:focus-visible,.plot-home:focus-visible,.plot-map:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media(max-width:740px){
  .plot-records{grid-template-columns:minmax(0,1fr)}
  .plot-map .plotly-graph-div{height:418px!important;min-height:0}
@@ -76,7 +77,7 @@ body{margin:0}
 }
 @media(forced-colors:active){
  .plot-card,.plot-card th,.plot-card td{border-color:CanvasText}
- .plot-skip,.plot-skip:focus-visible{color:LinkText;outline-color:Highlight}
+ .plot-skip,.plot-home,.plot-skip:focus-visible,.plot-home:focus-visible{color:LinkText;outline-color:Highlight}
 }
 `.trim();
 
@@ -131,7 +132,10 @@ export function addIllustrativeReadout(source) {
     <p class="plot-eyebrow">Archive / illustrative figure</p>
     <h1 id="plot-title">Southern Africa: illustrative HIV figures</h1>
     <p>These historical placeholder figures are not current estimates or medical guidance. The table and map show the same nine values, in millions.</p>
-    <a class="plot-skip" href="#archived-map">Jump to the map</a>
+    <nav class="plot-actions" aria-label="Archive navigation">
+      <a class="plot-skip" href="#archived-map">Jump to the map</a>
+      <a class="plot-home" href="../../index.html">Site home</a>
+    </nav>
   </header>
   <div class="plot-records">
     <section class="plot-card" aria-labelledby="plot-table">
