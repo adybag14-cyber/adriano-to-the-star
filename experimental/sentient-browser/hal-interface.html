@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ship Console | Sentient Browser</title>
   <link rel="stylesheet" href="../connected-cosmos/signal-deck.css">
-  <script src="hal-core.js?v=v20" type="module" data-cfasync="false"></script>
+  <script id="hal-core-module" src="hal-core.js?v=v20" type="module" data-cfasync="false"></script>
   <script src="voice-bridge.js" defer data-cfasync="false"></script>
 <style>
     body.signal-console .console-layout { grid-template-columns:minmax(0,1.65fr) minmax(0,.72fr); }
@@ -23,7 +23,21 @@
     @media (forced-colors:active) {
       body.signal-console .hal-local-default { color:CanvasText; }
     }
-</style>
+    body.signal-console #hal-command-form { gap:.55rem; margin:1rem 0 .5rem; }
+    body.signal-console #hal-command-form input { min-height:44px; }
+    body.signal-console #hal-command-form button { min-width:44px; min-height:44px; }
+    body.signal-console .hal-voice-control, body.signal-console #hal-model-options { margin:0; padding:0; border:0; min-width:0; }
+    body.signal-console #hal-console-recovery { display:flex; flex-wrap:wrap; gap:0 .85rem; }
+    body.signal-console #hal-console-recovery a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; }
+    body.signal-console #hal-catalogue-status, body.signal-console #hal-starting, body.signal-console #hal-command-hint {
+      margin:.4rem 0 0; color:var(--annotation); font:430 .89rem/1.45 var(--sans); overflow-wrap:anywhere;
+    }
+    body.signal-console #hal-command-form button:disabled { opacity:.6; cursor:default; }
+    @media (forced-colors:active) {
+      body.signal-console #hal-catalogue-status, body.signal-console #hal-starting, body.signal-console #hal-command-hint { color:CanvasText; }
+      body.signal-console #hal-command-form button:disabled { opacity:1; color:GrayText; }
+    }
+  </style>
 </head>
 <body class="signal-deck signal-console">
   <header class="signal-mast">
@@ -49,21 +63,31 @@
       <section class="dialogue" aria-labelledby="hal-title">
         <p class="hal-local-default">Default · browser-local scripted demo</p>
         <h2 id="hal-title">H.A.L. 9000 // LOCAL FALLBACK</h2>
-        <p id="connection-status" role="status">Initialising…</p>
-        <p id="model-status" role="status">Loading local demo…</p>
-        <div id="chat-history" aria-label="Command history" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
-          <div class="message hal">Type a command and press Enter to send it.</div>
-        </div>
-        <div class="command-line">
-          <input id="text-input" autocomplete="off" aria-label="H.A.L. command" placeholder="Write a command…" enterkeyhint="send">
+        <p id="connection-status" role="status" hidden></p>
+        <p id="model-status" role="status"></p>
+        <p id="hal-starting" role="status">The typed console needs JavaScript. Browse the World Database or retry the console.</p>
+        <nav id="hal-console-recovery" aria-label="Console recovery">
+          <a href="../../database.html">World Database</a>
+          <a href="hal-interface.html">Retry console</a>
+        </nav>
+        <p id="hal-catalogue-status" role="status" hidden></p>
+        <form class="command-line" id="hal-command-form" hidden>
+          <input id="text-input" autocomplete="off" aria-label="H.A.L. command" placeholder="Write a command…" enterkeyhint="send" aria-describedby="hal-command-hint">
+          <button type="submit" id="hal-send" disabled>Send</button>
+          <fieldset class="hal-voice-control" aria-label="Voice command" disabled>
           <button type="button" id="voice-btn" aria-label="Start voice command" aria-describedby="voice-note" aria-pressed="false">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <rect x="9" y="2" width="6" height="13" rx="3"/>
               <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
             </svg>
           </button>
+          </fieldset>
+        </form>
+        <p id="hal-command-hint" role="status"></p>
+        <div id="chat-history" aria-label="Command history" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" hidden>
+          <div class="message hal">Type a command, then press Enter or choose Send.</div>
         </div>
-        <p id="voice-note">Voice uses the browser’s recognition service, which may process audio online, and sends the transcript to the selected mode automatically.</p>
+        <p id="voice-note" hidden>Voice uses the browser’s recognition service, which may process audio online, and sends the transcript to the selected mode automatically.</p>
       </section>
       <section class="control-spine" aria-labelledby="options-heading">
         <div class="aperture" id="hal-eye" aria-hidden="true">
@@ -90,8 +114,10 @@
         </div>
         <h2 id="options-heading">Optional models</h2>
         <p id="hal-provider-boundary">The default is a deterministic, browser-local demo. WebLLM downloads model files when enabled. Cerebras sends submitted prompts to a remote service.</p>
+        <fieldset id="hal-model-options" aria-label="Optional model selection" hidden disabled>
         <label><input type="checkbox" id="webllm-toggle" aria-describedby="hal-provider-boundary"> Local WebLLM</label>
         <label><input type="checkbox" id="cerebras-toggle" aria-describedby="hal-provider-boundary"> Cerebras (Qwen3 235B)</label>
+        </fieldset>
         <details>
           <summary>System log</summary>
           <div id="system-log" tabindex="0" role="region" aria-label="Console diagnostics"></div>
@@ -99,6 +125,21 @@
       </section>
     </div>
   </main>
-  <noscript>Enable JavaScript to use the console.</noscript>
+  <script>
+    (() => {
+      const form = document.getElementById('hal-command-form');
+      const status = document.getElementById('hal-starting');
+      form.addEventListener('submit', event => event.preventDefault());
+      form.hidden = false;
+      status.textContent = 'Starting the local console. You can type while you wait.';
+      function unavailable() {
+        if (form.dataset.ready === 'true') return;
+        status.textContent = 'The local console did not start. Your draft remains here to copy before choosing Retry console.';
+      }
+      const deadline = setTimeout(unavailable, 7000);
+      document.getElementById('hal-core-module').addEventListener('error', unavailable, {once:true});
+      document.addEventListener('ita:hal-ready', () => clearTimeout(deadline), {once:true});
+    })();
+  </script>
 </body>
 </html>

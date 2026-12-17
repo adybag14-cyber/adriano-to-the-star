@@ -63,6 +63,7 @@ class HALComputer {
 
         this.initialized = false;
         this.database = null;
+        this.catalogueState = 'loading';
 
         this.ui = {
             input: document.getElementById('text-input'),
@@ -181,14 +182,7 @@ class HALComputer {
 
     async init() {
         this.log("Initializing HAL Core...");
-
-        // Load Database
-        try {
-            this.log("Loading Kepler Database...");
-            await this.loadDatabase();
-        } catch (e) {
-            this.log("Warning: Database Load Failed. " + e.message);
-        }
+        this.loadDatabase();
 
         // Progress callback
         const initProgressCallback = (report) => {
@@ -228,6 +222,17 @@ class HALComputer {
         this.log('Local fallback mode ready. Enable Local WebLLM to load the browser model.');
         this.setupInput();
         this.updateProviderUI();
+        const form = document.getElementById('hal-command-form');
+        form.dataset.ready = 'true';
+        form.hidden = false;
+        form.querySelector('button[type="submit"]').disabled = false;
+        form.querySelector('fieldset').disabled = false;
+        document.getElementById('hal-model-options').disabled = false;
+        for (const id of ['hal-model-options','chat-history','voice-note','connection-status']) {
+            document.getElementById(id).hidden = false;
+        }
+        document.getElementById('hal-starting').hidden = true;
+        document.dispatchEvent(new Event('ita:hal-ready'));
     }
 
     async initWebLLMEngine() {
@@ -323,40 +328,67 @@ class HALComputer {
         }
     }
 
-    async loadDatabase() {
-        if (window.KEPLER_DATABASE) {
-            this.database = window.KEPLER_DATABASE;
-            this.log(`Database Connected: ${this.database.allPlanets.length} entries.`);
-            return;
-        }
+    loadDatabase() {
+        const status = document.getElementById('hal-catalogue-status');
+        const hint = document.getElementById('hal-command-hint');
+        const update = (phase, text) => {
+            this.catalogueState = phase;
+            status.textContent = text;
+            status.hidden = false;
+            if (phase !== 'loading' && hint.dataset.waiting) {
+                hint.textContent = phase === 'ready'
+                    ? 'Your draft is still in the command box. Send it when ready.'
+                    : 'Your draft is still in the command box. The saved Kepler sample is unavailable.';
+                delete hint.dataset.waiting;
+            }
+        };
+        const accept = () => {
+            const data = window.KEPLER_DATABASE;
+            if (!Array.isArray(data?.allPlanets) || !data.allPlanets.length) return false;
+            this.database = data;
+            update('ready','Saved Kepler sample ready. Classifications are historical.');
+            this.log(`Database Connected: ${data.allPlanets.length} entries.`);
+            return true;
+        };
+        if (accept()) return;
+        this.log('Loading Kepler Database...');
+        update('loading','Loading the saved Kepler sample. Other scripted commands are ready.');
+        const unavailable = () => update('unavailable','Saved Kepler sample unavailable. Browse the World Database or retry; other scripted commands still work.');
+        const deadline = setTimeout(unavailable,7500);
+        const script = document.createElement('script');
+        script.src = "../../kepler_data_parsed.js";
+        script.onload = () => { clearTimeout(deadline); if (!accept()) unavailable(); };
+        script.onerror = () => { clearTimeout(deadline); unavailable(); };
+        document.body.appendChild(script);
+    }
 
-        return new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = "../../kepler_data_parsed.js";
-            script.onload = () => {
-                this.database = window.KEPLER_DATABASE;
-                if (this.database && this.database.allPlanets) {
-                    this.log(`Database Connected: ${this.database.allPlanets.length} entries.`);
-                    resolve();
-                } else {
-                    reject(new Error("Invalid database format"));
-                }
-            };
-            script.onerror = reject;
-            document.body.appendChild(script);
-        });
+    navigationCommand(text) {
+        return text.match(/^(?:please\s+)?(?:warp|navigate)\s+to\b(?:\s+(.+))?$/i);
+    }
+
+    catalogueQuestion(text) {
+        return text.match(/\babout(?:\s+(.+))?$/i);
     }
 
     setupInput() {
-        if (this.inputListenerAttached) {
-            return;
-        }
+        if (this.inputListenerAttached) return;
         this.inputListenerAttached = true;
-        this.ui.input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && this.ui.input.value.trim()) {
-                this.processInput(this.ui.input.value.trim());
-                this.ui.input.value = '';
+        const form = document.getElementById('hal-command-form');
+        const hint = document.getElementById('hal-command-hint');
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const text = this.ui.input.value.trim();
+            if (!text) return;
+            if (this.catalogueState === 'loading' &&
+                    (this.navigationCommand(text) || (this.initialized === 'mock' && this.catalogueQuestion(text)))) {
+                hint.dataset.waiting = 'true';
+                hint.textContent = 'The Kepler sample is still loading. Your command is still in the box.';
+                return;
             }
+            this.ui.input.value = '';
+            hint.textContent = '';
+            delete hint.dataset.waiting;
+            this.processInput(text);
         });
     }
 
@@ -377,7 +409,7 @@ class HALComputer {
             }
 
             // 2. Resolve an explicit catalogue question before supplying context.
-            const about = text.match(/\babout(?:\s+(.+))?$/i);
+            const about = this.catalogueQuestion(text);
             const subject = about ? this.resolvePlanet(about[1] || "") : null;
             if (subject && !subject.planet && this.initialized === "mock") {
                 await this.respond(this.catalogueMiss(subject));
@@ -577,7 +609,7 @@ class HALComputer {
 
     checkCommands(text) {
         // An explicit demo command, not a mention in an ordinary question.
-        const target = text.match(/^(?:please\s+)?(?:warp|navigate)\s+to\b(?:\s+(.+))?$/i);
+        const target = this.navigationCommand(text);
         if (!target) return null;
 
         const result = this.resolvePlanet(target[1] || "");
@@ -608,6 +640,9 @@ class HALComputer {
 
     catalogueMiss({ target, matches }) {
         if (!target) return "Enter a Kepler name or KOI, for example K00571.05.";
+        if (this.catalogueState !== 'ready') return this.catalogueState === 'loading'
+            ? 'The saved Kepler sample is still loading. Try the command again when it is ready.'
+            : 'The saved Kepler sample is unavailable, so I cannot check that identifier.';
         if (!matches.length) return `No matching entry for "${target}" in the saved Kepler sample.`;
 
         const names = matches.slice(0, 3).map(p => p.kepler_name || p.kepoi_name);
