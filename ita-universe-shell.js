@@ -217,16 +217,38 @@
         suppressed: Boolean(forcedColoursQuery?.matches || printQuery?.matches) }, [offscreen]);
       canvas.dataset.renderer = 'offscreen-worker';
       canvas.dataset.motion = 'forward-z';
+      let pendingPointerX;
+      let pendingPointerY;
+      const sendPointer = (x, y) => worker.postMessage({ type: 'pointer', x, y });
+      const flushPointer = () => {
+        if (pendingPointerX === undefined) return;
+        sendPointer(pendingPointerX, pendingPointerY);
+        pendingPointerX = pendingPointerY = undefined;
+      };
+      const canPresent = () => !document.hidden && !forcedColoursQuery?.matches && !printQuery?.matches;
       const sync = () => {
         const suppressed = Boolean(forcedColoursQuery?.matches || printQuery?.matches);
         canvas.dataset.presentation = suppressed ? 'suppressed' : 'screen';
+        // Restore the newest position before a resumed frame or a visible still.
+        if (!suppressed && !document.hidden) flushPointer();
         worker.postMessage({ type: 'state', reduced: motionPaused(),
           hidden: document.hidden, suppressed });
       };
       const listen = (target, name, fn) => target?.addEventListener?.(name, fn, { passive: true, signal: abort.signal });
-      listen(window, 'resize', () => worker.postMessage({ type: 'resize', ...dimensions() }));
-      if (!coarsePointer) listen(window, 'pointermove', e => worker.postMessage({ type: 'pointer',
-        x: e.clientX / Math.max(1, innerWidth), y: e.clientY / Math.max(1, innerHeight) }));
+      listen(window, 'resize', () => {
+        // The worker deliberately redraws a still after resizing.
+        if (canPresent()) flushPointer();
+        worker.postMessage({ type: 'resize', ...dimensions() });
+      });
+      if (!coarsePointer) listen(window, 'pointermove', e => {
+        const x = e.clientX / Math.max(1, innerWidth), y = e.clientY / Math.max(1, innerHeight);
+        if (motionPaused() || forcedColoursQuery?.matches) {
+          pendingPointerX = x; pendingPointerY = y;
+          return;
+        }
+        pendingPointerX = pendingPointerY = undefined;
+        sendPointer(x, y);
+      });
       listen(document, 'visibilitychange', sync);
       listen(window, 'ita:motion-preference', sync);
       listen(window, 'pagehide', () => worker.postMessage({ type: 'state', hidden: true }));
