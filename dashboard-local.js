@@ -73,8 +73,7 @@
     render(view = this.snapshot()) {
       this.view = view;
       const {data,claims,interactions} = view;
-      const focusedId = document.activeElement?.id;
-      const knownControl = ['dashboard-refresh','dashboard-export','dashboard-reset'].includes(focusedId) ? focusedId : null;
+      const focused = document.activeElement;
       el('welcome-message').textContent = data.user ? `Welcome, ${data.user.fullName || data.user.username}` : 'Local mission overview';
       el('user-email').textContent = data.user ? `${data.user.email} · browser-local profile` : 'Guest workspace · nothing is synchronized';
       const reading = (state,count) => state === 'ready' ? String(count) : state === 'partial' ? `${count} readable` : 'Unavailable';
@@ -84,23 +83,27 @@
       setCount('stat-total',claims.state,data.claims.length);
       setCount('stat-confirmed',claims.state,data.claims.filter(item => item.status === 'active' || item.confirmed).length);
       const target = el('claims-container');
-      target.replaceChildren();
-
-      const controls = document.createElement('section');
-      controls.className = 'dashboard-local-controls';
-      controls.innerHTML = `<h3>Review or export local activity</h3>
-        <p>Saved worlds: <strong id="dash-favourites-value"></strong> · Recent interaction records: <strong id="dash-interactions-value"></strong> · Language: <strong id="dash-language-value"></strong></p>
-        <p class="dashboard-data-caution" id="dashboard-data-caution" hidden></p>
-        <div><button type="button" id="dashboard-refresh">Refresh</button><button type="button" id="dashboard-export">Export snapshot</button><button type="button" id="dashboard-reset">Clear local activity…</button></div>
-        <p class="dashboard-export-note">The export includes stored claims, saved worlds, interaction entries and language. An optional local profile summary includes username and identifier. Review these details before sharing.</p>
-        <p id="dashboard-status" role="status" aria-live="polite"></p>`;
-      target.append(controls);
+      if (!this.controls) {
+        const controls = document.createElement('section');
+        controls.className = 'dashboard-local-controls';
+        controls.innerHTML = `<h3>Review or export local activity</h3>
+          <p>Saved worlds: <strong id="dash-favourites-value"></strong> · Recent interaction records: <strong id="dash-interactions-value"></strong> · Language: <strong id="dash-language-value"></strong></p>
+          <p class="dashboard-data-caution" id="dashboard-data-caution" hidden></p>
+          <div><button type="button" id="dashboard-refresh" data-ita-charge>Refresh</button><button type="button" id="dashboard-export" data-ita-charge>Export snapshot</button><button type="button" id="dashboard-reset" data-ita-charge>Clear local activity…</button></div>
+          <p class="dashboard-export-note">The export includes stored claims, saved worlds, interaction entries and language. An optional local profile summary includes username and identifier. Review these details before sharing.</p>
+          <p id="dashboard-status" role="status" aria-live="polite"></p>`;
+        target.replaceChildren(controls);
+        this.controls = controls;
+        el('dashboard-refresh').addEventListener('click',() => this.render());
+        el('dashboard-export').addEventListener('click',() => this.export(this.view));
+        el('dashboard-reset').addEventListener('click',() => this.reset());
+      }
       el('dash-favourites-value').textContent = reading(view.favState,data.favourites.length);
       el('dash-interactions-value').textContent = reading(interactions.state,data.interactions.length);
       el('dash-language-value').textContent = data.language.toUpperCase();
       const caution = el('dashboard-data-caution');
-      if (!view.canExport || !view.canClear) {
-        caution.hidden = false;
+      caution.hidden = view.canExport && view.canClear;
+      if (!caution.hidden) {
         caution.textContent = view.canExport
           ? 'The displayed snapshot can be exported, but some other stored activity cannot be verified. Clearing is unavailable. Refresh to retry.'
           : 'Some browser activity could not be verified. Any readable records are shown below. Export and clear are unavailable; refresh to retry.';
@@ -136,13 +139,11 @@
         });
         list.append(grid);
       }
-      target.append(list);
-      el('dashboard-refresh').addEventListener('click',() => this.render());
-      exp.addEventListener('click',() => this.export(view));
-      clear.addEventListener('click',() => this.reset());
-      if (knownControl) {
-        const control = el(knownControl);
-        (control && !control.disabled ? control : el('dashboard-refresh')).focus({preventScroll:true});
+      if (this.claimsList) this.claimsList.replaceWith(list);
+      else target.append(list);
+      this.claimsList = list;
+      if ((focused === exp || focused === clear) && focused.disabled) {
+        el('dashboard-refresh').focus({preventScroll:true});
       }
     }
     status(message) { el('dashboard-status').textContent = message; }
