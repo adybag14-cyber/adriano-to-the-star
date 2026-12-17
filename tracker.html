@@ -36,6 +36,15 @@
   <link rel="stylesheet" href="ita-music-player.css">
   <link rel="stylesheet" href="theme-styles.css">
   <link rel="stylesheet" href="tracker.css">
+  <link rel="stylesheet" href="ita-charge-outline.css">
+  <style>
+    html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge] { color: #f8f9ff !important; }
+    html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge]:is(:hover,:active) { color: #fff !important; }
+    @media (forced-colors: active) {
+      html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge]:is(:any-link,:hover,:active) { color: ButtonText !important; }
+    }
+  </style>
+  <script src="ita-charge-outline.js" defer data-ita-charge-scope="data-tracker-map-charge"></script>
   <link rel="preload" href="data/tracker/stellar-neighborhood.json" as="fetch" crossorigin="anonymous">
   <script src="i18n.js" defer></script>
   <script src="navigation.js" defer></script>
@@ -76,7 +85,7 @@
         <p class="tracker-overline"><span class="tracker-live-dot" aria-hidden="true"></span> LOCAL NEIGHBOURHOOD / ARCHIVE SNAPSHOT</p>
         <h1 id="tracker-title">Measure the stars <em>nearest home.</em></h1>
         <p class="tracker-hero-lead">Explore a Sun-centred 3D teaching map, inspect nearby confirmed planet hosts, and compare Kepler, K2 and TESS discoveries in the dated NASA archive snapshot.</p>
-        <div class="tracker-hero-links"><a href="#tracker-react-root">Open the map</a><a href="#tracker-methods">Read methods &amp; provenance</a></div>
+        <div class="tracker-hero-links"><a href="#tracker-react-root" data-ita-charge data-tracker-map-charge data-ita-charge-group="tracker-open-map">Open the map</a><a href="#tracker-methods">Read methods &amp; provenance</a></div>
       </div>
       <details class="tracker-ruler" hidden>
         <summary>Distances from the Sun</summary>
