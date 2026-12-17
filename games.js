@@ -222,7 +222,8 @@ class RuffleGamesManager {
         try {
             const term = searchTerm.toLowerCase().trim();
             this.filteredGames = this.games.filter(game =>
-                game.name.toLowerCase().includes(term)
+                game.name.toLowerCase().includes(term) ||
+                this.formatGameName(game.name).toLowerCase().includes(term)
             );
             this.currentPage = 1;
             this.sortGames(); // Apply current sort
