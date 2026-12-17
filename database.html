@@ -140,6 +140,11 @@
             color:#f8f9ff !important; font:650 .98rem/1.3 system-ui,sans-serif !important;
             letter-spacing:normal !important; text-transform:none !important;
         }
+        .database-page #catalogue-advanced-panel > summary,
+        .database-page #pagination-container .catalogue-pagination button[data-catalogue-page-charge] {
+            /* Let the existing white perimeter draw the only tap feedback. */
+            -webkit-tap-highlight-color:transparent;
+        }
         #catalogue-advanced-panel > summary::marker { content:""; }
         #catalogue-advanced-panel > summary::-webkit-details-marker { display:none; }
         #catalogue-advanced-panel > summary::before {
@@ -214,6 +219,14 @@
             }
         }
     </style>
+    <script>
+        document.addEventListener('ita:database-ready', () => {
+            const disclosure = document.querySelector('#catalogue-advanced-panel > summary#toggle-advanced-filters');
+            if (!disclosure) return;
+            disclosure.setAttribute('data-ita-charge', '');
+            disclosure.setAttribute('data-catalogue-page-charge', '');
+        }, { once: true });
+    </script>
 </head>
 
 <body class="database-page">
