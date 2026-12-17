@@ -81,132 +81,79 @@ class DatabaseAdvancedFeatures {
         this.updateFavoriteButtons();
     }
 
-    // Create advanced filter controls
+    // Reported mass is the only additional numeric range available in the snapshots.
     createAdvancedFilters() {
-        const filterContainer = document.getElementById('catalogue-advanced-controls');
-        if (!filterContainer) return;
-        if (document.getElementById('advanced-filters')) return;
-
-        const advancedFiltersHTML = `
-            <div id="advanced-filters">
-                <div id="advanced-filters-content" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem;">
-                    <div class="filter-section">
-                        <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Distance (ly):</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="number" id="filter-distance-min" placeholder="Min" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                            <input type="number" id="filter-distance-max" placeholder="Max" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Radius (Earth):</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="number" id="filter-radius-min" placeholder="Min" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                            <input type="number" id="filter-radius-max" placeholder="Max" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Mass (Earth):</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="number" id="filter-mass-min" placeholder="Min" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                            <input type="number" id="filter-mass-max" placeholder="Max" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Orbital Period (days):</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="number" id="filter-period-min" placeholder="Min" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                            <input type="number" id="filter-period-max" placeholder="Max" step="0.1" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <label style="display: block; margin-bottom: 0.5rem; color: #ba944f; font-weight: 600;">Discovery Year:</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="number" id="filter-year-min" placeholder="Min" min="1990" max="2025" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                            <input type="number" id="filter-year-max" placeholder="Max" min="1990" max="2025" style="flex: 1; padding: 0.75rem; background: rgba(0, 0, 0, 0.7); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 10px; color: white;">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        filterContainer.innerHTML = advancedFiltersHTML;
-
-        // Add filter event listeners
-        this.setupAdvancedFilterListeners();
-    }
-
-    setupAdvancedFilterListeners() {
-        const filterInputs = [
-            'filter-distance-min', 'filter-distance-max',
-            'filter-radius-min', 'filter-radius-max',
-            'filter-mass-min', 'filter-mass-max',
-            'filter-period-min', 'filter-period-max',
-            'filter-year-min', 'filter-year-max'
-        ];
-
-        filterInputs.forEach(id => {
-            const input = document.getElementById(id);
-            if (input) {
-                let timeout;
-                input.addEventListener('input', () => {
-                    clearTimeout(timeout);
-                    timeout = setTimeout(() => {
-                        this.applyAdvancedFilters();
-                    }, 500);
-                });
+        const mount = document.getElementById('catalogue-advanced-controls');
+        if (!mount) {
+            if (!this.massMountWaitsForCatalogue && !this.db.allData.length) {
+                this.massMountWaitsForCatalogue = true;
+                document.addEventListener('ita:database-ready', () => this.createAdvancedFilters(), { once: true });
             }
-        });
-    }
+            return;
+        }
+        if (mount.querySelector('#advanced-filters')) return;
 
-    applyAdvancedFilters() {
-        if (!this.db || !this.db.allData) return;
+        mount.innerHTML = `
+            <div id="advanced-filters">
+                <fieldset id="catalogue-mass-fields" hidden disabled>
+                    <legend>Reported mass (Earth masses)</legend>
+                    <div class="catalogue-mass-inputs">
+                        <label for="filter-mass-min">Minimum mass
+                            <input type="number" min="0" step="any" inputmode="decimal" id="filter-mass-min"
+                                aria-describedby="catalogue-mass-note catalogue-mass-state">
+                        </label>
+                        <label for="filter-mass-max">Maximum mass
+                            <input type="number" min="0" step="any" inputmode="decimal" id="filter-mass-max"
+                                aria-describedby="catalogue-mass-note catalogue-mass-state">
+                        </label>
+                    </div>
+                    <p id="catalogue-mass-note">Uses the catalogue value shown on each card, including minimum mass where labelled. An active range excludes unreported mass.</p>
+                </fieldset>
+                <p id="catalogue-mass-state" role="status">Waiting for the catalogue before showing mass controls.</p>
+                <p class="catalogue-measurement-note">Orbital period is not included in these catalogue snapshots.</p>
+            </div>`;
 
-        const distanceMinInput = document.getElementById('filter-distance-min');
-        const distanceMaxInput = document.getElementById('filter-distance-max');
-        const radiusMinInput = document.getElementById('filter-radius-min');
-        const radiusMaxInput = document.getElementById('filter-radius-max');
-        const massMinInput = document.getElementById('filter-mass-min');
-        const massMaxInput = document.getElementById('filter-mass-max');
-        const periodMinInput = document.getElementById('filter-period-min');
-        const periodMaxInput = document.getElementById('filter-period-max');
-        const yearMinInput = document.getElementById('filter-year-min');
-        const yearMaxInput = document.getElementById('filter-year-max');
-
-        const filters = {
-            distanceMin: parseFloat(distanceMinInput && distanceMinInput.value) || null,
-            distanceMax: parseFloat(distanceMaxInput && distanceMaxInput.value) || null,
-            radiusMin: parseFloat(radiusMinInput && radiusMinInput.value) || null,
-            radiusMax: parseFloat(radiusMaxInput && radiusMaxInput.value) || null,
-            massMin: parseFloat(massMinInput && massMinInput.value) || null,
-            massMax: parseFloat(massMaxInput && massMaxInput.value) || null,
-            periodMin: parseFloat(periodMinInput && periodMinInput.value) || null,
-            periodMax: parseFloat(periodMaxInput && periodMaxInput.value) || null,
-            yearMin: parseInt(yearMinInput && yearMinInput.value, 10) || null,
-            yearMax: parseInt(yearMaxInput && yearMaxInput.value, 10) || null
+        const fieldset = mount.querySelector('#catalogue-mass-fields');
+        const status = mount.querySelector('#catalogue-mass-state');
+        const fields = [...fieldset.querySelectorAll('input')];
+        const sync = () => {
+            if (!mount.isConnected) { this.createAdvancedFilters(); return; }
+            const available = this.db.allData.some(planet => Number.isFinite(planet.mass));
+            fieldset.disabled = fieldset.hidden = !available;
+            status.textContent = available ? 'No mass range applied.'
+                : 'This catalogue does not report mass. Search and the basic filters remain available.';
         };
+        if (this.db.allData.length) sync();
+        else document.addEventListener('ita:database-ready', sync, { once: true });
 
-        // Apply filters to db.filteredData
-        this.db.filteredData = this.db.filteredData.filter(planet => {
-            if (filters.distanceMin !== null && (planet.distance || 0) < filters.distanceMin) return false;
-            if (filters.distanceMax !== null && (planet.distance || 0) > filters.distanceMax) return false;
-            if (filters.radiusMin !== null && (planet.radius || 0) < filters.radiusMin) return false;
-            if (filters.radiusMax !== null && (planet.radius || 0) > filters.radiusMax) return false;
-            if (filters.massMin !== null && (planet.mass || 0) < filters.massMin) return false;
-            if (filters.massMax !== null && (planet.mass || 0) > filters.massMax) return false;
-            if (filters.periodMin !== null && (planet.orbital_period || 0) < filters.periodMin) return false;
-            if (filters.periodMax !== null && (planet.orbital_period || 0) > filters.periodMax) return false;
-            if (filters.yearMin !== null && (planet.disc_year || 0) < filters.yearMin) return false;
-            if (filters.yearMax !== null && (planet.disc_year || 0) > filters.yearMax) return false;
-            return true;
+        const apply = () => {
+            if (fieldset.disabled || !fieldset.isConnected) return;
+            const [min, max] = fields.map(field => field.value === '' ? null : field.valueAsNumber);
+            const inverted = min !== null && max !== null && min > max;
+            const invalid = fields.filter(field => field.validity.badInput || field.validity.rangeUnderflow);
+            fields.forEach(field => {
+                if (inverted || invalid.includes(field)) field.setAttribute('aria-invalid', 'true');
+                else field.removeAttribute('aria-invalid');
+            });
+            if (invalid.length || inverted) {
+                status.textContent = inverted
+                    ? 'Minimum mass must not exceed maximum mass. The previous results are unchanged.'
+                    : 'Enter a non-negative mass in Earth masses. The previous results are unchanged.';
+                return;
+            }
+            this.db.setReportedMassRange(min, max);
+        };
+        let timer;
+        fields.forEach(field => {
+            field.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(apply, 260);
+            });
+            field.addEventListener('change', () => {
+                clearTimeout(timer);
+                apply();
+            });
         });
-
-        // Re-render page
-        this.db.currentPage = 1;
-        this.db.renderPage();
     }
 
     // Create favorites button

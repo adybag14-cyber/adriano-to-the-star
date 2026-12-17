@@ -130,15 +130,47 @@
         .database-page .content-section.ita-reveal-ready:has(#nasa-data-container) { transform:none !important; }
         .database-page .catalogue-results-body { overflow-anchor:none; }
         #catalogue-advanced-panel {
-            margin:.25rem 0 1rem; padding:0 .8rem; border:1px solid rgba(224,232,247,.25);
-            border-radius:12px; background:rgba(4,6,10,.55);
+            margin:.25rem 0 1rem; padding:0; border:1px solid rgba(224,232,247,.32);
+            border-radius:12px; background:rgba(4,6,10,.7);
         }
-        #catalogue-advanced-panel > summary {
-            box-sizing:border-box; min-block-size:48px; padding:.7rem .15rem; cursor:pointer;
-            color:#f8f9ff; font-weight:650;
+        .database-page #catalogue-advanced-panel > summary {
+            box-sizing:border-box; display:flex !important; align-items:center; gap:.75rem;
+            min-height:50px !important; margin:0 !important; padding:.55rem .85rem !important; cursor:pointer;
+            border:0 !important; border-radius:11px; background:transparent !important;
+            color:#f8f9ff !important; font:650 .98rem/1.3 system-ui,sans-serif !important;
+            letter-spacing:normal !important; text-transform:none !important;
         }
+        #catalogue-advanced-panel > summary::marker { content:""; }
+        #catalogue-advanced-panel > summary::-webkit-details-marker { display:none; }
+        #catalogue-advanced-panel > summary::before {
+            content:""; display:block; inline-size:.43rem; block-size:.43rem;
+            border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg);
+        }
+        [dir="rtl"] #catalogue-advanced-panel > summary::before { transform:rotate(135deg); }
+        #catalogue-advanced-panel[open] > summary::before { transform:rotate(45deg); }
         #catalogue-advanced-panel > summary:focus-visible { outline:2px solid #fff; outline-offset:2px; }
-        #catalogue-advanced-controls { padding:.1rem 0 .75rem; }
+        .catalogue-advanced-tag { margin-inline-start:auto; color:#b9c7da; font-size:.8rem; font-weight:500; text-align:end; }
+        #catalogue-advanced-controls { padding:.15rem .85rem .75rem; }
+        #catalogue-mass-fields { min-inline-size:0; margin:0; padding:0; border:0; }
+        #catalogue-mass-fields[hidden] { display:none !important; }
+        #catalogue-mass-fields legend { margin-block:.1rem .5rem; font-weight:650; color:#f4f7ff; }
+        .catalogue-mass-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+        .catalogue-mass-inputs label { display:grid; align-content:start; gap:.2rem; color:#e5edf8; }
+        .catalogue-mass-inputs input { box-sizing:border-box; min-inline-size:0; inline-size:100%; min-block-size:48px; }
+        .catalogue-mass-inputs input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+        #catalogue-advanced-controls p { margin:.55rem 0 0; max-inline-size:65ch; line-height:1.45; }
+        #catalogue-mass-note, .catalogue-measurement-note { color:#bdcadd; font-size:.875rem; }
+        .catalogue-mass-empty {
+            margin:1rem 0; padding:clamp(.85rem,3vw,1.3rem);
+            border:1px solid rgba(224,232,247,.32); border-radius:12px; background:rgba(4,6,10,.7);
+        }
+        .catalogue-mass-empty h3 { margin:0; color:#f8f9ff; }
+        .catalogue-mass-empty p { margin:.4rem 0 .8rem; color:#bdcadd; }
+        .catalogue-mass-empty button {
+            width:auto !important; min-height:48px !important; padding:.55rem .85rem; color:#f8f9ff;
+            border:1px solid currentColor; border-radius:8px; background:rgba(4,6,10,.78);
+        }
+        .catalogue-mass-empty button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
         #catalogue-instruments:not(:empty) {
             display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:.5rem;
             margin-block:.5rem 1rem;
@@ -147,7 +179,8 @@
         #catalogue-instruments button { min-block-size:48px; }
         @media(forced-colors:active) {
             #catalogue-advanced-panel { border-color:ButtonText; }
-            #catalogue-advanced-panel > summary:focus-visible { outline-color:Highlight; }
+            #catalogue-advanced-panel > summary:focus-visible,
+            .catalogue-mass-inputs input:focus-visible { outline-color:Highlight; }
         }
         #pagination-container .catalogue-page-numbers, #pagination-container .catalogue-page-steps {
             display:flex; align-items:center; justify-content:center; gap:clamp(2px, .7vw, 8px);

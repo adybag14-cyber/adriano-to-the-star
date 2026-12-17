@@ -39,6 +39,8 @@ class OptimizedDatabase {
             yearMin: null,
             yearMax: null
         };
+        // This filter describes the current view, not a shared URL or saved setting.
+        this.reportedMassRange = { min: null, max: null };
         this.selectedPlanetKepid = null;
         this.stats = {
             total: 0,
@@ -67,7 +69,7 @@ class OptimizedDatabase {
                 const target = event.target && event.target.closest
                     ? event.target.closest('#nasa-data-container input, #nasa-data-container select, #nasa-data-container [data-quick-filter]')
                     : null;
-                if (target) this.scrollResultsAfterInteraction = true;
+                if (target && !target.closest('#catalogue-mass-fields')) this.scrollResultsAfterInteraction = true;
             };
             document.addEventListener('pointerdown', markResultNavigation, true);
             document.addEventListener('keydown', markResultNavigation, true);
@@ -168,7 +170,8 @@ class OptimizedDatabase {
         const hasSearch = this.searchTerm && this.searchTerm.length >= 2;
         const hasFilters = this.activeFilters.status !== 'all' ||
             this.activeFilters.type !== 'all' ||
-            this.activeFilters.availability !== 'all';
+            this.activeFilters.availability !== 'all' ||
+            this.reportedMassRange.min !== null || this.reportedMassRange.max !== null;
 
         const suggestions = [];
         let actionButtonConfig = null;
@@ -1056,7 +1059,7 @@ class OptimizedDatabase {
                 
                 <div id="filter-buttons"></div>
                 <details id="catalogue-advanced-panel">
-                    <summary id="toggle-advanced-filters">Advanced filters</summary>
+                    <summary id="toggle-advanced-filters"><span>Advanced filters</span><span class="catalogue-advanced-tag">Reported mass</span></summary>
                     <div id="catalogue-advanced-controls">
                         <p>Advanced filters aren’t available yet. Search and the standard filters still work.</p>
                     </div>
@@ -1453,6 +1456,7 @@ class OptimizedDatabase {
                 if (distanceMaxInput) distanceMaxInput.value = '';
                 if (yearMinInput) yearMinInput.value = '';
                 if (yearMaxInput) yearMaxInput.value = '';
+                this.clearReportedMassRange(false);
                 this.applyFilters();
             });
         }
@@ -1542,6 +1546,39 @@ class OptimizedDatabase {
         if (filterAvailability) filterAvailability.dataset.filtersBound = 'true';
     }
 
+    clearReportedMassRange(updateResults = true) {
+        const controls = document.getElementById('catalogue-mass-fields');
+        controls?.querySelectorAll('input').forEach(field => {
+            field.value = '';
+            field.removeAttribute('aria-invalid');
+        });
+        const status = document.getElementById('catalogue-mass-state');
+        if (controls && !controls.hidden && status) status.textContent = 'No mass range applied.';
+        if (updateResults) this.setReportedMassRange(null, null);
+        else this.reportedMassRange = { min: null, max: null };
+    }
+
+    updateReportedMassStatus() {
+        const controls = document.getElementById('catalogue-mass-fields');
+        const status = document.getElementById('catalogue-mass-state');
+        if (!controls || controls.hidden || !status || controls.querySelector('[aria-invalid="true"]')) return;
+        const { min, max } = this.reportedMassRange;
+        const message = min === null && max === null ? 'No mass range applied.'
+            : this.filteredData.length ? 'Mass range active. Rows without reported mass are excluded.'
+            : 'No records match this mass range and your other filters.';
+        if (status.textContent !== message) status.textContent = message;
+    }
+
+    setReportedMassRange(min, max) {
+        if (this.reportedMassRange.min === min && this.reportedMassRange.max === max) {
+            this.updateReportedMassStatus();
+            return;
+        }
+        this.reportedMassRange = { min, max };
+        this.scrollResultsAfterInteraction = false;
+        this.applyFilters();
+    }
+
     /**
      * Apply all filters (optimized: single-pass filtering with search index)
      * 
@@ -1571,8 +1608,14 @@ class OptimizedDatabase {
         const yearMin = typeof ranges.yearMin === 'number' && !isNaN(ranges.yearMin) ? ranges.yearMin : null;
         const yearMax = typeof ranges.yearMax === 'number' && !isNaN(ranges.yearMax) ? ranges.yearMax : null;
 
+        const { min: massMin, max: massMax } = this.reportedMassRange;
         this.filteredData = dataToFilter.filter(planet => {
             if (window.ObservatoryCatalogue && !window.ObservatoryCatalogue.matches(this, planet)) return false;
+            if (massMin !== null || massMax !== null) {
+                const mass = planet.mass;
+                if (!Number.isFinite(mass) || (massMin !== null && mass < massMin)
+                    || (massMax !== null && mass > massMax)) return false;
+            }
 
             // Status filter - handle 'CONFIRMED', 'Confirmed Planet', 'CANDIDATE', etc.
             if (this.activeFilters.status !== 'all') {
@@ -1634,6 +1677,7 @@ class OptimizedDatabase {
 
             return true; // Passes all filters
         });
+        this.updateReportedMassStatus();
 
         // Update search count
         const searchCount = document.getElementById('search-count');
@@ -2156,6 +2200,28 @@ class OptimizedDatabase {
         // Update render token
         this.renderGeneration = (this.renderGeneration || 0) + 1;
         const renderToken = this.renderGeneration;
+
+        if (!this.filteredData.length && (this.reportedMassRange.min !== null || this.reportedMassRange.max !== null)) {
+            const notice = document.createElement('section');
+            notice.className = 'catalogue-mass-empty';
+            const heading = document.createElement('h3');
+            heading.textContent = 'No worlds match';
+            const detail = document.createElement('p');
+            detail.textContent = 'No records match this mass range and your other filters.';
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.textContent = 'Clear mass range';
+            clear.addEventListener('click', () => {
+                this.clearReportedMassRange();
+                document.getElementById('toggle-advanced-filters')?.focus();
+            });
+            notice.append(heading, detail, clear);
+            container.replaceChildren(notice);
+            this.renderExportTools([]);
+            this.updatePaginationControls();
+            this.scrollResultsIntoView();
+            return;
+        }
 
         container.innerHTML = `
             <div class="planets-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; margin: 2rem 0;"></div>
