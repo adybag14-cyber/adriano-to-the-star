@@ -52,9 +52,10 @@ class OptimizedDatabase {
             miniNeptunes: 0,
             available: 0,
             claimed: 0,
-            avgRadius: '0.00',
-            avgDistance: '0'
+            avgRadius: null,
+            avgDistance: null
         };
+        this.catalogueSummary = { source: 'loading', date: null };
         this.largeDatasetLoader = null;
         this.largeDatasetLoaded = false;
         this.isClaiming = false; // Prevent race conditions
@@ -295,6 +296,10 @@ class OptimizedDatabase {
             } catch (e) { }
         } catch (error) {
             console.error('❌ OptimizedDatabase.init loadData() failed:', error);
+            if (!this.allData.length) {
+                this.catalogueSummary = { source: 'unavailable', date: null };
+                this.createStatsSection();
+            }
             try {
                 if (typeof window !== 'undefined' && typeof window.databaseDebug === 'function') {
                     window.databaseDebug('Error initializing database: ' + (error && error.message ? String(error.message) : 'Unknown error'));
@@ -432,12 +437,15 @@ class OptimizedDatabase {
             if (!window.ObservatoryCatalogue) throw new Error('The multi-archive loader is unavailable');
             catalogue = await window.ObservatoryCatalogue.load();
             this.allData = catalogue.records;
+            const archiveDate = String(catalogue.manifest?.generatedAt ?? '').slice(0, 10);
+            this.catalogueSummary = { source: 'combined', date: /^\d{4}-\d{2}-\d{2}$/.test(archiveDate) ? archiveDate : null };
         } catch (error) {
             // A degraded catalogue must be visible, not mistaken for a complete result.
             console.warn('Multi-archive catalogue unavailable; using the checked-in Kepler snapshot:', error.message);
             await this.loadLargeDataset();
             this.allData = this.largeDatasetLoader?.largeDataset || [];
             if (!this.allData.length) throw new Error('Neither catalogue snapshot could be loaded.');
+            this.catalogueSummary = { source: 'kepler', date: null };
             const status = document.getElementById('observatory-catalogue-controls');
             if (status) {
                 status.textContent = `Limited catalogue: only the older Kepler snapshot is available. Multi-institution data could not be verified (${error.message}).`;
@@ -750,14 +758,18 @@ class OptimizedDatabase {
             miniNeptunes: 0,
             available: 0,
             claimed: 0,
-            avgRadius: 0,
-            avgDistance: 0
+            avgRadius: null,
+            avgDistance: null,
+            measurementCoverage: { radius: {}, distance: {} },
+            years: { first: null, last: null, count: 0 }
         };
 
         let totalRadius = 0;
         let totalDistance = 0;
         let validRadiusCount = 0;
         let validDistanceCount = 0;
+        const { measurementCoverage, years } = this.stats;
+        const measuredDispositions = ['CONFIRMED', 'CANDIDATE', 'FALSE POSITIVE', 'DISPUTED', 'CONTROVERSIAL', 'RETRACTED', 'UNKNOWN'];
 
         // Single-pass loop for better performance
         this.allData.forEach(planet => {
@@ -794,20 +806,30 @@ class OptimizedDatabase {
                 this.stats.claimed++;
             }
 
-            // Averages (count and sum in same pass)
-            if (planet.radius && !isNaN(planet.radius)) {
-                totalRadius += planet.radius;
+            // Only usable reported measurements contribute; absent values are not zeroes.
+            const disposition = measuredDispositions.includes(statusUpper) ? statusUpper : 'OTHER';
+            const radius = Number(planet.radius);
+            const distance = Number(planet.distance);
+            if (Number.isFinite(radius) && radius > 0) {
+                totalRadius += radius;
                 validRadiusCount++;
+                measurementCoverage.radius[disposition] = (measurementCoverage.radius[disposition] || 0) + 1;
             }
-            if (planet.distance && !isNaN(planet.distance)) {
-                totalDistance += planet.distance;
+            if (Number.isFinite(distance) && distance > 0) {
+                totalDistance += distance;
                 validDistanceCount++;
+                measurementCoverage.distance[disposition] = (measurementCoverage.distance[disposition] || 0) + 1;
+            }
+            const year = Number(planet.disc_year);
+            if (Number.isInteger(year) && year > 0) {
+                years.first = years.first == null ? year : Math.min(years.first, year);
+                years.last = years.last == null ? year : Math.max(years.last, year);
+                years.count++;
             }
         });
 
-        // Calculate averages (handle division by zero)
-        this.stats.avgRadius = validRadiusCount > 0 ? (totalRadius / validRadiusCount).toFixed(2) : '0.00';
-        this.stats.avgDistance = validDistanceCount > 0 ? (totalDistance / validDistanceCount).toFixed(0) : '0';
+        this.stats.avgRadius = validRadiusCount ? (totalRadius / validRadiusCount).toFixed(2) : null;
+        this.stats.avgDistance = validDistanceCount ? (totalDistance / validDistanceCount).toFixed(0) : null;
 
         console.log(`📊 Statistics calculated: ${this.stats.total.toLocaleString()} total exoplanets`);
         console.log(`   - Confirmed: ${this.stats.confirmed.toLocaleString()}`);
@@ -935,6 +957,51 @@ class OptimizedDatabase {
     createStatsSection() {
         const container = document.getElementById('data-visualization');
         if (!container) return;
+        if (!this.stats.total || !this.stats.measurementCoverage) {
+            const summary = document.createElement('p');
+            summary.setAttribute('role', 'status');
+            summary.dataset.summaryState = this.catalogueSummary.source;
+            summary.textContent = this.catalogueSummary.source === 'unavailable'
+                ? 'Catalogue statistics are unavailable because neither snapshot could load.'
+                : 'Loading catalogue statistics…';
+            container.replaceChildren(summary);
+            return;
+        }
+
+        const { total, avgRadius, avgDistance, measurementCoverage, years } = this.stats;
+        const display = count => count.toLocaleString();
+        const measured = metric => Object.values(measurementCoverage[metric]).reduce((sum, count) => sum + count, 0);
+        const radiusCount = measured('radius');
+        const distanceCount = measured('distance');
+        const sized = count => radiusCount ? display(count) : 'Not reported';
+        const source = this.catalogueSummary.source === 'combined'
+            ? 'NASA Exoplanet Archive and Paris Observatory'
+            : 'NASA Exoplanet Archive · older Kepler-only fallback';
+        const sourceDate = this.catalogueSummary.date ? ` · archive release ${this.catalogueSummary.date}` : '';
+        const yearSpan = years.first === years.last ? String(years.first) : `${years.first}–${years.last}`;
+        const yearLabel = years.count
+            ? `${yearSpan} across ${display(years.count)} dated entries; ${display(total - years.count)} undated.`
+            : `Not reported in any of the ${display(total)} entries.`;
+        const labels = {
+            CONFIRMED: 'confirmed',
+            CANDIDATE: 'candidate',
+            'FALSE POSITIVE': 'false positive',
+            DISPUTED: 'disputed',
+            CONTROVERSIAL: 'controversial',
+            RETRACTED: 'retracted',
+            UNKNOWN: 'unknown',
+            OTHER: 'other or unlabelled'
+        };
+        const dispositions = metric => Object.entries(labels)
+            .filter(([state]) => measurementCoverage[metric][state])
+            .map(([state, label]) => `${display(measurementCoverage[metric][state])} ${label}`)
+            .join('; ');
+        const averageNote = (metric, count) => count
+            ? `${display(count)} of ${display(total)} entries with a usable reported ${metric}. Dispositions in this average: ${dispositions(metric)}.`
+            : `No usable ${metric} is reported in any of the ${display(total)} entries.`;
+        const radiusText = avgRadius == null ? 'Not reported' : `${avgRadius}× Earth`;
+        const distanceText = avgDistance == null ? 'Not reported' : `${display(Number(avgDistance))} light-years`;
+
 
         container.innerHTML = `
             <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0;">
@@ -953,46 +1020,48 @@ class OptimizedDatabase {
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
                     <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #60a5fa;">${this.stats.candidates.toLocaleString()}</div>
-                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Candidate Planets</div>
+                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Candidate entries</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌎</div>
-                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #22d3ee;">${this.stats.earthLike.toLocaleString()}</div>
+                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #22d3ee;">${sized(this.stats.earthLike)}</div>
                     <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Earth-sized entries</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">🪐</div>
-                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #f59e0b;">${this.stats.gasGiants.toLocaleString()}</div>
+                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #f59e0b;">${sized(this.stats.gasGiants)}</div>
                     <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Gas Giants</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">💫</div>
-                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #a78bfa;">${this.stats.superEarths.toLocaleString()}</div>
+                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #a78bfa;">${sized(this.stats.superEarths)}</div>
                     <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Super-Earths</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">🟢</div>
                     <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #4ade80;">${this.stats.available.toLocaleString()}</div>
-                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Available to Claim</div>
+                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Available for local teaching claims</div>
                 </div>
                 
                 <div class="stat-card" data-entrance="fadeIn" data-hover="lift" style="background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(20, 20, 30, 0.8)); border: 2px solid rgba(186, 148, 79, 0.3); border-radius: 15px; padding: 1.5rem; text-align: center;">
                     <div class="stat-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">📏</div>
-                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #ba944f;">${this.stats.avgRadius}x</div>
-                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Avg Radius (Earth = 1)</div>
+                    <div class="stat-value" style="font-size: 2rem; font-weight: bold; color: #ba944f;">${radiusText}</div>
+                    <div class="stat-label" style="color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">Mean of reported radii</div>
                 </div>
             </div>
             
-            <div class="stats-description" style="text-align: center; margin: 2rem 0; padding: 1.5rem; background: rgba(186, 148, 79, 0.1); border-radius: 12px; border: 1px solid rgba(186, 148, 79, 0.2);">
-                <p style="margin: 0; opacity: 0.9;">
-                    <strong>Data Source:</strong> NASA Exoplanet Archive (Kepler Mission) | 
-                    Average Distance: ${this.stats.avgDistance} light-years | 
-                    Discovery Period: 2009-2018
-                </p>
+            <div class="stats-description" style="text-align: start; margin: 2rem 0; padding: clamp(0.85rem, 2vw, 1.4rem); background: rgba(186, 148, 79, 0.1); border-radius: 12px; border: 1px solid rgba(186, 148, 79, 0.2);">
+                <div class="catalogue-summary-measures" style="max-inline-size: 74ch; margin-inline: auto; display: grid; gap: 0.7rem;">
+                    <p style="margin: 0; line-height: 1.55;" data-summary-source><strong>Loaded snapshot:</strong> ${source}${sourceDate}.</p>
+                    <p style="margin: 0; line-height: 1.55;" data-summary-years><strong>Reported discovery years:</strong> ${yearLabel}</p>
+                    <p style="margin: 0; line-height: 1.55;" data-summary-radius><strong>Mean reported radius:</strong> ${radiusText}. ${averageNote('radius', radiusCount)}</p>
+                    <p style="margin: 0; line-height: 1.55;" data-summary-distance><strong>Mean reported distance:</strong> ${distanceText}. ${averageNote('distance', distanceCount)}</p>
+                    <p style="margin: 0; line-height: 1.55;">These figures describe the loaded snapshot, not the current search or a census of confirmed planets. Averages are not typical planet values.</p>
+                </div>
             </div>
         `;
     }
