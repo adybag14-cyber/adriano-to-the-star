@@ -49,14 +49,55 @@ function showPeers(peers) {
 }
 
 const relay=new P2PManager({log,onPeers:showPeers});
-$('self-label').textContent='This tab / '+relay.nodeId;
-if (!relay.available) {
-  $('peer-empty').textContent='No local channel available.';
-  $('channel-note').textContent='This browser cannot share packets between tabs. No connection was made.';
-} else {
-  button.disabled=false;
-  log('Channel open in this browser.');
+const recovery=$('mesh-recovery');
+const retry=$('mesh-retry');
+let phase='standby';
+let returnToSend=false;
+
+// P2PManager already owns the channel and its lifecycle. This page only
+// reflects that state after its existing pagehide and pageshow listeners run.
+function reflectChannel(paused=false,{restore=false}={}) {
+  const available=relay.available && !paused;
+  const next=available ? 'connected' : paused ? 'paused' : 'unavailable';
+  const active=document.activeElement;
+  const restoreTarget=restore && returnToSend && (!active || active===document.body || active===document.documentElement);
+  button.disabled=!available;
+  button.hidden=!available;
+  recovery.hidden=available && !recovery.contains(active);
+  // A failed core restart can redraw the empty peer list even when the phase
+  // did not change. An inaccessible channel is not a confirmed zero count.
+  if (!available) $('peer-count').textContent='Not connected';
+  if (phase!==next) {
+    phase=next;
+    if (available) {
+      $('self-label').textContent='This tab / '+relay.nodeId;
+      $('channel-note').textContent='Open Tab mesh in a second tab to see whether it receives the sample.';
+      $('peer-empty').textContent='Listening for another tab…';
+      showPeers(relay.peers);
+      log('Channel open in this browser.');
+    } else {
+      $('self-label').textContent=paused ? 'Local channel paused' : 'Local channel unavailable';
+      $('peer-empty').textContent='No active channel to listen on.';
+      $('channel-note').textContent=paused
+        ? 'Local sharing is paused while this page is away. No packets can be sent.'
+        : 'A local channel could not open in this browser. No packets were sent by this check. Retry Tab mesh or return to Projects.';
+    }
+  }
+  if (restoreTarget) (available ? button : retry).focus({preventScroll:true});
 }
+
+recovery.addEventListener('focusout',event=>{
+  if (phase==='connected' && !recovery.contains(event.relatedTarget)) recovery.hidden=true;
+});
+window.addEventListener('pagehide',()=>{
+  returnToSend=document.activeElement===button;
+  reflectChannel(true);
+});
+window.addEventListener('pageshow',()=>{
+  reflectChannel(false,{restore:true});
+  returnToSend=false;
+});
+reflectChannel();
 
 relay.onDataReceived=(id,data)=>{
   log('Received Data Chunk: '+data.name+' · '+Number(data.temp).toFixed(1)+' K · from '+id,'rx');

@@ -16,6 +16,15 @@
       background:linear-gradient(111deg,#152131 0%,#0a131f 68%);
     }
     .signal-map .mesh-command-copy { display:grid; gap:.18rem; }
+    .signal-map .mesh-command [hidden] { display:none!important; }
+    .signal-map .mesh-recovery { display:flex; flex-wrap:wrap; gap:.45rem; grid-column:1/-1; }
+    .signal-map .mesh-recovery a { display:inline-flex; align-items:center; min-height:44px; padding:.32rem .67rem; box-sizing:border-box;
+      background:rgba(3,6,10,.86); color:#f2f6ff; border:1px solid #8a9bb1; border-radius:.48rem; text-decoration:underline; text-underline-offset:.2em; }
+    .signal-map .mesh-recovery a:focus-visible { outline:2px solid #d8efff; outline-offset:3px; }
+    @media(forced-colors:active) {
+      .signal-map .mesh-recovery a { background:Canvas; color:LinkText; border-color:LinkText; }
+      .signal-map .mesh-recovery a:focus-visible { outline-color:Highlight; }
+    }
     .signal-map .mesh-kicker { color:#ffd0b6; font:520 .72rem/1.29 var(--mono); letter-spacing:.115em; }
     .signal-map .mesh-command #channel-note { margin:0; font-size:.88rem; max-width:63ch; line-height:1.42; }
     .signal-map .mesh-command #broadcast-btn {
@@ -71,13 +80,17 @@
     <section class="mesh-command" aria-label="Practice packet">
       <div class="mesh-command-copy">
         <span class="mesh-kicker">PRACTICE PACKET</span>
-        <p id="channel-note">Open Tab mesh in a second tab to see whether it receives the sample.</p>
+        <p id="channel-note" role="status">A local channel hasn’t started. Retry the lab or use Projects to explore another experiment. No packets can be sent without a working channel.</p>
       </div>
-      <button type="button" id="broadcast-btn" aria-describedby="channel-note" disabled data-ita-charge>Send practice planet</button>
+      <button type="button" id="broadcast-btn" aria-describedby="channel-note" disabled hidden data-ita-charge>Send practice planet</button>
+      <nav class="mesh-recovery" id="mesh-recovery" aria-label="Tab mesh recovery">
+        <a id="mesh-retry" href="p2p-network.html">Retry Tab mesh</a>
+        <a href="../../projects.html">Back to Projects</a>
+      </nav>
     </section>
     <section class="relay-desk" aria-label="Tab-to-tab demonstration">
       <figure class="scope">
-        <figcaption><span id="self-label">Starting local channel</span><span id="peer-count" role="status">0 neighbours</span></figcaption>
+        <figcaption><span id="self-label">Local signal desk</span><span id="peer-count" role="status">Not connected</span></figcaption>
         <svg id="mesh-diagram" role="img" aria-label="This tab is at the centre. Other tabs on this site are listed with the diagram." viewBox="0 0 512 334">
           <defs>
             <radialGradient id="relay-halo">
@@ -104,7 +117,7 @@
       <div class="relay-streams">
         <section aria-labelledby="relay-peers">
           <h2 id="relay-peers">Active neighbours</h2>
-          <p id="peer-empty">Listening for another tab…</p>
+          <p id="peer-empty">No active channel to listen on.</p>
           <ul id="peer-list"></ul>
         </section>
         <section aria-labelledby="relay-events">
