@@ -137,9 +137,8 @@ class DatabaseVisualizationFeatures {
 
         const timelineBtn = document.getElementById('timeline-btn');
         if (timelineBtn) {
-            timelineBtn.addEventListener('click', () => {
-                this.showTimeline();
-            });
+            timelineBtn.setAttribute('aria-haspopup', 'dialog');
+            timelineBtn.addEventListener('click', event => this.showTimeline(event.currentTarget));
         }
 
         const view3dBtn = document.getElementById('view-3d-btn');
@@ -185,78 +184,111 @@ class DatabaseVisualizationFeatures {
         }
     }
 
-    showTimeline() {
-        if (!this.db || !this.db.allData) return;
-
-        // Group planets by discovery year
-        const byYear = {};
-        this.db.allData.forEach(planet => {
-            const year = planet.disc_year || 'Unknown';
-            if (!byYear[year]) {
-                byYear[year] = [];
+    showTimeline(opener = document.getElementById('timeline-btn')) {
+        const records = this.db?.allData;
+        if (!records?.length || document.getElementById('timeline-modal')) return;
+        const byYear = new Map();
+        const undated = { total: 0, confirmed: 0 };
+        let confirmed = 0;
+        for (const record of records) {
+            const snapshotConfirmed = String(record.status ?? '').toUpperCase().includes('CONFIRMED');
+            if (snapshotConfirmed) confirmed++;
+            const year = Number(record.disc_year);
+            const validYear = Number.isInteger(year) && year > 0;
+            if (validYear && !byYear.has(year)) byYear.set(year, { total: 0, confirmed: 0 });
+            const bucket = validYear ? byYear.get(year) : undated;
+            bucket.total++;
+            if (snapshotConfirmed) bucket.confirmed++;
+        }
+        const format = new Intl.NumberFormat('en-GB');
+        const main = records.some(record => record.observatory === true);
+        const releaseDate = document.documentElement.dataset.catalogueRelease?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+        const date = main && releaseDate
+            ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+                .format(new Date(releaseDate + 'T00:00:00Z'))
+            : '';
+        const dialog = document.createElement('dialog');
+        dialog.id = 'timeline-modal';
+        dialog.setAttribute('aria-labelledby', 'timeline-title');
+        dialog.setAttribute('aria-describedby', 'timeline-snapshot');
+        dialog.innerHTML = `
+            <header class="catalogue-timeline-header">
+                <div><p class="catalogue-timeline-kicker" aria-hidden="true">WORLD DATABASE / CATALOGUE CHRONOLOGY</p><h2 id="timeline-title">Discovery timeline</h2></div>
+                <button type="button" class="catalogue-timeline-close" autofocus>Close</button>
+            </header>
+            <div class="catalogue-timeline-body" role="region" aria-label="Timeline details" tabindex="0">
+                <p id="timeline-snapshot"></p>
+                <dl class="catalogue-timeline-totals">
+                    <div><dt>Catalogue records</dt><dd data-timeline-total></dd></div>
+                    <div><dt>Confirmed in snapshot</dt><dd data-timeline-confirmed></dd></div>
+                    <div><dt>With a reported year</dt><dd data-timeline-dated></dd></div>
+                </dl>
+                <p class="catalogue-timeline-legend">Counts cover the entire loaded snapshot, not the current search. Confirmed is the archived catalogue disposition, not a check of current scientific consensus.</p>
+                <section class="catalogue-timeline-undated" aria-labelledby="timeline-undated-title">
+                    <h3 id="timeline-undated-title">No reported year</h3>
+                    <p data-timeline-undated></p>
+                </section>
+                <section class="catalogue-timeline-dated" aria-labelledby="timeline-dated-title">
+                    <h3 id="timeline-dated-title">Reported discovery years</h3>
+                    <p data-timeline-axis></p>
+                    <ol class="catalogue-timeline-years" aria-label="Dated catalogue records by year"></ol>
+                </section>
+            </div>`;
+        const set = (selector, value) => { dialog.querySelector(selector).textContent = value; };
+        set('#timeline-snapshot', main
+            ? `Multi-institution snapshot${date ? ' dated ' + date : ''}. It combines NASA and Paris catalogue records and does not update live.`
+            : 'Older Kepler snapshot only. The multi-institution release is unavailable; no discovery years are reported in this fallback.');
+        set('[data-timeline-total]', format.format(records.length));
+        set('[data-timeline-confirmed]', format.format(confirmed));
+        set('[data-timeline-dated]', format.format(records.length - undated.total));
+        set('[data-timeline-undated]', `${format.format(undated.total)} records, including ${format.format(undated.confirmed)} confirmed in the snapshot. These are not plotted against a year.`);
+        const years = dialog.querySelector('.catalogue-timeline-years');
+        if (!byYear.size) {
+            years.hidden = true;
+            set('[data-timeline-axis]', 'There are no dated rows to plot for this snapshot.');
+        } else {
+            set('[data-timeline-axis]', 'The bar shows the share confirmed within each reported year, not the number of records.');
+            const entries = document.createDocumentFragment();
+            for (const [year, stats] of [...byYear].sort(([a], [b]) => a - b)) {
+                const row = document.createElement('li');
+                row.dataset.timelineYear = String(year);
+                row.dataset.records = String(stats.total);
+                row.dataset.confirmed = String(stats.confirmed);
+                const share = 100 * stats.confirmed / stats.total;
+                row.innerHTML = '<h4></h4><div class="catalogue-timeline-year-values"><p></p><span class="catalogue-timeline-track" aria-hidden="true"><span></span></span></div>';
+                row.querySelector('h4').textContent = String(year);
+                row.querySelector('p').textContent = `${format.format(stats.total)} ${stats.total === 1 ? 'record' : 'records'} · ${format.format(stats.confirmed)} confirmed in snapshot (${share.toFixed(1)}%)`;
+                row.querySelector('.catalogue-timeline-track > span').style.inlineSize = share + '%';
+                entries.append(row);
             }
-            byYear[year].push(planet);
+            years.append(entries);
+        }
+        const close = dialog.querySelector('.catalogue-timeline-close');
+        const scroller = dialog.querySelector('.catalogue-timeline-body');
+        close.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            if (event.shiftKey && document.activeElement === close) {
+                event.preventDefault();
+                scroller.focus();
+            } else if (!event.shiftKey && document.activeElement === scroller) {
+                event.preventDefault();
+                close.focus();
+            }
         });
-
-        const years = Object.keys(byYear).sort((a, b) => {
-            if (a === 'Unknown') return 1;
-            if (b === 'Unknown') return -1;
-            return parseInt(a) - parseInt(b);
-        });
-
-        const timelineHTML = years.map(year => {
-            const planets = byYear[year];
-            const count = planets.length;
-            const confirmed = planets.filter(p => {
-                const s = (p.status || '').toUpperCase();
-                return s.includes('CONFIRMED') || p.status === 'Confirmed Planet';
-            }).length;
-
-            return `
-                <div class="timeline-item" style="display: flex; align-items: center; margin: 1.5rem 0; padding: 1rem; background: rgba(0, 0, 0, 0.4); border-left: 4px solid #ba944f; border-radius: 8px;">
-                    <div style="min-width: 100px; font-size: 1.5rem; font-weight: bold; color: #ba944f; text-align: center;">
-                        ${year}
-                    </div>
-                    <div style="flex: 1; margin-left: 1.5rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                            <div style="font-size: 1.2rem; font-weight: 600; color: white;">
-                                ${count.toLocaleString()} Planet${count !== 1 ? 's' : ''} Discovered
-                            </div>
-                            <div style="color: rgba(255, 255, 255, 0.7);">
-                                ${confirmed} Confirmed
-                            </div>
-                        </div>
-                        <div style="width: 100%; height: 8px; background: rgba(186, 148, 79, 0.2); border-radius: 4px; overflow: hidden;">
-                            <div style="width: ${(confirmed / count) * 100}%; height: 100%; background: linear-gradient(90deg, #4ade80, #22d3ee); transition: width 0.5s ease;"></div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        const modal = document.createElement('div');
-        modal.id = 'timeline-modal';
-        modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.95); z-index: 10000; overflow-y: auto; padding: 2rem;';
-        modal.innerHTML = `
-            <div style="max-width: 1000px; margin: 0 auto; background: rgba(0, 0, 0, 0.8); border: 2px solid #ba944f; border-radius: 15px; padding: 2rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-                    <h2 style="color: #ba944f; margin: 0;">📅 Planet Discovery Timeline</h2>
-                    <button onclick="document.getElementById('timeline-modal').remove()" style="background: transparent; border: none; color: white; font-size: 2rem; cursor: pointer;">×</button>
-                </div>
-                <div style="text-align: center; margin-bottom: 2rem; color: rgba(255, 255, 255, 0.8);">
-                    <p>Timeline of exoplanet discoveries from the Kepler mission</p>
-                </div>
-                <div style="max-height: 600px; overflow-y: auto; padding-right: 1rem;">
-                    ${timelineHTML}
-                </div>
-                <div style="margin-top: 2rem; text-align: center;">
-                    <button onclick="document.getElementById('timeline-modal').remove()" style="padding: 0.75rem 2rem; background: rgba(186, 148, 79, 0.2); border: 2px solid rgba(186, 148, 79, 0.5); color: white; border-radius: 10px; cursor: pointer;">
-                        Close
-                    </button>
-                </div>
-            </div>
-            `;
-        document.body.appendChild(modal);
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            const returnTarget = opener?.isConnected ? opener : document.getElementById('timeline-btn');
+            if (!returnTarget) return;
+            const rect = returnTarget.getBoundingClientRect();
+            const header = document.querySelector('.site-header')?.getBoundingClientRect();
+            if (rect.top < (header?.bottom || 0) || rect.bottom > innerHeight) {
+                returnTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+            returnTarget.focus({ preventScroll: true });
+        }, { once: true });
+        document.body.append(dialog);
+        dialog.showModal();
     }
 }
 
