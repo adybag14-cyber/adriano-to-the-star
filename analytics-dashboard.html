@@ -66,6 +66,11 @@
     <link rel="stylesheet" href="dashboard-widgets-styles.css">
     <link rel="stylesheet" href="trends-styles.css">
     <link rel="stylesheet" href="analytics-v2.css">
+    <style>
+        #analytics-standby nav { display:flex; flex-wrap:wrap; gap:.25rem .75rem; }
+        #analytics-standby nav a { display:inline-flex; align-items:center; min-block-size:44px; text-decoration:underline; }
+        .analytics-timestamp-note { margin:.35rem 0; }
+    </style>
     <link rel="stylesheet" href="i18n-styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,6 +113,15 @@
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
+                <section class="analytics-overview" id="analytics-standby" aria-labelledby="analytics-standby-title">
+                    <h2 id="analytics-standby-title">Local activity snapshot</h2>
+                    <p>These totals need JavaScript and readable browser storage. If the snapshot does not load, retry or use the related pages.</p>
+                    <nav aria-label="Analytics recovery">
+                        <a href="analytics-dashboard.html">Retry Platform Analytics</a>
+                        <a href="database.html">World Database</a>
+                        <a href="monitor.html">System Monitor</a>
+                    </nav>
+                </section>
                 <div id="analytics-container"></div>
             </div>
         </section>
