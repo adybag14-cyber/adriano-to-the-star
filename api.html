@@ -119,6 +119,26 @@ body[data-stellar-page="api"] .api-signal-ports {display:grid;gap:.42rem;margin:
 body[data-stellar-page="api"] .api-signal-ports li {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.55rem;padding:.13rem .58rem;border:1px solid var(--signal-edge);border-radius:.32rem;background:var(--signal-stone)}
 body[data-stellar-page="api"] .api-signal-ports li>span {color:var(--signal-bronze);font:650 .73rem/1.1 ui-monospace,monospace}
 body[data-stellar-page="api"] .api-signal-ports a {display:flex;min-inline-size:0;max-inline-size:100%;min-block-size:44px;align-items:center;color:var(--signal-ink);text-underline-offset:.15em;overflow-wrap:anywhere}
+body[data-stellar-page="api"] .api-signal-console [hidden] { display:none!important }
+body[data-stellar-page="api"] .api-signal-standby {
+  padding:.68rem .85rem;border:1px solid var(--signal-edge);background:var(--signal-stone);
+  border-radius:.4rem;color:var(--signal-soft)
+}
+body[data-stellar-page="api"] .api-signal-console .api-signal-standby p {margin:.1rem 0}
+body[data-stellar-page="api"] .api-signal-standby a {
+  display:inline-flex;align-items:center;min-block-size:44px;color:var(--signal-ink);text-underline-offset:.18em
+}
+body[data-stellar-page="api"] .api-query-actions { display:flex;flex-wrap:wrap;align-items:center;gap:.45rem }
+body[data-stellar-page="api"] #api-console-cancel {
+  padding:.47rem .75rem;color:var(--signal-ink);background:var(--signal-stone);
+  border:1px solid var(--signal-edge);border-radius:.38rem;cursor:pointer
+}
+body[data-stellar-page="api"] .api-signal-console #api-console-context {
+  margin:.28rem 0 .45rem;color:var(--signal-soft);overflow-wrap:anywhere;font-size:.91rem
+}
+@media (forced-colors:active) {
+  body[data-stellar-page="api"] #api-console-cancel { color:ButtonText;background:ButtonFace;border-color:ButtonText }
+}
 body[data-stellar-page="api"] .api-signal-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.44rem .6rem;align-items:center}
 body[data-stellar-page="api"] .api-signal-controls label {grid-column:1/-1;color:var(--signal-soft)}
 body[data-stellar-page="api"] .api-signal-controls :is(input,button) {min-block-size:44px;min-inline-size:0}
@@ -230,15 +250,24 @@ body[data-stellar-page="api"] .api-signal-panel :is(a,input,button,pre):focus-vi
                         </svg>
                     </div>
                     <p id="api-signal-query-help">Search the saved Kepler catalogue in this browser. Match all or part of a planet name, KOI, KEPID, or archive status. No live API is contacted.</p>
-                    <div class="api-signal-controls">
+                    <div class="api-signal-standby" id="api-console-standby">
+                        <p>The local search is not running. You can still read the original astronomy snapshot files.</p>
+                        <a data-ita-native-fragment href="#api-signal-archives-title">Browse the snapshot files</a>
+                    </div>
+                    <div class="api-signal-controls" id="api-console-controls" hidden>
                         <label for="api-console-query">Planet, KOI, or KEPID</label>
                         <input type="search" id="api-console-query" placeholder="e.g. Kepler-186 e or K00571.04" autocomplete="off" aria-describedby="api-signal-query-help">
-                        <button id="api-console-send" type="button" disabled>Run query</button>
+                        <div class="api-query-actions">
+                            <button id="api-console-send" type="button" disabled>Run query</button>
+                            <button id="api-console-cancel" type="button" hidden>Cancel search</button>
+                        </div>
                     </div>
-                    <noscript><p class="api-signal-status">Search requires JavaScript. The snapshot links above still work.</p></noscript>
                     <p id="api-console-status" class="api-signal-status" role="status" aria-atomic="true"></p>
-                    <h3 id="api-signal-result-title">Catalogue response</h3>
-                    <pre id="api-console-output" aria-labelledby="api-signal-result-title" tabindex="0">Search results will appear here.</pre>
+                    <div id="api-console-response" hidden>
+                        <h3 id="api-signal-result-title">Catalogue response</h3>
+                        <p id="api-console-context" hidden></p>
+                        <pre id="api-console-output" aria-labelledby="api-signal-result-title" aria-describedby="api-console-context" tabindex="0">Search results will appear here.</pre>
+                    </div>
                 </section>
 
                 <div class="glass-panel" style="padding:2rem;margin-bottom:2rem;">
