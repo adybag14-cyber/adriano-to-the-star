@@ -9,6 +9,16 @@
   const el = id => document.getElementById(id);
   const object = value => value !== null && typeof value === 'object';
   const claimRecord = value => object(value) && !Array.isArray(value);
+  const stableWorldId = row => {
+    const candidates = claimRecord(row)
+      ? [row.recordId, row.planet?.kepoi_name, row.kepoi_name, row.planet?.kepid, row.kepid, row.planet?.id, row.id]
+      : [row];
+    for (const id of candidates) {
+      if (typeof id === 'string' && id.trim()) return id;
+      if (typeof id === 'number' && Number.isSafeInteger(id)) return String(id);
+    }
+    return null;
+  };
   const readRaw = key => {
     try { return {available:true,raw:localStorage.getItem(key)}; }
     catch { return {available:false,raw:null}; }
@@ -53,6 +63,13 @@
       const favourites = sources.flatMap(source => source.rows);
       const favReady = sources.every(x => x.state === 'ready');
       const favSome = sources.some(x => x.state === 'ready' || x.state === 'partial');
+      const savedIds = new Set();
+      let countIncomplete = false;
+      for (const saved of favourites) {
+        const id = stableWorldId(saved);
+        if (id === null) countIncomplete = true;
+        else savedIds.add(id);
+      }
       const interactions = readArray(raw[keyInteractions]);
       const canExport = claims.state === 'ready' && favReady && interactions.state === 'ready';
       const canClear = canExport && ['user_claims','ita_newsletter_preferences_v2'].every(key => canReadOther(raw[key]));
@@ -65,7 +82,8 @@
         generatedAt:new Date().toISOString()
       };
       return {
-        raw, claims, interactions, favState:favReady ? 'ready' : favSome ? 'partial' : 'unreadable',
+        raw, claims, interactions, favCount:savedIds.size,
+        favState:favReady && !countIncomplete ? 'ready' : favSome ? 'partial' : 'unreadable',
         canExport,canClear,data,
         exportsSignature:JSON.stringify([keysExport.map(key => raw[key].raw),savedProfile(data.user),data.language])
       };
@@ -87,7 +105,8 @@
         const controls = document.createElement('section');
         controls.className = 'dashboard-local-controls';
         controls.innerHTML = `<h3>Review or export local activity</h3>
-          <p>Saved worlds: <strong id="dash-favourites-value"></strong> · Recent interaction records: <strong id="dash-interactions-value"></strong> · Language: <strong id="dash-language-value"></strong></p>
+          <p>Unique saved worlds: <strong id="dash-favourites-value"></strong> · Recent interaction records: <strong id="dash-interactions-value"></strong> · Language: <strong id="dash-language-value"></strong></p>
+          <p id="dashboard-favourites-note" role="status" hidden></p>
           <p class="dashboard-data-caution" id="dashboard-data-caution" hidden></p>
           <div><button type="button" id="dashboard-refresh" data-ita-charge>Refresh</button><button type="button" id="dashboard-export" data-ita-charge>Export snapshot</button><button type="button" id="dashboard-reset" data-ita-charge>Clear local activity…</button></div>
           <p class="dashboard-export-note">The export includes stored claims, saved worlds, interaction entries and language. An optional local profile summary includes username and identifier. Review these details before sharing.</p>
@@ -98,7 +117,16 @@
         el('dashboard-export').addEventListener('click',() => this.export(this.view));
         el('dashboard-reset').addEventListener('click',() => this.reset());
       }
-      el('dash-favourites-value').textContent = reading(view.favState,data.favourites.length);
+      const savedCount = el('dash-favourites-value');
+      savedCount.textContent = view.favState === 'partial' ? `${view.favCount} verified` : reading(view.favState,view.favCount);
+      savedCount.dataset.reading = view.favState;
+      const savedNote = el('dashboard-favourites-note');
+      savedNote.hidden = view.favState === 'ready';
+      savedNote.textContent = view.favState === 'partial'
+        ? 'Some saved entries could not be matched to a stable identity or read from storage. Only verified unique worlds are counted.'
+        : view.favState === 'unreadable'
+          ? 'Saved worlds could not be read. This does not mean the list is empty.'
+          : '';
       el('dash-interactions-value').textContent = reading(interactions.state,data.interactions.length);
       el('dash-language-value').textContent = data.language.toUpperCase();
       const caution = el('dashboard-data-caution');
