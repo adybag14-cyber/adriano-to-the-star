@@ -127,6 +127,55 @@
             .stats-panel { min-width:0; width:100%; padding:12px; }
             .controls-panel { padding:16px; }
         }
+        /* The canvas geometry is unchanged. Only the instrument overlay reflows. */
+        .nebula-instrument :is(.nebula-readouts,.nebula-interactive) { display:none; }
+        #canvas-container:has(canvas[data-renderer]) + .nebula-instrument :is(.nebula-readouts,.nebula-interactive) { display:block; }
+        #canvas-container:has(canvas[data-renderer]) + .nebula-instrument .nebula-standby { display:none; }
+        .nebula-instrument .nebula-module-tag {
+            margin:0 0 .35rem;
+            color:#a1cbe0;
+            font:600 .68rem/1.4 ui-monospace,monospace;
+            letter-spacing:.105em;
+        }
+        .nebula-instrument .nebula-title { margin:0 0 .65rem;font-size:clamp(1.05rem,2.2vw,1.35rem);line-height:1.15; }
+        .nebula-instrument .nebula-controls-title { margin:0 0 .85rem;font-size:1.05rem;color:#e3f5ff; }
+        .nebula-instrument .nebula-backend-note,
+        .nebula-instrument .nebula-standby p:not(.nebula-module-tag) { font-size:.84rem;line-height:1.42;color:#bbcdd8; }
+        .nebula-instrument .nebula-backend-note { margin:.55rem 0 0; }
+        #canvas-container:not(:has(canvas[data-renderer])) + .ui-overlay.nebula-instrument { justify-content:flex-start; }
+        #canvas-container:not(:has(canvas[data-renderer])) + .ui-overlay.nebula-instrument .controls-panel { margin-block-start:0; }
+
+        .nebula-instrument .nebula-sliders { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:.75rem; }
+        .nebula-instrument .nebula-sliders label { font-size:.82rem; }
+        .nebula-instrument .nebula-sliders input { display:block;width:100%;height:32px;margin:0; }
+        .nebula-instrument .nebula-standby a {
+            display:inline-flex;align-items:center;min-height:44px;margin:.5rem .5rem 0 0;padding-inline:.8rem;
+            border:1px solid #5a8298;border-radius:7px;color:#e3f5ff;text-underline-offset:.18em;
+        }
+        body[data-stellar-page="nebula-sim"] .nebula-instrument #pause-nebula {
+            min-height:44px;background:#080d13e8;color:#f2faff;border-color:#8eb3c6;
+        }
+        .nebula-instrument :is(a,button,input):focus-visible { outline:2px solid #fff;outline-offset:3px; }
+        @media (min-width:500px) and (max-height:470px) and (orientation:landscape) {
+            body[data-stellar-page="nebula-sim"] .ui-overlay.nebula-instrument {
+                display:grid;grid-template-columns:minmax(11rem,.74fr) minmax(0,1fr);
+                align-items:start;justify-content:stretch;gap:12px;padding:12px 14px 10px;
+            }
+            body[data-stellar-page="nebula-sim"] .nebula-instrument .top-bar { flex-direction:column;gap:7px;min-width:0; }
+            body[data-stellar-page="nebula-sim"] .nebula-instrument :is(.stats-panel,.controls-panel) {
+                box-sizing:border-box;width:100%;min-width:0;margin:0;padding:.7rem .85rem;
+            }
+            .nebula-instrument .nebula-title { margin-bottom:.4rem; }
+            .nebula-instrument .stat-row { gap:.3rem;margin-bottom:.18rem;font-size:.76rem; }
+            .nebula-instrument .nebula-backend-note { margin-block-start:.37rem;font-size:.76rem;line-height:1.3; }
+
+            .nebula-instrument .nebula-controls-title { margin-bottom:.42rem; }
+            body[data-stellar-page="nebula-sim"] .nebula-instrument #nebula-status { margin:.4rem 0 0;font-size:.77rem;line-height:1.32; }
+        }
+        @media (forced-colors:active) {
+            .nebula-instrument :is(.nebula-module-tag,.nebula-title,.nebula-backend-note,.nebula-controls-title) { color:CanvasText; }
+            .nebula-instrument :is(a,button,input):focus-visible { outline-color:Highlight; }
+        }
     </style>
     <!-- MASTER MEGA-ENGINE ARCHITECTURE -->
     <script src="/universal-simulation-hub.js"></script>
@@ -149,35 +198,46 @@
         <canvas id="nebula-canvas" aria-label="Nebula particle animation"></canvas>
     </main>
 
-    <div class="ui-overlay">
+    <div class="ui-overlay nebula-instrument">
         <div class="top-bar">
-            <a href="../../projects.html" class="back-btn">← BACK</a>
+            <a href="../../projects.html" class="back-btn">Back to projects</a>
             <div class="stats-panel">
-                <div style="margin-bottom: 1rem; border-bottom: 1px solid rgba(186, 148, 79, 0.3); padding-bottom: 0.5rem;">
-                    <h1 style="display: inline; margin: 0; font-size: 1rem; font-family: 'Orbitron';">Nebula Particle Study</h1>
+                <p class="nebula-module-tag" aria-hidden="true">ADVECTION BENCH / N-02</p>
+                <h1 class="nebula-title">Nebula Particle Study</h1>
+                <div class="nebula-readouts">
+                    <div class="stat-row"><span>Particles</span> <span class="stat-value" id="particle-count">Not measured</span></div>
+                    <div class="stat-row"><span>Model</span> <span class="stat-value">Vortex advection</span></div>
+                    <div class="stat-row"><span>Renderer</span> <span class="stat-value" id="gpu-load">Not started</span></div>
+                    <div class="stat-row"><span>Frame work</span> <span class="stat-value" id="frame-time">Not measured</span></div>
+                    <p class="nebula-backend-note">Canvas 2D is the compatibility view. WebGPU needs an adapter.</p>
                 </div>
-                <div class="stat-row"><span>Particles</span> <span class="stat-value" id="particle-count">Initializing</span></div>
-                <div class="stat-row"><span>Model</span> <span class="stat-value">Vortex advection</span></div>
-                <div class="stat-row"><span>Renderer</span> <span class="stat-value" id="gpu-load">Checking support</span></div>
-                <div class="stat-row"><span>Frame Time</span> <span class="stat-value" id="frame-time">0ms</span></div>
             </div>
         </div>
 
-        <div class="controls-panel">
-            <h4 style="margin: 0 0 1.5rem 0; font-family: 'Orbitron'; color: #ba944f; letter-spacing: 2px;">NEBULA FLUID DYNAMICS</h4>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
-                <div>
-                    <label for="viscosity" style="font-size: 0.8rem; opacity: 0.9;">Viscosity</label>
-                    <input type="range" id="viscosity" min="0" max="1" step="0.01" value="0.1" style="width: 100%;">
-                </div>
-                <div>
-                    <label for="vorticity" style="font-size: 0.8rem; opacity: 0.9;">Vorticity</label>
-                    <input type="range" id="vorticity" min="0" max="5" step="0.1" value="2.0" style="width: 100%;">
-                </div>
+        <section class="controls-panel" aria-label="Nebula controls and recovery">
+            <div class="nebula-standby">
+                <p class="nebula-module-tag" aria-hidden="true">PARTICLE STUDY / STANDBY</p>
+                <h2 class="nebula-controls-title">Renderer not running</h2>
+                <p>The interactive renderer needs JavaScript and this page's simulation file. If it does not start, reload the lab or return to Projects.</p>
+                <a href="nebula-sim.html">Reload particle study</a>
+                <a href="../../projects.html">Browse other labs</a>
             </div>
-            <p id="nebula-status" role="status">Starting the particle study…</p>
-            <button id="pause-nebula" type="button" aria-pressed="false">Pause simulation</button>
-        </div>
+            <div class="nebula-interactive">
+                <h2 class="nebula-controls-title">Flow controls</h2>
+                <button id="pause-nebula" type="button" aria-pressed="false">Pause simulation</button>
+                <div class="nebula-sliders">
+                    <div>
+                        <label for="viscosity">Viscosity</label>
+                        <input type="range" id="viscosity" min="0" max="1" step="0.01" value="0.1">
+                    </div>
+                    <div>
+                        <label for="vorticity">Vorticity</label>
+                        <input type="range" id="vorticity" min="0" max="5" step="0.1" value="2.0">
+                    </div>
+                </div>
+                <p id="nebula-status" role="status">Renderer starting.</p>
+            </div>
+        </section>
     </div>
 
     <script type="module" src="nebula-sim.js"></script>
