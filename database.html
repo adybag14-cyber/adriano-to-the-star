@@ -370,6 +370,22 @@
             #planet-3d-modal .engine-tabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); }
             #planet-3d-modal .engine-tabs button[role=tab] { width:100% !important; }
         }
+        .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open) {
+            min-width:45px !important; min-height:45px !important; color:#f8f9ff !important;
+            background:rgba(4,6,10,.78) !important; border:1px solid rgba(224,232,247,.49) !important;
+            transform:none !important; -webkit-tap-highlight-color:rgba(255,255,255,.18);
+        }
+        .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open):is(:hover,:active) {
+            color:#fff !important; background:rgba(2,3,6,.91) !important;
+        }
+        .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open):focus-visible { outline:2px solid #fff !important; outline-offset:3px; }
+        @media(forced-colors:active) {
+            .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open),
+            .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open):is(:hover,:active) {
+                color:ButtonText !important; background:ButtonFace !important; border-color:ButtonText !important;
+            }
+            .database-page button[data-catalogue-page-charge]:is([data-export-user-data], [data-import-user-data], [data-share-database], #cosmic-player-open):focus-visible { outline-color:Highlight !important; }
+        }
         .database-page #reset-filters[data-catalogue-page-charge] {
             min-height:44px; color:#f8f9ff !important; background:rgba(4,6,10,.78) !important;
             border-color:rgba(224,232,247,.49) !important; transform:none !important;
@@ -642,10 +658,10 @@
                 <h2 style="color: #67e8f9; margin-bottom: 1rem;">User Data Management</h2>
                 <p style="color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem;">Export your data for backup or import it to restore your settings and favorites.</p>
                 <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                    <button type="button" class="cta-button" data-export-user-data>📥 Export Local Data</button>
-                    <button type="button" class="cta-button" data-import-user-data>📤 Import Local Data</button>
+                    <button type="button" class="cta-button" data-export-user-data data-ita-charge data-catalogue-page-charge>📥 Export Local Data</button>
+                    <button type="button" class="cta-button" data-import-user-data data-ita-charge data-catalogue-page-charge>📤 Import Local Data</button>
                     <input type="file" id="database-import-file" accept="application/json" hidden aria-label="Choose an exported local database settings file">
-                    <button type="button" class="cta-button" data-share-database>🔗 Share This Page</button>
+                    <button type="button" class="cta-button" data-share-database data-ita-charge data-catalogue-page-charge>🔗 Share This Page</button>
                 </div>
                 <p id="database-tools-status" role="status" aria-live="polite"></p>
             </div>
@@ -675,10 +691,42 @@
                     <p>Immerse yourself in ambient deep-space tracks while cross-referencing catalogue objects.</p>
                 </div>
                 <div class="cosmic-player-card__actions">
-                    <button type="button" class="cta-button" id="cosmic-player-open">Launch Floating Player</button>
+                    <button type="button" class="cta-button" id="cosmic-player-open" data-ita-charge data-catalogue-page-charge>Launch Floating Player</button>
                     <button type="button" class="outline-btn" id="cosmic-player-toggle">Play / Pause</button>
                 </div>
             </div>
+            <p id="floating-player-open-status" class="content-container" role="status"></p>
+            <span id="floating-player-open-confirmation" class="sr-only" role="status"></span>
+            <script>
+                (() => {
+                    const launch = document.getElementById('cosmic-player-open');
+                    const status = document.getElementById('floating-player-open-status');
+                    const confirmation = document.getElementById('floating-player-open-confirmation');
+                    const loading = 'The floating player is still loading. Try again shortly.';
+                    const unavailable = 'The floating player is unavailable. Reload this page to try again.';
+                    const available = () => {
+                        const player = window.globalMusicPlayer;
+                        return typeof player?.toggleMinimize === 'function' &&
+                            typeof player.isMinimized === 'boolean' ? player : null;
+                    };
+
+                    launch.addEventListener('click', () => {
+                        const player = available();
+                        if (!player) {
+                            status.textContent = document.readyState === 'complete' ? unavailable : loading;
+                            return;
+                        }
+                        if (player.isMinimized) player.toggleMinimize();
+                        status.textContent = '';
+                        confirmation.textContent = 'Floating player open.';
+                    });
+
+                    window.addEventListener('load', () => {
+                        if (status.textContent !== loading) return;
+                        status.textContent = available() ? 'The floating player is ready. Select Launch Floating Player.' : unavailable;
+                    }, { once: true });
+                })();
+            </script>
         </section>
 
         <!-- CTA Section -->
