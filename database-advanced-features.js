@@ -55,6 +55,7 @@ class DatabaseAdvancedFeatures {
         const button = document.getElementById('view-favorites-btn');
         if (button) button.textContent = this.favouritesLabel();
         this.updateFavoriteButtons();
+        this.refreshSavedWorlds();
     }
 
     favouritesLabel() {
@@ -152,10 +153,59 @@ class DatabaseAdvancedFeatures {
         });
     }
 
+    refreshSavedWorlds() {
+        const details = document.getElementById('catalogue-saved-worlds');
+        if (!details?.open) return;
+        const note = details.querySelector('[data-saved-worlds-note]');
+        const list = details.querySelector('ul');
+        if (!this.favouritesVerified) {
+            note.textContent = 'Saved worlds could not be read. Close and reopen to retry. Nothing was changed.';
+            list.replaceChildren();
+            list.hidden = true;
+            list.removeAttribute('tabindex');
+            return;
+        }
+
+        const records = new Set(this.favorites.map(reference => this.db.favouriteRecord(reference)).filter(Boolean));
+        if (this.favouritesAvailable) {
+            note.textContent = !this.favorites.length
+                ? 'No saved worlds yet. Use Save on a catalogue result.'
+                : records.size === this.favorites.length
+                    ? (records.size === 1 ? 'Showing 1 saved world.' : `Showing all ${records.size} saved worlds.`)
+                    : `This catalogue shows ${records.size} of ${this.favorites.length} saved references. The other references remain saved.`;
+        } else if (this.favouritesPartial) {
+            note.textContent = `Showing ${records.size} readable ${records.size === 1 ? 'world' : 'worlds'}. Some entries could not be read. The saved list was left unchanged.`;
+        } else {
+            note.textContent = `Showing ${records.size} from the last readable list. Browser storage is unavailable. Close and reopen to retry.`;
+        }
+        const items = document.createDocumentFragment();
+        for (const record of records) {
+            const item = document.createElement('li');
+            item.textContent = record.kepler_name || record.kepoi_name || `KEPID ${record.kepid}`;
+            items.append(item);
+        }
+        list.replaceChildren(items);
+        list.hidden = records.size === 0;
+        if (records.size) list.tabIndex = 0;
+        else list.removeAttribute('tabindex');
+    }
+
+    bindSavedWorldsDisclosure() {
+        const details = document.getElementById('catalogue-saved-worlds');
+        if (!details || details.dataset.favouritesBound === 'true') return;
+        details.dataset.favouritesBound = 'true';
+        const read = () => {
+            if (details.open) this.acceptFavouritesSnapshot(this.db.readSavedFavourites() || { ok: false });
+        };
+        details.addEventListener('toggle', read);
+        read();
+    }
+
     // Create favorites button
     createFavoritesButton() {
         const container = document.getElementById('nasa-data-container');
         if (!container) return;
+        this.bindSavedWorldsDisclosure();
 
         const favoritesHTML = `
             <div style="margin-bottom: 1rem; text-align: right;">

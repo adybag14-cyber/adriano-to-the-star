@@ -1296,6 +1296,11 @@ class OptimizedDatabase {
                         <p>Advanced filters aren’t available yet. Search and the standard filters still work.</p>
                     </div>
                 </details>
+                <details id="catalogue-saved-worlds" style="margin:.55rem 0;">
+                    <summary style="min-height:44px;padding:.65rem .8rem;border:1px solid currentColor;border-radius:.5rem;font-weight:600;background:rgba(4,8,14,.78);color:inherit;cursor:pointer;">Saved worlds</summary>
+                    <p data-saved-worlds-note style="margin:.55rem 0 .25rem;" role="status" aria-atomic="true">The saved-worlds controls are not ready yet. The catalogue search still works.</p>
+                    <ul style="margin:.25rem 0 .65rem;padding-inline-start:1.4rem;max-height:min(18rem,40dvh);overflow:auto;overflow-wrap:anywhere;" aria-label="Readable saved worlds"></ul>
+                </details>
                 <div id="pagination-container" style="margin: 1.25rem 0;"></div>
                 <div class="catalogue-results-body">
                     <div id="catalogue-instruments"></div>
