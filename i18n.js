@@ -313,6 +313,16 @@
       const options = [...container.querySelectorAll('.ita-language-option')];
       const status = menu.querySelector('.ita-language-status');
       let menuCycle = 0;
+      const focusOption = option => {
+        if (!option) return;
+        option.focus({ preventScroll: true });
+        if (menu.scrollHeight <= menu.clientHeight) return;
+        const optionRect = option.getBoundingClientRect();
+        const top = menu.getBoundingClientRect().top + menu.clientTop;
+        const bottom = top + menu.clientHeight;
+        const offset = optionRect.top < top ? optionRect.top - top : Math.max(0, optionRect.bottom - bottom);
+        if (offset) menu.scrollTo({ top: menu.scrollTop + offset, behavior: 'instant' });
+      };
       const close = (restoreFocus = false) => {
         if (!menu.hidden) ++menuCycle;
         status.textContent = '';
@@ -326,7 +336,7 @@
         menu.hidden = false;
         toggle.setAttribute('aria-expanded','true');
         container.classList.add('is-open');
-        menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+        focusOption(menu.querySelector('[aria-selected="true"]'));
       };
       toggle.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); menu.hidden ? open() : close(); });
       toggle.addEventListener('keydown', event => {
@@ -354,7 +364,7 @@
           else if (event.key === 'Escape') { event.preventDefault(); close(true); return; }
           else return;
           event.preventDefault();
-          options[target].focus({ preventScroll: true });
+          focusOption(options[target]);
         });
       });
       document.addEventListener('click', event => { if (!container.contains(event.target)) close(); });
