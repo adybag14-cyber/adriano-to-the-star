@@ -515,6 +515,64 @@ button.sidebar-event:focus-visible,
     height: 30px;
 }
 
+/* Keep dismissal visible while the short-screen archive detail scrolls. */
+@media (max-height: 420px) {
+    .event-calendar .event-details-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        column-gap: .75rem;
+        overflow-wrap: anywhere;
+    }
+
+    .event-calendar .event-details-content > :not(.close-details) {
+        grid-column: 1;
+    }
+
+    .event-calendar .event-details .event-details-content > h3 {
+        padding-inline: 0;
+    }
+
+    .event-calendar .event-details-content > .event-link {
+        justify-self: start;
+    }
+
+    .event-calendar .event-details .close-details {
+        position: sticky;
+        inset: .5rem auto auto auto;
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        align-self: start;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        /* Clear the shared tap-target padding inside this existing 44px square. */
+        padding: 0 !important;
+        font-size: 1.4rem;
+        line-height: 1;
+        z-index: 1;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(153, 182, 197, .62);
+        border-radius: 50%;
+        color: #f4fbff;
+        background: #111b2a;
+    }
+
+    @media (forced-colors: active) {
+        .event-calendar dialog.event-details {
+            background: Canvas;
+            color: CanvasText;
+            border-color: CanvasText;
+        }
+
+        .event-calendar .event-details .close-details {
+            color: ButtonText;
+            border-color: ButtonText;
+            background: ButtonFace;
+        }
+    }
+}
+
 .event-details-meta {
     display: flex;
     gap: 1rem;
