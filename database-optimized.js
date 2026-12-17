@@ -871,6 +871,17 @@ class OptimizedDatabase {
             const yearText = Number.isInteger(year) && year > 0 ? String(year) : 'Not reported';
 
             container.innerHTML = `
+                <style>
+                    @media (forced-colors: active) and (pointer: coarse) and (any-hover: none) {
+                        #planet-of-day-container :is([data-highlight-details], [data-highlight-renderer]) {
+                            cursor: auto !important;
+                        }
+                        #planet-of-day-container :is([data-highlight-details], [data-highlight-renderer])[data-highlight-touch-pressed] {
+                            outline: 2px solid Highlight;
+                            outline-offset: -2px;
+                        }
+                    }
+                </style>
                 <section aria-labelledby="catalogue-highlight-name" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 64, 175, 0.85)); border-radius: 18px; border: 2px solid rgba(186, 148, 79, 0.7); padding: clamp(1rem, 2.2vw, 1.75rem); margin: 1.5rem 0; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
                         <div style="flex: 2 1 240px; min-width: 0; text-align: start;">
@@ -908,8 +919,35 @@ class OptimizedDatabase {
                 field('note').textContent = 'This entry is not classified as a confirmed planet in the loaded snapshot.';
                 field('note').hidden = false;
             }
-            field('details').addEventListener('click', () => window.showPlanetDetails?.(recordId));
-            field('renderer').addEventListener('click', () => window.viewPlanet3D?.(recordId));
+            const details = field('details');
+            const renderer = field('renderer');
+            this.highlightPressEvents?.abort();
+            const pressEvents = new AbortController();
+            this.highlightPressEvents = pressEvents;
+            const touchMode = window.matchMedia('(forced-colors: active) and (pointer: coarse) and (any-hover: none)');
+            const buttons = [details, renderer];
+            const passive = { passive: true, signal: pressEvents.signal };
+            const clear = () => buttons.forEach(button => { delete button.dataset.highlightTouchPressed; });
+            touchMode.addEventListener('change', clear, passive);
+            window.addEventListener('blur', clear, passive);
+            document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); }, passive);
+            for (const button of buttons) {
+                button.addEventListener('pointerdown', event => {
+                    if (!touchMode.matches || event.pointerType !== 'touch' || !event.isPrimary || event.button !== 0) return;
+                    button.dataset.highlightTouchPressed = String(event.pointerId);
+                }, passive);
+                const release = event => {
+                    if (button.dataset.highlightTouchPressed === String(event.pointerId)) {
+                        delete button.dataset.highlightTouchPressed;
+                    }
+                };
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+                    button.addEventListener(type, release, passive);
+                }
+                button.addEventListener('blur', clear, passive);
+            }
+            details.addEventListener('click', () => { clear(); window.showPlanetDetails?.(recordId); });
+            renderer.addEventListener('click', () => { clear(); window.viewPlanet3D?.(recordId); });
 
             this.highlightDescriptionObserver?.disconnect();
             this.highlightDescriptionObserver = null;
