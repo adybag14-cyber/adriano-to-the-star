@@ -732,6 +732,7 @@ body[data-stellar-page="education"] #education-menu-toggle { width: 44px; height
     max-height: max(100px, calc(100dvh - var(--sky-floor) - 220px));
   }
   body[data-stellar-page="education"] #ui-sidebar.active {
+    --sky-drawer-top: max(calc(104px + env(safe-area-inset-top,0px)),calc(var(--education-notice-edge,0px) + 8px));
     background: #080d17;
     overscroll-behavior: contain;
   }

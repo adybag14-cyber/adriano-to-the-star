@@ -54,6 +54,24 @@
       this.status=node('aside',null,'education-sky-status');this.status.id='education-sky-status';this.status.setAttribute('aria-label','Sky observer and evidence');
       this.statusHeading=node('strong','CATALOGUE SKY');this.statusText=node('span','Loading measured star positions…');this.statusText.setAttribute('role','status');
       this.status.append(this.statusHeading,this.statusText);document.body.append(this.status);
+      const drawer=document.getElementById('ui-sidebar');
+      if(drawer) {
+        const compact=matchMedia('(max-width:760px)');
+        const reserveNotice=()=>{
+          if(!compact.matches || !this.status.isConnected)return;
+          const edge=Math.ceil(this.status.getBoundingClientRect().bottom)+'px';
+          if(drawer.style.getPropertyValue('--education-notice-edge')!==edge)drawer.style.setProperty('--education-notice-edge',edge);
+        };
+        reserveNotice();
+        if(typeof ResizeObserver==='function') {
+          this.noticeLayout=new ResizeObserver(reserveNotice);
+          this.noticeLayout.observe(this.status);
+        } else if(typeof MutationObserver==='function') {
+          this.noticeLayout=new MutationObserver(reserveNotice);
+          this.noticeLayout.observe(this.status,{childList:true,characterData:true,subtree:true});
+        }
+        window.addEventListener('resize',reserveNotice,{passive:true});
+      }
       this.makeControls();
       this.makePlanetEvidencePanel();
       this.limitPanel=node('section',null,'education-sky-limit');this.limitPanel.hidden=true;this.limitPanel.setAttribute('aria-labelledby','education-sky-limit-title');
