@@ -16,6 +16,25 @@
     { code: 'ru', name: 'Русский' }, { code: 'zh', name: '中文' }, { code: 'ja', name: '日本語' }, { code: 'ko', name: '한국어' }
   ];
   const SUPPORTED = new Set(LANGUAGES.map(language => language.code));
+  const LANGUAGE_PREFERENCE = 'language-preference';
+  const TAB_LANGUAGE = 'ita-language-tab-choice';
+
+  function readPreference(area, key) {
+    try { return window[area].getItem(key); }
+    catch { return null; }
+  }
+
+  function rememberLanguage(language) {
+    let saved = false;
+    try {
+      window.localStorage.setItem(LANGUAGE_PREFERENCE, language);
+      saved = true;
+    } catch { /* An explicit tab-only choice can still be restored on reload. */ }
+    try {
+      if (saved) window.sessionStorage.removeItem(TAB_LANGUAGE);
+      else window.sessionStorage.setItem(TAB_LANGUAGE, language);
+    } catch { /* The language still works on the current page. */ }
+  }
 
   const COMMON_TEXT_KEYS = new Map([
     ['Home','common.home'], ['Database','common.database'], ['World Database','nav.database'], ['Games','common.games'],
@@ -91,7 +110,9 @@
     constructor() {
       this.fallbackLanguage = 'en';
       this.translations = {};
-      this.currentLanguage = this.detectInitialLanguage();
+      this.translationRequests = new Map();
+      this.languageRequest = 0;
+      this.currentLanguage = this.fallbackLanguage;
       this.switcher = null;
       this.observer = null;
       this.observerScheduled = false;
@@ -99,38 +120,51 @@
     }
 
     detectInitialLanguage() {
-      const saved = localStorage.getItem('language-preference');
+      const temporary = readPreference('sessionStorage', TAB_LANGUAGE);
+      if (SUPPORTED.has(temporary)) return temporary;
+      const saved = readPreference('localStorage', LANGUAGE_PREFERENCE);
       if (saved && SUPPORTED.has(saved)) return saved;
       const browser = String(navigator.language || 'en').split('-')[0].toLowerCase();
       return SUPPORTED.has(browser) ? browser : this.fallbackLanguage;
     }
 
     async init() {
-      await Promise.all([this.loadTranslations(this.fallbackLanguage), this.loadTranslations(this.currentLanguage)]);
+      const initialPreference = this.detectInitialLanguage();
+      const [, initial] = await Promise.all([
+        this.loadTranslations(this.fallbackLanguage), this.loadTranslations(initialPreference)
+      ]);
+      if (initial && this.languageRequest === 0) this.currentLanguage = initialPreference;
       this.bindLegacyContent(document);
       this.applyTranslations(document);
       this.createLanguageSwitcher();
       this.observeDynamicContent();
-      document.documentElement.lang = this.currentLanguage;
-      document.documentElement.dir = 'ltr';
       document.dispatchEvent(new CustomEvent('i18n:ready', { detail: { language: this.currentLanguage } }));
       return this;
     }
 
     async loadTranslations(language) {
       if (this.translations[language]) return this.translations[language];
-      try {
-        const url = new URL(`translations/${language}.json`, assetBase);
-        if (assetVersion) url.searchParams.set('v', assetVersion);
-        const response = await fetch(url.href, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        this.translations[language] = data && typeof data === 'object' ? data : {};
-      } catch (error) {
-        console.warn(`[ITA i18n] Could not load ${language}; using English fallback.`, error?.message || error);
-        this.translations[language] = language === this.fallbackLanguage ? {} : (this.translations[this.fallbackLanguage] || {});
-      }
-      return this.translations[language];
+      if (this.translationRequests.has(language)) return this.translationRequests.get(language);
+      const pending = (async () => {
+        try {
+          const url = new URL(`translations/${language}.json`, assetBase);
+          if (assetVersion) url.searchParams.set('v', assetVersion);
+          const response = await fetch(url.href, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length) {
+            throw new Error('Missing translation entries');
+          }
+          this.translations[language] = data;
+          return data;
+        } catch (error) {
+          console.warn(`[ITA i18n] Could not load ${language}.`, error?.message || error);
+          return null; // Do not cache a fallback under another language name.
+        }
+      })();
+      this.translationRequests.set(language, pending);
+      try { return await pending; }
+      finally { this.translationRequests.delete(language); }
     }
 
     resolve(object, key) {
@@ -210,6 +244,7 @@
         if (translation != null && element.getAttribute('title') !== translation) element.setAttribute('title', translation);
       });
       document.documentElement.lang = this.currentLanguage;
+      document.documentElement.dir = 'ltr'; // All currently supported locales read left to right.
     }
 
     observeDynamicContent() {
@@ -239,12 +274,13 @@
 
     async setLanguage(language) {
       if (!SUPPORTED.has(language)) return false;
-      await this.loadTranslations(language);
+      const request = ++this.languageRequest;
+      if (!(await this.loadTranslations(language)) || request !== this.languageRequest) return false;
       this.currentLanguage = language;
-      localStorage.setItem('language-preference', language);
       this.bindLegacyContent(document);
       this.applyTranslations(document);
       this.updateLanguageSwitcher();
+      rememberLanguage(language);
       document.dispatchEvent(new CustomEvent('languageChanged', { detail: { language } }));
       document.dispatchEvent(new CustomEvent('i18n:language-changed', { detail: { language } }));
       return true;
@@ -258,13 +294,16 @@
       const container = document.createElement('div');
       container.className = 'ita-language-switcher';
       container.innerHTML = `
-        <button class="ita-language-toggle" type="button" aria-haspopup="listbox" aria-controls="ita-language-menu" aria-expanded="false" aria-label="Change language, current language ${LANGUAGES.find(language => language.code === this.currentLanguage)?.name || this.currentLanguage}">
+        <button class="ita-language-toggle" type="button" aria-haspopup="listbox" aria-controls="ita-language-list" aria-expanded="false" aria-label="Change language, current language ${LANGUAGES.find(language => language.code === this.currentLanguage)?.name || this.currentLanguage}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9M12 3c-2.6 2.5-4 5.5-4 9s1.4 6.5 4 9"></path></svg>
           <span class="ita-language-code">${this.currentLanguage.toUpperCase()}</span>
           <span class="ita-language-chevron" aria-hidden="true"></span>
         </button>
-        <div id="ita-language-menu" class="ita-language-menu" role="listbox" aria-label="Choose language" hidden>
-          ${LANGUAGES.map(language => `<button class="ita-language-option" type="button" role="option" data-lang="${language.code}" aria-selected="${language.code === this.currentLanguage}"><span>${language.name}</span><small>${language.code.toUpperCase()}</small></button>`).join('')}
+        <div id="ita-language-menu" class="ita-language-menu" hidden>
+          <div class="ita-language-status" role="status" lang="en"></div>
+          <div id="ita-language-list" role="listbox" aria-label="Choose language">
+            ${LANGUAGES.map(language => `<button class="ita-language-option" type="button" role="option" data-lang="${language.code}" aria-selected="${language.code === this.currentLanguage}"><span>${language.name}</span><small>${language.code.toUpperCase()}</small></button>`).join('')}
+          </div>
         </div>`;
       const slot = document.querySelector('.ita-language-slot');
       const host = slot || document.querySelector('.nav-actions') || document.querySelector('.site-header .nav-shell') || document.querySelector('.site-header') || document.body;
@@ -272,13 +311,23 @@
       const toggle = container.querySelector('.ita-language-toggle');
       const menu = container.querySelector('.ita-language-menu');
       const options = [...container.querySelectorAll('.ita-language-option')];
+      const status = menu.querySelector('.ita-language-status');
+      let menuCycle = 0;
       const close = (restoreFocus = false) => {
+        if (!menu.hidden) ++menuCycle;
+        status.textContent = '';
         menu.hidden = true;
         toggle.setAttribute('aria-expanded','false');
         container.classList.remove('is-open');
         if (restoreFocus) toggle.focus({ preventScroll: true });
       };
-      const open = () => { menu.hidden = false; toggle.setAttribute('aria-expanded','true'); container.classList.add('is-open'); menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true }); };
+      const open = () => {
+        ++menuCycle;
+        menu.hidden = false;
+        toggle.setAttribute('aria-expanded','true');
+        container.classList.add('is-open');
+        menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+      };
       toggle.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); menu.hidden ? open() : close(); });
       toggle.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -287,8 +336,14 @@
       });
       options.forEach((option, index) => {
         option.addEventListener('click', async () => {
-          await this.setLanguage(option.dataset.lang);
-          close(true);
+          const cycle = menuCycle;
+          status.textContent = '';
+          const pending = this.setLanguage(option.dataset.lang);
+          const request = this.languageRequest;
+          const applied = await pending;
+          if (menu.hidden || menuCycle !== cycle || request !== this.languageRequest) return;
+          if (applied) close(container.contains(document.activeElement));
+          else status.textContent = 'Could not load that language. Try again.';
         });
         option.addEventListener('keydown', event => {
           let target = index;
