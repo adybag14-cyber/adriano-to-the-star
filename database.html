@@ -138,7 +138,7 @@
                 <div id="database-debug-status" style="font-size:0.75rem;color:rgba(255,255,255,0.7);margin-bottom:0.5rem;"></div>
 
                 <section id="observatory-catalogue-controls" tabindex="-1" class="observatory-catalogue-controls" aria-label="Catalogue scope and institution filters">
-                    <p role="status">Verifying the multi-institution catalogue snapshot…</p>
+                    <p role="status">Interactive source filters appear when the local catalogue is ready.</p>
                 </section>
 
                 <details id="atmosphere-catalog-panel" class="atmosphere-catalog-panel" aria-labelledby="atmosphere-catalog-title">
@@ -184,6 +184,17 @@
                 <div id="nasa-data-container" tabindex="-1">
                     <!-- Data will be populated by database-optimized.js -->
                 </div>
+                <section class="catalogue-recovery" aria-labelledby="catalogue-recovery-title">
+                    <p class="catalogue-recovery-kicker" aria-hidden="true">WORLD DATABASE / SOURCE DESK</p>
+                    <h2 id="catalogue-recovery-title">Read the source catalogues</h2>
+                    <p id="catalogue-recovery-status" role="status">The interactive search needs JavaScript and this site's catalogue files. You can still use the links below.</p>
+                    <nav aria-label="Catalogue recovery links" class="catalogue-recovery-links">
+                        <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive</a>
+                        <a href="https://exoplanet.eu/catalog/" target="_blank" rel="noopener noreferrer">Paris Observatory catalogue</a>
+                        <a href="api.html#api-signal-archives-title">Local snapshot documentation</a>
+                    </nav>
+                </section>
+
 
                 <div id="planet-of-day-container" style="margin-top: 2rem;"></div>
                 <div id="my-universe-container" hidden></div>
@@ -369,7 +380,68 @@
 
     <!-- Main Database Systems -->
     <script src="observatory-catalog.js" defer></script>
-    <script src="database-optimized.js" defer></script>
+    <script>
+    (() => {
+        const status = document.getElementById('catalogue-recovery-status');
+        const results = document.getElementById('nasa-data-container');
+        const standby = status?.closest('.catalogue-recovery');
+        if (!standby || !results) return;
+        let explicitJump = false;
+        if (location.hash === '#nasa-data-container' && document.readyState !== 'complete') {
+            const keepReadFocus = event => {
+                const previous = event.relatedTarget;
+                if (explicitJump || location.hash !== '#nasa-data-container' ||
+                    !(previous instanceof HTMLElement) || !previous.isConnected || previous === document.body) return;
+                // The browser can reapply a direct initial fragment after a reader has
+                // already reached a source link. Keep only that previous focus alive.
+                standby.dataset.standbyFocusReturn = '';
+                queueMicrotask(() => {
+                    if (document.activeElement === results && previous.isConnected) previous.focus();
+                    delete standby.dataset.standbyFocusReturn;
+                });
+            };
+            results.addEventListener('focus', keepReadFocus);
+            window.addEventListener('load', () => requestAnimationFrame(() => {
+                results.removeEventListener('focus', keepReadFocus);
+            }), { once: true });
+        }
+        const update = message => {
+            if (!results.querySelector('#planet-search')) status.textContent = message;
+        };
+        const jump = document.querySelector('.ita-research-rail a[href="#nasa-data-container"]');
+        jump?.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey ||
+                event.metaKey || event.shiftKey) return;
+            explicitJump = true;
+            queueMicrotask(() => { explicitJump = false; });
+            if (results.querySelector('#planet-search')) return;
+            const previousUrl = location.href;
+            const recordJump = () => {
+                if (location.href !== previousUrl || location.hash === '#nasa-data-container') return;
+                try { history.pushState(history.state, '', '#nasa-data-container'); } catch {}
+            };
+            // Focus and scroll now. Write the early history entry after the browser
+            // finishes its initial fragment pass, which otherwise reclaims focus.
+            event.preventDefault();
+            results.focus({ preventScroll: true });
+            results.scrollIntoView({ block: 'start' });
+            if (document.readyState === 'complete') recordJump();
+            else window.addEventListener('load', () => requestAnimationFrame(recordJump), { once: true });
+        });
+        function settle(event) {
+            if (event.target.id !== 'world-database-search-script') return;
+            update(event.type === 'error'
+                ? 'The search script could not load. The source links below still work.'
+                : 'The source links below work while interactive search is unavailable.');
+            document.removeEventListener('error', settle, true);
+            document.removeEventListener('load', settle, true);
+        }
+        document.addEventListener('error', settle, true);
+        document.addEventListener('load', settle, true);
+        update('Starting the interactive search. You can use the source links while it loads.');
+    })();
+    </script>
+    <script id="world-database-search-script" src="database-optimized.js" defer></script>
     <script src="database-advanced-features.js" defer></script>
     <script src="database-visualization-features.js" defer></script>
     <script src="database-performance-optimizer.js" defer></script>
@@ -433,6 +505,50 @@
             color: #a8bdd5;
             font-size: 0.76rem;
             font-weight: 700;
+        }
+
+        /* A native recovery card must not take the keyboard from a reader. */
+        #nasa-data-container:has(#planet-search) ~ .catalogue-recovery:not(:focus-within,[data-standby-focus-return]) {
+            display: none !important;
+        }
+        .catalogue-recovery {
+            display: grid !important;
+            gap: .7rem;
+            max-inline-size: 46rem;
+            padding: clamp(1rem, 2.4vw, 1.6rem);
+            border: 1px solid #547b93;
+            border-inline-start: 3px solid #99ccdf;
+            border-radius: .9rem;
+            background: #0a1520;
+            color: #ebf5fa;
+            scroll-margin-block: 6rem;
+        }
+        .catalogue-recovery :is(h2,p) { margin: 0; }
+        .catalogue-recovery h2 { color: #f4f9fb; font-size: clamp(1.25rem, 2.3vw, 1.65rem); }
+        .catalogue-recovery .catalogue-recovery-kicker {
+            color: #a7ddf0;
+            font: 650 .72rem/1.4 'DM Mono', ui-monospace, monospace;
+            letter-spacing: .1em;
+        }
+        .catalogue-recovery-links { display: flex; flex-wrap: wrap; gap: .55rem; }
+        .catalogue-recovery-links a {
+            display: inline-flex;
+            align-items: center;
+            min-block-size: 44px;
+            padding: .35rem .65rem;
+            border: 1px solid #537890;
+            border-radius: .5rem;
+            background: #081018;
+            color: #e1f5ff;
+            text-decoration: underline;
+            text-underline-offset: .2em;
+        }
+        .catalogue-recovery-links a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        @media (forced-colors: active) {
+            .catalogue-recovery { background: Canvas; color: CanvasText; border-color: CanvasText; }
+            .catalogue-recovery :is(h2,.catalogue-recovery-kicker) { color: CanvasText; }
+            .catalogue-recovery-links a { background: Canvas; color: LinkText; border-color: LinkText; }
+            .catalogue-recovery-links a:focus-visible { outline-color: Highlight; }
         }
 
         #atmosphere-catalog-filter,
