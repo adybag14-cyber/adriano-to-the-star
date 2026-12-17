@@ -273,13 +273,53 @@ body[data-stellar-page="education"] :is(.education-sky-status span, .education-s
   font-family: var(--atlas-sans);
 }
 body[data-stellar-page="education"] #education-menu-toggle {
-  background: var(--atlas-dawn) !important;
-  color: var(--atlas-deep) !important;
+  box-sizing: border-box;
+  background: rgb(4 6 10 / 78%) !important;
+  color: #f8f9ff !important;
+  border: 1px solid rgb(224 232 247 / 49%);
   box-shadow: none;
-  border: 0;
+  transform: none;
+  transition: background-color .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-stellar-page="education"] #education-menu-toggle:is(:hover,:active) {
+  background: rgb(2 3 6 / 91%) !important;
 }
 body[data-stellar-page="education"] #education-menu-toggle[aria-expanded="true"] {
-  box-shadow: 0 0 0 2px var(--atlas-deep),0 0 0 3px var(--atlas-soft);
+  border-color: #f8f9ff;
+  box-shadow: inset 0 0 0 1px #f8f9ff;
+}
+body[data-stellar-page="education"] #education-menu-toggle:is(:focus-visible,[data-education-charge-static]) {
+  outline: 2px solid #fff !important;
+  outline-offset: 3px;
+}
+/* Only the Planetary OS drawer uses this local outline; keep native Atlas above it. */
+body[data-stellar-page="education"] > .education-drawer-charge {
+  position: fixed;
+  z-index: 10009;
+  pointer-events: none;
+  overflow: visible;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+  body[data-stellar-page="education"] > .education-drawer-charge { display: none; }
+  body[data-stellar-page="education"] #education-menu-toggle { transition: none; }
+}
+@media (forced-colors: active) {
+  body[data-stellar-page="education"] #education-menu-toggle,
+  body[data-stellar-page="education"] #education-menu-toggle:is(:hover,:active) {
+    forced-color-adjust: none; /* Use the supplied system palette once, without a second paint override. */
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText;
+  }
+  body[data-stellar-page="education"] #education-menu-toggle[aria-expanded="true"] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+    outline-offset: -3px;
+  }
+  body[data-stellar-page="education"] #education-menu-toggle:is(:focus-visible,[data-education-charge-static]) {
+    outline-color: Highlight !important;
+  }
 }
 body[data-stellar-page="education"] #ui-sidebar .planet-btn {
   gap: 8px;

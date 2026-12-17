@@ -581,6 +581,86 @@
             desktop.addEventListener?.('change',event=>setOpen(event.matches));
         })();
     </script>
+    <script>
+    (() => {
+        const control = document.getElementById('education-menu-toggle');
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        const forced = matchMedia('(forced-colors: active)');
+        const svgNS = 'http://www.w3.org/2000/svg';
+        let layer, timer, activePointer;
+
+        const clear = () => {
+            clearTimeout(timer);
+            layer?.remove();
+            layer = activePointer = undefined;
+            control.removeAttribute('data-education-charge-static');
+        };
+
+        const illuminate = event => {
+            clear();
+            activePointer = event?.pointerId;
+            if (motion.matches || forced.matches || window.__itaMotionPaused || typeof Element.prototype.animate !== 'function') {
+                control.setAttribute('data-education-charge-static', '');
+                timer = setTimeout(clear, 660);
+                return;
+            }
+
+            const rect = control.getBoundingClientRect();
+            const cx = rect.width / 2, cy = rect.height / 2;
+            const radius = Math.min(cx, cy) - 0.9;
+            if (radius < 4) return;
+            const angle = event ? Math.atan2(event.clientY - rect.top - cy, event.clientX - rect.left - cx) * 180 / Math.PI : -90;
+            layer = document.createElementNS(svgNS, 'svg');
+            layer.classList.add('education-drawer-charge');
+            layer.setAttribute('aria-hidden', 'true');
+            layer.setAttribute('focusable', 'false');
+            layer.setAttribute('viewBox', '0 0 ' + rect.width + ' ' + rect.height);
+            Object.assign(layer.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+
+            const ring = document.createElementNS(svgNS, 'circle');
+            ring.setAttribute('cx', cx);
+            ring.setAttribute('cy', cy);
+            ring.setAttribute('r', radius);
+            ring.setAttribute('transform', 'rotate(' + angle + ' ' + cx + ' ' + cy + ')');
+            ring.setAttribute('fill', 'none');
+            ring.setAttribute('stroke', '#fff');
+            ring.setAttribute('stroke-width', '1.8');
+            ring.setAttribute('stroke-linecap', 'round');
+            layer.append(ring);
+            document.body.append(layer);
+            const length = ring.getTotalLength();
+            ring.style.strokeDasharray = '0 ' + length;
+            ring.animate(
+                [{ strokeDasharray: '0 ' + length }, { strokeDasharray: length + ' 0' }],
+                { duration: 480, easing: 'linear', fill: 'forwards' }
+            );
+            timer = setTimeout(clear, 660);
+        };
+
+        // Feedback observes input only; the existing drawer owns all activation and focus.
+        control.addEventListener('pointerdown', event => {
+            if (!event.defaultPrevented && event.isPrimary && event.button === 0) illuminate(event);
+        }, { passive: true });
+        control.addEventListener('pointercancel', event => {
+            if (activePointer === event.pointerId) clear();
+        }, { passive: true });
+        control.addEventListener('click', event => {
+            if (!event.defaultPrevented && event.detail === 0) illuminate();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!control.contains(event.target)) clear();
+        }, { passive: true });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') clear();
+        });
+        window.addEventListener('scroll', clear, { passive: true });
+        window.addEventListener('resize', clear, { passive: true });
+        window.addEventListener('pagehide', clear);
+        window.addEventListener('ita:motion-preference', clear);
+        motion.addEventListener?.('change', clear);
+        forced.addEventListener?.('change', clear);
+    })();
+    </script>
 
     <!-- Data Overlay -->
     <aside id="data-overlay" aria-labelledby="planet-name">
