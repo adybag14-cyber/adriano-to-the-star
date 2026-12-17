@@ -334,6 +334,8 @@
             border-radius: .85rem;
         }
         .notebook-profile-dialog::backdrop { background: rgb(0 4 12 / .76); }
+        .notebook-profile-status { margin: 0; }
+        .notebook-profile-status:not(:empty) { margin-block-start: .65rem; }
         .notebook-profile-frame {
             display: flex;
             flex-direction: column;
@@ -401,6 +403,7 @@
                     </button>
                 </div>
             </div>
+            <p id="notebook-profile-status" class="notebook-profile-status" role="status" aria-atomic="true"></p>
             <section class="notebook-control-rail" aria-label="Local notebook controls">
                 <div class="notebook-state-line">
                     <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h18v14H5zM9 10V8a5 5 0 0 1 10 0v2M10 15h8M10 19h5"/></svg>
@@ -614,6 +617,7 @@
             login: document.getElementById('login-modal'),
             register: document.getElementById('register-modal')
         };
+        const notebookProfileStatus = document.getElementById('notebook-profile-status');
         let notebookProfilePanel = null;
         let notebookProfileReturn = null;
         let notebookProfileVersion = 0;
@@ -622,6 +626,7 @@
             const next = notebookProfilePanels[kind];
             if (!(next instanceof HTMLDialogElement)) return false;
             if (next.open) return true;
+            notebookProfileStatus.textContent = '';
             if (!notebookProfilePanel?.open) {
                 notebookProfileReturn = opener instanceof HTMLElement && !opener.closest('dialog')
                     ? opener : null;
@@ -635,6 +640,9 @@
             return true;
         }
         window.openNotebookProfileDialog = openNotebookProfileDialog;
+        window.addEventListener('ita:auth-changed', event => {
+            if (!event.detail?.user) notebookProfileStatus.textContent = '';
+        });
         document.querySelector('[data-open-notebook-profile]').addEventListener('click', event => {
             openNotebookProfileDialog('login', event.currentTarget);
         });
@@ -730,9 +738,16 @@
 
             try {
                 const result = await authManager.register(username, email, password, fullName);
+                if (!currentNotebookProfileRequest('register', dialogVersion)) return;
                 if (result.success) {
-                    alert('Account created! Please log in to continue.');
-                    if (currentNotebookProfileRequest('register', dialogVersion)) openNotebookProfileDialog('login');
+                    const createdId = result.user?.id;
+                    if (!createdId || !authManager.isAuthenticated() || authManager.getCurrentUser()?.id !== createdId) {
+                        alert('This tab is not signed in. Choose Log in to check the local profile.');
+                        return;
+                    }
+                    notebookProfilePanels.register.close();
+                    notebookProfileStatus.textContent = 'Local profile created. You’re signed in.';
+                    document.getElementById('manage-keys-btn')?.focus();
                 } else {
                     alert(result.error || 'Registration failed. Please try again.');
                 }
