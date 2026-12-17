@@ -579,6 +579,34 @@
             border-color: #555;
             color: #888;
         }
+        /* A native no-script link: immediate feedback, never a navigation delay. */
+        html body #ep-no-script a[href="tracker.html"] {
+            color: #f8f9ff !important;
+            background: rgb(4 6 10 / 78%) !important;
+            border-color: rgb(224 232 247 / 52%);
+            -webkit-tap-highlight-color: rgb(255 255 255 / 32%);
+            transition: none !important;
+            animation: none !important;
+        }
+        html body #ep-no-script a[href="tracker.html"]:is(:hover,:active,:focus-visible) {
+            color: #fff !important;
+            background: rgb(2 3 6 / 91%) !important;
+            outline: 2px solid #fff !important;
+            outline-offset: 3px !important;
+        }
+        @media (forced-colors: active) {
+            html body #ep-no-script a[href="tracker.html"],
+            html body #ep-no-script a[href="tracker.html"]:is(:hover,:active,:focus-visible) {
+                color: LinkText !important;
+                background: Canvas !important;
+                border-color: LinkText;
+                -webkit-tap-highlight-color: Highlight;
+            }
+            html body #ep-no-script a[href="tracker.html"]:is(:hover,:active,:focus-visible) {
+                outline-color: Highlight !important;
+            }
+        }
+
     </style>
 </head>
 
