@@ -8,6 +8,7 @@
     const SPECTRA_DOCS = 'https://exoplanetarchive.ipac.caltech.edu/docs/atmospheres/atmospheres_columns.html';
     const COMPOSITE_DOCS = 'https://exoplanetarchive.ipac.caltech.edu/docs/pscp_calc.html';
     const MAX_DATABASE_CARDS = 12;
+    const SOLAR_EDUCATION_TARGETS = new Set(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
 
     let catalog = null;
     let appearanceModel = null;
@@ -114,16 +115,11 @@
         const calculated = planet?.psComposite?.calculatedFields?.length || 0;
         return {
             evidence: {
-                tier: spectra > 0 ? 2 : 1,
-                label: spectra > 0 ? 'Published spectrum metadata' : 'Physical parameters only'
-            },
-            confidence: {
-                overall: spectra > 0 ? 0.34 : 0.14,
-                atmosphere: spectra > 0 ? 0.24 : 0.02,
-                surface: 0,
-                summary: spectra > 0
-                    ? 'A published spectrum exists, but the archive metadata does not provide a vetted species retrieval.'
-                    : 'No planetary atmospheric spectrum is available in the archive snapshot.'
+                label: 'Appearance model unavailable',
+                confidence: 'Not assessed',
+                spectrumStatus: spectra > 0
+                    ? `${spectra} archived spectrum metadata record${spectra === 1 ? '' : 's'}. Detailed evidence is unavailable without the appearance model.`
+                    : 'No atmospheric spectrum metadata records are listed in this snapshot.'
             },
             assumptions: [
                 'Surface geography is not observed.',
@@ -146,11 +142,7 @@
         }
     };
 
-    const confidenceLabel = value => {
-        if (typeof value === 'number' && Number.isFinite(value)) return `${Math.round(value * 100)}% model confidence`;
-        if (typeof value === 'string' && value.trim()) return value;
-        return 'Low · scenario dependent';
-    };
+    const confidenceLabel = value => typeof value === 'string' && value.trim() ? value : 'Not assessed';
 
     const makeLink = (label, href) => {
         const link = document.createElement('a');
@@ -274,12 +266,10 @@
             ? `${planet.name} has ${spectra} published spectrum record${spectra === 1 ? '' : 's'} in this snapshot. Surface geography and cloud patterns remain unobserved.`
             : `${planet.name} has no planetary atmospheric spectrum in this snapshot. Its color, atmosphere, clouds and surface are hypothetical.`);
         setText('planet-evidence-tier', profile.evidence?.label || `Tier ${profile.evidence?.tier ?? 1}`);
-        setText('planet-spectrum-status', spectra > 0
-            ? `${spectra} metadata record${spectra === 1 ? '' : 's'} · no species claims`
-            : 'No planetary atmosphere spectrum');
-        setText('planet-model-confidence', confidenceLabel(profile.evidence?.confidence ?? profile.confidence?.overall));
+        setText('planet-spectrum-status', profile.evidence?.spectrumStatus || 'Spectrum status unavailable');
+        setText('planet-model-confidence', confidenceLabel(profile.evidence?.confidence));
         setText('planet-model-version', window.PlanetaryAppearanceModel?.MODEL_VERSION || window.PlanetaryAppearanceModel?.VERSION || profile.modelVersion || 'Fallback scenario profile');
-        setText('planet-model-summary', profile.data?.desc || profile.evidence?.spectrumStatus || profile.confidence?.summary || profile.sourceSummary || 'Physics-constrained scenario with explicit assumptions.');
+        setText('planet-model-summary', profile.data?.desc || profile.evidence?.spectrumStatus || profile.sourceSummary || 'Physics-constrained scenario with explicit assumptions.');
 
         const assumptions = document.getElementById('planet-model-assumptions');
         if (assumptions) {
@@ -296,6 +286,22 @@
         renderSourceLinks(planet, system);
     };
 
+    const renderUnresolvedEducationEvidence = requested => {
+        currentEducationPlanet = requested;
+        const section = document.getElementById('education-system-worlds');
+        if (section) section.hidden = true;
+        const unavailable = Boolean(catalog?.loadError);
+        setText('planet-evidence-tier', unavailable ? 'Appearance catalogue unavailable' : 'Target not in this appearance snapshot');
+        setText('planet-spectrum-status', 'Atmospheric evidence not assessed');
+        setText('planet-model-confidence', 'Not assessed');
+        setText('planet-model-version', 'Not applied');
+        setText('planet-model-summary', unavailable
+            ? 'The pinned appearance catalogue could not load. Spectral evidence for this target cannot be assessed.'
+            : 'This target is not in the pinned appearance snapshot. No atmospheric claim is made.');
+        document.getElementById('planet-model-assumptions')?.replaceChildren();
+        document.getElementById('planet-source-links')?.replaceChildren(makeLink('NASA Exoplanet Archive', NASA_ARCHIVE));
+    };
+
     const refreshEducation = query => {
         if (!document.getElementById('data-overlay') || !catalog) return;
         if (query && typeof query === 'object' && query.planet && query.system) {
@@ -308,13 +314,14 @@
             || 'Earth';
         const resolved = resolveTarget(requested);
         if (!resolved) {
-            renderSolarEducation(requested);
+            if (SOLAR_EDUCATION_TARGETS.has(normalize(requested))) renderSolarEducation(requested);
+            else renderUnresolvedEducationEvidence(requested);
             return;
         }
         const system = resolved.system;
         const planet = resolved.planet || resolved.planets?.[0];
         if (planet && system) renderEducationPlanet(planet, system);
-        else renderSolarEducation(requested);
+        else renderUnresolvedEducationEvidence(requested);
     };
 
     const wrapEducationSelection = () => {
@@ -366,11 +373,7 @@
 
         const badge = document.createElement('p');
         badge.className = 'atmosphere-evidence-badge';
-        badge.textContent = profile.evidence?.class === 'spectrum-constrained'
-            ? 'Spectrum-constrained scenario'
-            : profile.evidence?.class === 'bulk-constrained'
-                ? 'Bulk properties only'
-                : (spectra > 0 ? 'Published spectrum metadata' : 'Physical parameters only');
+        badge.textContent = profile.evidence?.label || 'Appearance evidence unavailable';
 
         const metadata = document.createElement('dl');
         metadata.append(
@@ -378,14 +381,12 @@
             makeMeta('Radius', formatMeasurement(radius, 'R⊕')),
             makeMeta('Mass', formatMeasurement(mass, 'M⊕')),
             makeMeta('Equilibrium temp.', formatMeasurement(temperature, 'K', 0)),
-            makeMeta('Appearance confidence', confidenceLabel(profile.evidence?.confidence ?? profile.confidence?.overall))
+            makeMeta('Appearance confidence', confidenceLabel(profile.evidence?.confidence))
         );
 
         const disclosure = document.createElement('p');
         disclosure.className = 'atmosphere-model-disclosure';
-        disclosure.textContent = spectra > 0
-            ? 'Spectrum metadata is archived; species abundances are not provided by the TAP metadata and are not invented here.'
-            : 'No atmospheric spectrum is available. Texture, color, clouds and surface are a model scenario.';
+        disclosure.textContent = profile.evidence?.spectrumStatus || 'Spectrum status unavailable.';
 
         const actions = document.createElement('nav');
         actions.className = 'atmosphere-model-actions';
@@ -436,7 +437,7 @@
         const total = catalog.statistics?.planets ?? flattenPlanets(catalog).length;
         const spectraTotal = catalog.statistics?.planetsWithSpectraMetadata ?? flattenPlanets(catalog).filter(entry => countSpectra(entry.planet) > 0).length;
         setText('atmosphere-catalog-summary', `${catalog.systems.length} systems · ${total} planets · ${spectraTotal} with published spectrum metadata`);
-        setText('atmosphere-registry-count', `${total} worlds · ${spectraTotal} spectrum-linked models`);
+        setText('atmosphere-registry-count', `${total} worlds · ${spectraTotal} with spectrum metadata`);
         const generated = catalog.generatedAt ? new Date(catalog.generatedAt).toLocaleString() : 'unknown build time';
         setText('atmosphere-catalog-status', catalog.loadError
             ? `Catalogue unavailable: ${catalog.loadError}`

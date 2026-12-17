@@ -16,6 +16,48 @@
     .replace(/trappist/g, 'trappist')
     .replace(/[^a-z0-9]+/g, '');
 
+  function summariseSpectrum(spectroscopy) {
+    const counts = spectroscopy?.counts || {};
+    const spectraCount = ['transmission', 'eclipse', 'directImaging']
+      .reduce((sum, key) => sum + (finite(counts[key]) || 0), 0);
+    const species = Array.isArray(spectroscopy?.species?.values) ? spectroscopy.species.values : [];
+    const kinds = new Set();
+    for (const item of species) {
+      const status = typeof item?.status === 'string'
+        ? item.status.normalize('NFKC').toLowerCase().trim().replace(/[_\s\u2010-\u2015-]+/g, ' ')
+        : '';
+      // A negative or qualified phrase must never match a positive status by substring.
+      if (/^(?:detected|detection|positive detection)$/.test(status)) kinds.add('detection');
+      else if (/^(?:not detected|undetected|non detection|nondetection|no detection|no species (?:were )?detected)$/.test(status)) kinds.add('non-detection');
+      else if (/^(?:retrieved|retrieval)$/.test(status)) kinds.add('retrieval');
+      else if (/^(?:not retrieved|unretrieved|no retrieval|retrieval unavailable)$/.test(status)) kinds.add('no-retrieval');
+      else kinds.add('unclassified');
+    }
+    if (!kinds.size) kinds.add(spectraCount > 0 ? 'metadata-only' : 'missing');
+    const entries = [
+      kinds.has('detection') && 'A detection status is recorded.',
+      kinds.has('non-detection') && 'A non-detection status is recorded.',
+      kinds.has('retrieval') && 'A retrieval status is recorded.',
+      kinds.has('no-retrieval') && 'A no-retrieval status is recorded.',
+      kinds.has('unclassified') && 'An unclassified species status is recorded.'
+    ].filter(Boolean);
+    const archive = spectraCount > 0
+      ? `${spectraCount} archived spectrum metadata record${spectraCount === 1 ? '' : 's'}.`
+      : 'No atmospheric spectrum metadata records are listed in this snapshot.';
+    const notes = entries.length ? entries.join(' ') : spectraCount > 0
+      ? 'The NASA TAP metadata does not supply species retrievals.'
+      : '';
+    return {
+      species,
+      spectraCount,
+      observationKinds: [...kinds],
+      // Metadata or a recorded status is not a model input. The rendering below does
+      // not apply observational spectra, retrieved abundances or upper limits.
+      spectrumInformsAppearance: false,
+      spectrumStatus: [archive, notes, 'Spectral evidence is not used to generate this appearance.'].filter(Boolean).join(' ')
+    };
+  }
+
   function hashText(value) {
     let hash = 2166136261;
     for (const character of String(value || 'planet')) {
@@ -190,25 +232,14 @@
       const retention = gravityEarth === null
         ? 0.22
         : clamp(gravityEarth * Math.sqrt(288 / Math.max(80, equilibriumTemperatureK)) * 0.55, 0.02, 1.35);
-      const spectrumCounts = planet.spectroscopy?.counts || {};
-      const spectraCount = ['transmission', 'eclipse', 'directImaging']
-        .reduce((sum, key) => sum + (finite(spectrumCounts[key]) || 0), 0);
-      const species = planet.spectroscopy?.species?.values || [];
-      const hasRetrievedSpecies = species.some(item => /detected|retrieved/i.test(item?.status || ''));
-      const evidenceClass = hasRetrievedSpecies
-        ? 'spectrum-constrained'
-        : massEarth !== null || finite(radiusDatum?.value) !== null || finite(temperatureDatum?.value) !== null
-          ? 'bulk-constrained'
-          : 'illustrative';
-      const evidenceLabel = evidenceClass === 'spectrum-constrained'
-        ? 'Spectrum-constrained realization'
-        : evidenceClass === 'bulk-constrained'
-          ? 'Bulk-property-constrained hypothesis'
-          : 'Illustrative — physical inputs incomplete';
-      const spectrumStatus = spectraCount > 0
-        ? `${spectraCount} archived planetary spectrum metadata record${spectraCount === 1 ? '' : 's'}; species are not supplied by NASA TAP.`
-        : 'No planetary atmospheric spectrum is archived for this world.';
-      if (!hasRetrievedSpecies) assumptions.push('Atmospheric composition is unconstrained; no species are assigned from the host star spectrum.');
+      const spectrum = summariseSpectrum(planet.spectroscopy);
+      const evidenceClass = massEarth !== null || finite(radiusDatum?.value) !== null || finite(temperatureDatum?.value) !== null
+        ? 'bulk-constrained'
+        : 'illustrative';
+      const evidenceLabel = evidenceClass === 'bulk-constrained'
+        ? 'Bulk-property-constrained hypothesis'
+        : 'Illustrative — physical inputs incomplete';
+      assumptions.push('Atmospheric composition is not constrained by the appearance model; no species are assigned from the host star spectrum.');
       assumptions.push('Surface geography and cloud placement are deterministic procedural assumptions, not resolved observations.');
 
       const isGiant = radiusEarth >= 5 || (massEarth !== null && massEarth >= 35);
@@ -276,11 +307,9 @@
         evidence: {
           class: evidenceClass,
           label: evidenceLabel,
-          spectrumStatus,
-          spectraCount,
+          ...spectrum,
           speciesStatus: planet.spectroscopy?.species?.status || 'unreported',
-          species,
-          confidence: hasRetrievedSpecies ? 'retrieval-dependent' : evidenceClass === 'bulk-constrained' ? 'low — atmosphere unconstrained' : 'illustrative',
+          confidence: evidenceClass === 'bulk-constrained' ? 'low — atmosphere unconstrained' : 'illustrative',
           spatialConstraint: 'none',
           assumptions
         },
@@ -300,7 +329,7 @@
           diameter: `${formatNumber(radiusEarth * EARTH_DIAMETER_KM, 0)} km (${radiusKind})`,
           distance: system.distancePc == null ? 'Distance unreported' : `${formatNumber(system.distancePc * 3.26156, 2)} light-years`,
           surface: surfaceClass,
-          desc: `${evidenceLabel}. ${spectrumStatus} This is one physically compatible visual scenario, not a resolved photograph.`
+          desc: `${evidenceLabel}. ${spectrum.spectrumStatus} This is one physically compatible visual scenario, not a resolved photograph.`
         }
       };
     }
