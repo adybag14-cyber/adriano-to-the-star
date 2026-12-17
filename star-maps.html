@@ -125,17 +125,76 @@
 
     <script src="interactive-star-maps.js" defer></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        (() => {
             const container = document.getElementById('star-map-container');
             const originalStandby = container?.querySelector('.stellar-map-standby');
             const standby = originalStandby?.cloneNode(true);
-            const year = document.getElementById('star-maps-year');
-            if (year) year.textContent = String(new Date().getFullYear());
             if (!container || !standby) return;
 
-            const starting = container.querySelector('[data-map-startup-status]');
-            if (starting) starting.textContent = 'Starting the local projection. The source catalogues are available below.';
-            const deadline = performance.now() + 2000;
+            const pointers = new Map();
+            let factory, failed = false, settled = false, frame = 0, poll = 0;
+            const sourceLink = target => {
+                const link = target?.closest?.('a[href]');
+                return link && originalStandby.contains(link) ? link : null;
+            };
+            const announce = message => {
+                const field = originalStandby.querySelector('[data-map-startup-status]');
+                if (field && field.textContent !== message) field.textContent = message;
+            };
+            const scheduleMount = () => {
+                if ((!factory && !failed) || settled || frame) return;
+                frame = requestAnimationFrame(() => {
+                    frame = 0;
+                    mountWhenSafe();
+                });
+            };
+            const forgetPointer = id => {
+                const record = pointers.get(id);
+                if (!record) return;
+                clearTimeout(record.timer);
+                pointers.delete(id);
+            };
+            const onDown = event => {
+                const link = event.isTrusted && sourceLink(event.target);
+                if (!link) return;
+                forgetPointer(event.pointerId);
+                pointers.set(event.pointerId, { link, released: false, timer: 0 });
+            };
+            const onEnd = event => {
+                const record = pointers.get(event.pointerId);
+                if (!record || !event.isTrusted) return;
+                if (event.type === 'pointerup' && sourceLink(event.target) === record.link) {
+                    record.released = true;
+                    // A native touch click can follow pointerup. Do not delay
+                    // the link: allow its click to finish, or bound a non-click.
+                    record.timer = setTimeout(() => {
+                        forgetPointer(event.pointerId);
+                        scheduleMount();
+                    }, event.pointerType === 'touch' ? 400 : 0);
+                } else {
+                    forgetPointer(event.pointerId);
+                    scheduleMount();
+                }
+            };
+            const onLinkClick = event => {
+                if (!event.isTrusted) return;
+                const link = sourceLink(event.target);
+                for (const [id, record] of pointers) {
+                    if (record.released && record.link === link) forgetPointer(id);
+                }
+                scheduleMount();
+            };
+            const closeListeners = () => {
+                clearTimeout(poll);
+                if (frame) cancelAnimationFrame(frame);
+                frame = 0;
+                for (const id of pointers.keys()) forgetPointer(id);
+                originalStandby.removeEventListener('pointerdown', onDown);
+                originalStandby.removeEventListener('click', onLinkClick);
+                originalStandby.removeEventListener('focusout', scheduleMount);
+                document.removeEventListener('pointerup', onEnd, true);
+                document.removeEventListener('pointercancel', onEnd, true);
+            };
             const unavailable = () => {
                 const activeStandby = originalStandby.isConnected ? originalStandby : standby;
                 if (!activeStandby.isConnected) container.replaceChildren(activeStandby);
@@ -143,28 +202,64 @@
                 delete container.dataset.cosmosRenderer;
                 container.dataset.mapStartupState = 'unavailable';
                 activeStandby.dataset.mapStartupState = 'unavailable';
-                const status = activeStandby.querySelector('[data-map-startup-status]');
-                if (status) status.textContent = 'The interactive projection did not start. You can still use the original source catalogues below.';
+                const field = activeStandby.querySelector('[data-map-startup-status]');
+                if (field) field.textContent = 'The interactive projection did not start. You can still use the original source catalogues below.';
             };
-            const tryProjection = () => {
-                const remaining = deadline - performance.now();
-                if (remaining <= 0) { unavailable(); return; }
-                if (typeof window.starMaps !== 'function') {
-                    setTimeout(tryProjection, Math.min(250, remaining));
+            function mountWhenSafe() {
+                if (settled || pointers.size) return;
+                if (failed) {
+                    settled = true;
+                    closeListeners();
+                    unavailable();
                     return;
                 }
+                if (!factory) return;
+                if (originalStandby.contains(document.activeElement)) {
+                    announce('The projection is ready. The map opens when you leave the source links.');
+                    return;
+                }
+                settled = true;
+                closeListeners();
                 let view;
                 try {
-                    view = window.starMaps();
+                    view = factory.call(window);
                     const canvas = view?.createCanvas?.(container);
                     if (!(canvas instanceof HTMLCanvasElement) || !container.contains(canvas)) throw Error('Projection canvas unavailable');
                 } catch {
                     try { view?.destroy?.(); } catch { /* Keep the catalogue links even after a partial setup. */ }
                     unavailable();
                 }
-            };
-            tryProjection();
-        });
+            }
+
+            originalStandby.addEventListener('pointerdown', onDown, { passive: true });
+            originalStandby.addEventListener('click', onLinkClick, { passive: true });
+            originalStandby.addEventListener('focusout', scheduleMount);
+            document.addEventListener('pointerup', onEnd, { capture: true, passive: true });
+            document.addEventListener('pointercancel', onEnd, { capture: true, passive: true });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const year = document.getElementById('star-maps-year');
+                if (year) year.textContent = String(new Date().getFullYear());
+                // Changing wrapping text during a press could move its target.
+                if (!pointers.size) announce('Starting the local projection. The source catalogues are available below.');
+                const deadline = performance.now() + 2000;
+                const tryProjection = () => {
+                    const remaining = deadline - performance.now();
+                    if (remaining <= 0) {
+                        failed = true;
+                        mountWhenSafe();
+                        return;
+                    }
+                    if (typeof window.starMaps !== 'function') {
+                        poll = setTimeout(tryProjection, Math.min(250, remaining));
+                        return;
+                    }
+                    factory = window.starMaps;
+                    mountWhenSafe();
+                };
+                tryProjection();
+            }, { once: true });
+        })();
 </script>
     <script src="pwa-loader.js"></script>
 </body>
