@@ -39,6 +39,10 @@
   <script src="cosmic-music-player.js" defer></script>
   <script src="theme-toggle.js" defer></script>
   <script src="privacy-page.js" defer></script>
+  <style>
+    #privacy-browser-tools[hidden],#storage-check-result[hidden],#privacy-browser-guidance[hidden] {display:none!important;}
+    #storage-check-result[data-inspected] {white-space:pre-line;max-inline-size:50ch;}
+  </style>
 </head>
 <body class="ita-site-refresh ita-site-standard privacy-page">
   <a class="privacy-skip-link" href="#main-content">Skip to privacy information</a>
@@ -70,11 +74,12 @@
           <a href="#privacy-summary"><span>01</span> The short version</a>
           <a href="#policy-contents"><span>02</span> Policy sections</a>
         </nav>
-        <div class="privacy-actions" role="group" aria-label="Privacy tools">
+        <div class="privacy-actions" id="privacy-browser-tools" role="group" aria-label="Privacy tools" hidden>
           <button type="button" id="privacy-print" aria-label="Print or save as PDF">Print / save PDF</button>
           <button type="button" id="privacy-storage-check" aria-label="Inspect browser storage" aria-describedby="storage-check-result">Inspect storage</button>
         </div>
-        <p id="storage-check-result" class="privacy-live" role="status" aria-live="polite">Inspection reads counts and storage estimates only; it never displays stored values.</p>
+        <p id="storage-check-result" class="privacy-live" role="status" aria-live="polite" aria-atomic="true" hidden>Inspection reads counts and storage estimates only; it never displays stored values.</p>
+        <p id="privacy-browser-guidance" class="privacy-live">Use your browser’s Print command to print or save this page as a PDF. To review or clear this site’s storage, open your browser’s site settings. The Browser storage section below explains what can be stored.</p>
       </div>
       <dl class="privacy-hero-facts">
         <div><dt>Effective</dt><dd><time datetime="2026-08-30">30 August 2026</time></dd></div>
