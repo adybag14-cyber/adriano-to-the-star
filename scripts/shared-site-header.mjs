@@ -32,6 +32,49 @@ export const INSTRUMENT_RAILS = new Set([
     'starsector-login.html', 'offline.html',
 ]);
 
+// These older copies were verified as redundant native tab stops for the same
+// main landmark. Do not remove a distinct shortcut, altered wording/semantics,
+// or a duplicate class alone. Home and Projects keep their own source controls.
+const duplicateMainSkip = new Map([
+    ['privacy-skip-link', 'Skip to privacy information'],
+    ['visually-hidden', 'Skip to stellar map'],
+    ['tracker-skip-link', 'Skip to stellar tracker'],
+]);
+
+export function removeRedundantMainSkips(html) {
+    // This is a deliberately narrow source rewrite, not a general HTML parser.
+    // Keep the original offsets while excluding script, inert and literal text.
+    const literal = /<!--[\s\S]*?-->|<(script|style|template|textarea|title|noscript|pre|code)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+    const markup = html.replace(literal, whole => whole.replace(/[^\r\n]/g, ' '));
+    const first = markup.match(/<body\b[^>]*>\s*<a class="ita-skip-link" href="(#[a-z][\w.:-]*)">Skip to main content<\/a>/i);
+    if (!first) return html;
+    const [main, extraMain] = markup.match(/<main\b[^>]*>/gi) ?? [];
+    const id = main?.match(/\sid\s*=\s*(["'])([^"']+)\1/i)?.[2];
+    if (!id || extraMain || first[1] !== '#' + id) return html;
+    if (!/\stabindex\s*=\s*(["'])-1\1/i.test(main)) return html;
+
+    const removals = [];
+    const plainLine = /^[\t ]*<a\b([^<>\r\n]+)>([^<>\r\n]+)<\/a>[\t ]*(?:\r?\n|$)/gim;
+    for (const match of markup.matchAll(plainLine)) {
+        if (match.index <= first.index) continue;
+        const attrs = new Map();
+        const plain = /\s+(class|href)\s*=\s*(["'])([^"']*)\2/gi;
+        const rest = match[1].replace(plain, (whole, name, _, value) => {
+            const key = name.toLowerCase();
+            if (attrs.has(key)) return whole;
+            attrs.set(key, value);
+            return '';
+        });
+        if (rest.trim() || attrs.size !== 2 || attrs.get('href') !== first[1]) continue;
+        if (duplicateMainSkip.get(attrs.get('class')) !== match[2].trim()) continue;
+        removals.push([match.index, match.index + match[0].length]);
+    }
+    for (const [start, end] of removals.reverse()) {
+        html = html.slice(0, start) + html.slice(end);
+    }
+    return html;
+}
+
 export function applyInstrumentRail(html, page, homeHeader) {
     const education = page.path === 'education.html';
     if (!education && !INSTRUMENT_RAILS.has(page.path)) return html;
@@ -73,6 +116,7 @@ function deferAtlasControls(html) {
 }
 
 export function applySharedHeader(html, page, homeHeader) {
+    html = removeRedundantMainSkips(html);
     if (HEADER_EXEMPTIONS.has(page.path) || page.path.startsWith('experimental/')) return deferAtlasControls(html);
     // The source homepage can also be opened directly during design review.
     html = html.replace(/\s*<link\b[^>]*\bdata-source-navigation[^>]*>/gi, '');
