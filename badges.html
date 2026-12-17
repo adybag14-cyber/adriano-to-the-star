@@ -60,6 +60,10 @@
     <link rel="stylesheet" href="pages-styles.css">
     <link rel="stylesheet" href="loader-minimal.css">
     <link rel="stylesheet" href="badges-styles.css">
+    <style>
+        #badges-fallback nav { display:flex; flex-wrap:wrap; gap:.25rem .75rem; }
+        #badges-fallback nav a { display:inline-flex; align-items:center; min-block-size:44px; text-decoration:underline; }
+    </style>
     <link rel="stylesheet" href="theme-styles.css">
     <link rel="stylesheet" href="accessibility-styles.css">
     <link rel="stylesheet" href="i18n-styles.css">
@@ -100,6 +104,13 @@
 
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container">
+                <section id="badges-fallback" class="reputation-card" aria-labelledby="badges-fallback-title">
+                    <h2 id="badges-fallback-title">Local badge progress</h2>
+                    <p>Your badge totals need JavaScript and readable local browser records. If progress doesn’t load, you can still use these site tools.</p>
+                    <nav aria-label="Badges recovery">
+                        <a href="badges.html">Retry Badges</a> <a href="database.html">World Database</a> <a href="projects.html">Projects</a>
+                    </nav>
+                </section>
                 <div id="reputation-summary"></div>
             </div>
         </section>

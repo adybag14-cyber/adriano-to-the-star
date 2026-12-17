@@ -1,11 +1,76 @@
 /** Browser-local achievement catalogue and progress calculator. */
 (function () {
   'use strict';
-  const readArray = key => {
+  const known = value => ({ value, state: 'known' });
+  const partial = value => ({ value, state: 'partial' });
+  const unavailable = () => ({ value: 0, state: 'unavailable' });
+  const readList = key => {
     try {
-      const value = JSON.parse(localStorage.getItem(key) || '[]');
-      return Array.isArray(value) ? value : [];
-    } catch { return []; }
+      const raw = localStorage.getItem(key);
+      if (raw === null) return [];
+      const value = JSON.parse(raw);
+      return Array.isArray(value) ? value : null;
+    } catch { return null; }
+  };
+  const shape = (key, valid) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return known(0);
+      return valid(JSON.parse(raw)) ? known(1) : unavailable();
+    } catch { return unavailable(); }
+  };
+  const idOf = item => {
+    const id = typeof item === 'string' || typeof item === 'number' ? item :
+      item && typeof item === 'object' && !Array.isArray(item) ?
+        item.recordId || item.planet?.kepoi_name || item.kepid || item.id || item.name : null;
+    if (typeof id === 'string' && id.trim()) return id;
+    if (typeof id === 'number' && Number.isFinite(id)) return String(id);
+    return null;
+  };
+  function readWorlds() {
+    const ids = new Set();
+    let observed = 0, incomplete = false;
+    for (const key of ['planet-claims', 'planet_favorites', 'favorites', 'saved-planets']) {
+      const rows = readList(key);
+      if (!rows) { incomplete = true; continue; }
+      observed++;
+      for (const row of rows) {
+        const id = idOf(row);
+        if (id === null) incomplete = true;
+        else ids.add(id);
+      }
+    }
+    return !observed ? unavailable() : incomplete ? partial(ids.size) : known(ids.size);
+  }
+  function readInteractions() {
+    const rows = readList('planet-trends');
+    if (!rows) return unavailable();
+    const valid = rows.filter(item => item && typeof item === 'object' && !Array.isArray(item)).length;
+    return valid === rows.length ? known(valid) : partial(valid);
+  }
+  function readProfile() {
+    if (typeof window.authManager?.getCurrentUser !== 'function') return null;
+    try {
+      // Keep identity decisions with the auth manager; do not parse or copy a
+      // session record here. A present-but-unreported session is unknown.
+      const current = window.authManager.getCurrentUser();
+      if (current && ((typeof current.id === 'string' && current.id) ||
+          (typeof current.id === 'number' && current.id && Number.isFinite(current.id)))) {
+        return { id: String(current.id), present: true };
+      }
+      return !current && localStorage.getItem('ita_local_session_v1') === null ? { id: 'guest', present: false } : null;
+    } catch { return null; }
+  }
+  const newsletterFormat = value => Boolean(value && Array.isArray(value.categories) &&
+    value.categories.length && value.categories.every(topic => typeof topic === 'string' && topic.trim()));
+  const base64Format = text => typeof text === 'string' && text.length >= 24 && text.length % 4 === 0 &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(text);
+  const notebookFormat = value => Boolean(value && value.version === 2 && value.iterations === 600000 &&
+    typeof value.salt === 'string' && /^[A-Za-z0-9+/]{22}==$/.test(value.salt) &&
+    typeof value.iv === 'string' && /^[A-Za-z0-9+/]{16}$/.test(value.iv) && base64Format(value.ciphertext));
+  const gpuInterface = () => {
+    try { return known(Number(typeof navigator.gpu?.requestAdapter === 'function')); }
+    catch { return unavailable(); }
   };
   const catalogue = [
     ['first-world', 'First World', 'Save or claim one exoplanet.', '🪐', 'exploration', 1, 'worlds'],
@@ -15,8 +80,8 @@
     ['ten-interactions', 'Persistent Observer', 'Record ten local planet interactions.', '🔭', 'learning', 10, 'interactions'],
     ['local-profile', 'Mission Identity', 'Create a browser-local profile.', '👤', 'platform', 1, 'profile'],
     ['newsletter-plan', 'Signal Planner', 'Save a browser-local newsletter preference plan.', '📡', 'platform', 1, 'newsletter'],
-    ['encrypted-vault', 'Cipher Officer', 'Create a browser-local encrypted notebook.', '🔐', 'platform', 1, 'vault'],
-    ['webgpu-ready', 'GPU Navigator', 'Open the catalogue in a WebGPU-capable browser.', '✨', 'technology', 1, 'webgpu']
+    ['encrypted-vault', 'Cipher Officer', 'An encrypted notebook record exists in this browser. This does not check whether it unlocks.', '🔐', 'platform', 1, 'vault'],
+    ['webgpu-ready', 'WebGPU Interface', 'This browser exposes the WebGPU interface. No catalogue visit, rendering or hardware capability is checked.', '✨', 'technology', 1, 'webgpu']
   ].map(([id, name, description, icon, category, target, metric]) => ({ id, name, description, icon, category, target, metric }));
 
   // Hand-drawn marks echo the route's engraving, without animation or extra assets.
@@ -49,48 +114,76 @@
       addEventListener('ita:auth-changed', () => this.render());
     }
     metrics() {
-      const user = window.authManager?.getCurrentUser?.() || null;
-      const userId = user?.id || 'guest';
+      const profile = readProfile();
       return {
-        worlds: new Set([...readArray('planet-claims'), ...readArray('planet_favorites'), ...readArray('favorites'), ...readArray('saved-planets')].map(item => typeof item === 'string' || typeof item === 'number' ? String(item) : item.recordId || item.planet?.kepoi_name || item.kepid || item.id || item.name).filter(Boolean)).size,
-        interactions: readArray('planet-trends').length,
-        profile: Number(Boolean(user)),
-        newsletter: Number(Boolean(localStorage.getItem('ita_newsletter_preferences_v2'))),
-        vault: Number(Boolean(localStorage.getItem(`ita_encrypted_notebook_v2:${userId}`))),
-        webgpu: Number(Boolean(navigator.gpu))
+        worlds: readWorlds(),
+        interactions: readInteractions(),
+        profile: profile ? known(Number(profile.present)) : unavailable(),
+        newsletter: shape('ita_newsletter_preferences_v2', newsletterFormat),
+        vault: profile ? shape(`ita_encrypted_notebook_v2:${profile.id}`, notebookFormat) : unavailable(),
+        webgpu: gpuInterface()
       };
     }
     render() {
       const metrics = this.metrics();
-      const progress = catalogue.map(badge => ({ ...badge, value: metrics[badge.metric] || 0, earned: (metrics[badge.metric] || 0) >= badge.target }));
+      const progress = catalogue.map(badge => {
+        const metric = metrics[badge.metric];
+        return { ...badge, ...metric, earned: metric.value >= badge.target };
+      });
       const earned = progress.filter(item => item.earned).length;
+      const unverified = progress.filter(item => !item.earned && item.state !== 'known').length;
       const summary = document.getElementById('reputation-summary');
       if (!summary.firstElementChild) {
-        summary.innerHTML = `<section class="reputation-card"><div class="reputation-header"><div><h2>Local mission progress</h2><p>Computed on this device; not a public reputation score.</p></div><strong data-earn-count></strong></div><div class="progress-track" role="progressbar" aria-label="Badges earned" aria-valuemin="0"><div class="progress-fill"></div></div><div class="badges-header-actions"><div class="badge-filters" role="group" aria-label="Badge filters"><button type="button" data-badge-filter="all">All</button><button type="button" data-badge-filter="earned">Earned</button><button type="button" data-badge-filter="locked">In progress</button></div><button type="button" id="refresh-badges">Refresh progress</button></div></section>`;
+        summary.innerHTML = `<section class="reputation-card"><div class="reputation-header"><div><h2>Local mission progress</h2><p>Computed on this device; not a public reputation score.</p></div><strong data-earn-count></strong></div><div class="progress-track" role="progressbar" aria-label="Badges earned" aria-valuemin="0"><div class="progress-fill"></div></div><p id="badges-read-status" role="status" hidden></p><div class="badges-header-actions"><div class="badge-filters" role="group" aria-label="Badge filters"><button type="button" data-badge-filter="all">All</button><button type="button" data-badge-filter="earned">Earned</button><button type="button" data-badge-filter="locked">In progress</button></div><button type="button" id="refresh-badges">Refresh progress</button></div></section>`;
         summary.querySelectorAll('[data-badge-filter]').forEach(button => button.addEventListener('click', () => {
           this.filter = button.dataset.badgeFilter;
           this.render();
         }));
         summary.querySelector('#refresh-badges').addEventListener('click', () => this.render());
       }
-      summary.querySelector('[data-earn-count]').textContent = `${earned} / ${catalogue.length} earned`;
+      const readStatus = summary.querySelector('#badges-read-status');
+      const incomplete = Object.values(metrics).some(metric => metric.state !== 'known');
+      readStatus.hidden = !incomplete;
+      readStatus.textContent = unverified
+        ? `${unverified} badge${unverified === 1 ? '' : 's'} could not be verified from the available local data. Refresh to retry.`
+        : incomplete ? 'Some records were unreadable, but the badge states shown here are verified. Refresh to retry.' : '';
+      summary.querySelector('[data-earn-count]').textContent = unverified
+        ? `${earned} verified earned` : `${earned} / ${catalogue.length} earned`;
       const track = summary.querySelector('[role="progressbar"]');
       track.setAttribute('aria-valuemax', String(catalogue.length));
       track.setAttribute('aria-valuenow', String(earned));
+      if (unverified) track.setAttribute('aria-valuetext', `${earned} verified earned; ${unverified} unverified`);
+      else track.removeAttribute('aria-valuetext');
       track.querySelector('.progress-fill').style.width = `${earned / catalogue.length * 100}%`;
       summary.querySelectorAll('[data-badge-filter]').forEach(button => {
         button.setAttribute('aria-pressed', String(this.filter === button.dataset.badgeFilter));
       });
       this.renderBadges(progress);
+      const fallback = document.getElementById('badges-fallback');
+      if (fallback && !fallback.hidden) {
+        if (!fallback.contains(document.activeElement)) fallback.hidden = true;
+        else if (!fallback.dataset.ready) {
+          fallback.dataset.ready = 'true';
+          fallback.querySelector('p').textContent = 'Badge progress is ready below.';
+          const onleave = () => setTimeout(() => {
+            if (fallback.contains(document.activeElement)) return;
+            fallback.hidden = true;
+            fallback.removeEventListener('focusout', onleave);
+          }, 0);
+          fallback.addEventListener('focusout', onleave);
+        }
+      }
     }
     renderBadges(progress) {
-      const visible = progress.filter(item => this.filter === 'all' || (this.filter === 'earned' ? item.earned : !item.earned));
+      const visible = progress.filter(item => this.filter === 'all' || (this.filter === 'earned' ? item.earned : !item.earned && item.state === 'known'));
       const grouped = Map.groupBy ? Map.groupBy(visible, item => item.category) : visible.reduce((map, item) => map.set(item.category, [...(map.get(item.category) || []), item]), new Map());
       const target = document.getElementById('badges-container');
       target.replaceChildren();
       if (!visible.length) {
         const empty = document.createElement('p');
-        empty.textContent = 'No badges match this filter.';
+        empty.textContent = this.filter === 'locked' && progress.some(item => !item.earned && item.state !== 'known')
+          ? 'No verified in-progress badges. Use All to see badges with unavailable progress.'
+          : 'No badges match this filter.';
         target.append(empty);
         return;
       }
@@ -103,7 +196,7 @@
         grid.className = 'badges-grid';
         badges.forEach(badge => {
           const card = document.createElement('article');
-          card.className = `badge-card ${badge.earned ? 'earned' : 'locked'}`;
+          card.className = `badge-card ${badge.earned ? 'earned' : badge.state === 'known' ? 'locked' : 'unverified'}`;
           const icon = document.createElement('div');
           icon.className = 'badge-icon';
           icon.setAttribute('aria-hidden', 'true');
@@ -118,7 +211,10 @@
           description.textContent = badge.description;
           const state = document.createElement('p');
           state.className = 'badge-state';
-          state.textContent = badge.earned ? 'Earned on this device' : `${Math.min(badge.value, badge.target)} of ${badge.target}`;
+          state.textContent = badge.earned ? 'Earned on this device' :
+            badge.state === 'unavailable' ? 'Progress unavailable' :
+            badge.state === 'partial' ? `${badge.value} verified of ${badge.target}; more may be unavailable` :
+            `${badge.value} of ${badge.target}`;
           info.append(name, description, state);
           card.append(icon, info);
           grid.append(card);
