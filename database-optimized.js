@@ -2444,6 +2444,31 @@ class OptimizedDatabase {
         this.renderGeneration = (this.renderGeneration || 0) + 1;
         const renderToken = this.renderGeneration;
 
+        // A pending search can redraw a card just after Details returned focus.
+        // Keep that exact action only while no later interaction claims focus.
+        const active = document.activeElement;
+        const stillOnPage = id => id && pageData.some(planet => this.recordKey(planet) === id);
+        const previous = this.detailsFocusAfterRender;
+        if (previous && (active !== document.body || !stillOnPage(previous.recordId))) previous.cancel();
+        const focusedRecord = active instanceof HTMLButtonElement && active.matches('.details-btn:not(:disabled)')
+            && container.contains(active) ? active.closest('article[data-record-id]')?.dataset.recordId : null;
+        if (stillOnPage(focusedRecord)) {
+            const controller = new AbortController();
+            const pending = { recordId: focusedRecord, opener: active, cancel: () => {
+                controller.abort();
+                if (this.detailsFocusAfterRender === pending) this.detailsFocusAfterRender = null;
+            } };
+            this.detailsFocusAfterRender = pending;
+            const options = { capture: true, passive: true, signal: controller.signal };
+            document.addEventListener('focusin', event => {
+                if (event.target !== document.body) pending.cancel();
+            }, options);
+            document.addEventListener('pointerdown', pending.cancel, options);
+            document.addEventListener('keydown', pending.cancel, options);
+            window.addEventListener('blur', pending.cancel, { signal: controller.signal });
+        }
+        const detailsFocus = this.detailsFocusAfterRender;
+
         if (!this.filteredData.length && (this.reportedMassRange.min !== null || this.reportedMassRange.max !== null)) {
             const notice = document.createElement('section');
             notice.className = 'catalogue-mass-empty';
@@ -2472,6 +2497,7 @@ class OptimizedDatabase {
 
         const grid = container.querySelector('.planets-grid');
         if (!grid) {
+            if (detailsFocus && this.detailsFocusAfterRender === detailsFocus) detailsFocus.cancel();
             this.renderExportTools(pageData);
             this.updatePaginationControls();
             return;
@@ -2597,6 +2623,18 @@ class OptimizedDatabase {
                 grid.insertAdjacentHTML('beforeend', htmlChunk);
             }
 
+            if (detailsFocus && this.detailsFocusAfterRender === detailsFocus
+                && !detailsFocus.opener.isConnected && document.activeElement === document.body) {
+                const card = [...grid.querySelectorAll('article[data-record-id]')]
+                    .find(item => item.dataset.recordId === detailsFocus.recordId);
+                const replacement = card?.querySelector('button.details-btn:not(:disabled)');
+                if (replacement?.getClientRects().length && !replacement.closest('[inert], [hidden]')
+                    && getComputedStyle(replacement).visibility === 'visible' && document.hasFocus()) {
+                    detailsFocus.cancel();
+                    replacement.focus({ preventScroll: true });
+                }
+            }
+
             index = sliceEnd;
 
             if (index < total) {
@@ -2606,6 +2644,7 @@ class OptimizedDatabase {
                     setTimeout(renderBatch, 0);
                 }
             } else {
+                if (detailsFocus && this.detailsFocusAfterRender === detailsFocus) detailsFocus.cancel();
                 this.renderExportTools(pageData);
 
                 this.setupLazyLoading();
