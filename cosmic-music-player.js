@@ -74,6 +74,7 @@
       this.audioBase = new URL('audio/', this.assetBase);
       this.manifestUrl = new URL('audio/manifest.json', this.assetBase);
       this.tracks = FALLBACK_TRACKS.map(track => this.createTrack(...track));
+      this.hasLoadedManifest = false;
       this.currentTrackIndex = 0;
       this.audio = new Audio();
       this.audio.preload = 'metadata';
@@ -182,6 +183,7 @@
           </div>
           <label class="ita-player-loop"><input type="checkbox" id="loop-toggle" data-ita-charge ${this.loop ? 'checked' : ''}> Loop playlist</label>
           <button id="download-track" type="button" aria-label="Download current track">${ICONS.download}<span>Download track</span></button>
+          <div id="playlist-source-status" role="status" aria-label="Playlist source" aria-live="polite" aria-atomic="true" style="font-size:0.78rem;line-height:1.4"></div>
           <div id="playlist-container" role="group" aria-label="Cosmic Playlist tracks"></div>
         </div>`;
       // Apply the initial compact state before insertion so a mobile visitor
@@ -306,6 +308,8 @@
           [nextIndex] = matches;
         }
         this.tracks = tracks;
+        this.hasLoadedManifest = true;
+        this.setPlaylistNotice('');
         this.currentTrackIndex = nextIndex;
         if (changed) this.renderPlaylist();
         this.updateTrackUi();
@@ -315,7 +319,9 @@
           this.loadTrack({ autoplay: this.pendingAutoplay, restoreTime: this.restoreTime });
         }
       } catch {
-        this.setStatus('Using the built-in playlist');
+        this.setPlaylistNotice(this.hasLoadedManifest
+          ? 'Playlist update unavailable. Keeping the last loaded list.'
+          : 'Playlist update unavailable. Using the built-in list.');
       }
     }
 
@@ -564,6 +570,11 @@
     updateDuration() {
       if (this.$('duration')) this.$('duration').textContent = this.formatTime(this.audio.duration);
       this.updateProgress();
+    }
+
+    setPlaylistNotice(message) {
+      const notice = this.$('playlist-source-status');
+      if (notice && notice.textContent !== message) notice.textContent = message;
     }
 
     setStatus(message, error = false) {
