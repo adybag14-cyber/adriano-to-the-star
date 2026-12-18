@@ -356,6 +356,8 @@
           else status.textContent = 'Could not load that language. Try again.';
         });
         option.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' && (event.defaultPrevented || event.isComposing ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
           let target = index;
           if (event.key === 'ArrowDown') target = (index + 1) % options.length;
           else if (event.key === 'ArrowUp') target = (index - 1 + options.length) % options.length;
