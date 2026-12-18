@@ -28,7 +28,7 @@
   font: 700 0.82rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   text-decoration: none;
   transform: translateY(-160%);
-  transition: transform 160ms ease;
+  transition: none;
 }
 
 .ita-skip-link:focus {
