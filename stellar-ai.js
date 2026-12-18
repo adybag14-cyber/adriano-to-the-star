@@ -78,6 +78,7 @@
       document.getElementById('send-btn')?.addEventListener('click', () => this.sendMessage());
       input?.addEventListener('input', () => { this.hasChosenOrTyped = true; this.updateCharCount(); });
       input?.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.sendMessage(); }
       });
       document.getElementById('new-chat-btn')?.addEventListener('click', () => this.createNewChat());
