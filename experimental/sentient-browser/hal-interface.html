@@ -9,6 +9,9 @@
   <script src="voice-bridge.js" defer data-cfasync="false"></script>
 <style>
     body.signal-console .console-layout { grid-template-columns:minmax(0,1.65fr) minmax(0,.72fr); }
+    @media (min-width:761px) and (max-width:960px) {
+      body.signal-console .console-layout { grid-template-columns:minmax(0,1.65fr) minmax(min(100%,7rem),.72fr); }
+    }
     body.signal-console .hal-local-default {
       display:inline-block;margin:0 0 .8rem;padding:.36rem .64rem;
       color:var(--return);border:1px solid currentColor;border-radius:.23rem;
