@@ -104,6 +104,7 @@
       buttons.forEach((button, index) => {
         button.addEventListener('click', () => activate(button));
         button.addEventListener('keydown', event => {
+          if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
           event.preventDefault();
           let next = index;
