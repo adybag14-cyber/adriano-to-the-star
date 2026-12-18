@@ -64,6 +64,16 @@
         .hero-metrics { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 3rem; }
         .metric-card { flex: 1 1 220px; padding: 1.5rem; border-radius: 12px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(103, 232, 249, 0.3); }
         .metric-value { font-size: 2rem; font-weight: bold; color: #67e8f9; }
+        .swot-analysis { container: swot-analysis / inline-size; }
+        .swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @container swot-analysis (width < 22.5rem) {
+            .swot-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        @supports not (container-type: inline-size) {
+            @media (max-width: 27.5rem) {
+                .swot-grid { grid-template-columns: minmax(0, 1fr); }
+            }
+        }
     </style>
     <!-- MASTER MEGA-ENGINE ARCHITECTURE -->
     <script src="universal-simulation-hub.js"></script>
@@ -129,9 +139,9 @@
             </table>
         </section>
 
-        <section class="about-section" style="margin-top: 2rem;">
+        <section class="about-section swot-analysis" style="margin-top: 2rem;">
             <h2 class="section-title" style="color: #67e8f9;">SWOT Analysis</h2>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="swot-grid">
                 <div style="background: rgba(34, 197, 94, 0.1); padding: 1.5rem; border-radius: 10px;">
                     <h3 style="color: #4ade80;">Strengths</h3>
                     <p>High volume of PLHIV in Southern Africa; alignment with global elimination goals (UNAIDS 95-95-95); centralized tenders.</p>
