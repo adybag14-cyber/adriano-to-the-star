@@ -27,6 +27,20 @@
 .stellar-ai-page #stellar-utility-dock #theme-toggle-btn { position:relative !important; inset:auto !important; }
 .stellar-ai-page #stellar-utility-dock .ita-language-switcher { order: 1; }
 .stellar-ai-page #stellar-utility-dock .ita-language-toggle { -webkit-tap-highlight-color: transparent; }
+/* The routed Theme chooser can use the viewport without altering the dock reveal. */
+.stellar-ai-page #stellar-utility-dock #theme-selector-menu:popover-open {
+    --stellar-theme-top: calc(max(76px, var(--site-header-height, 76px), env(safe-area-inset-top)) + 12px);
+    --stellar-theme-edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    position: fixed;
+    inset-block: var(--stellar-theme-top) auto;
+    inset-inline: auto var(--stellar-theme-edge);
+    margin: 0;
+    box-sizing: border-box;
+    max-inline-size: calc(100vw - 2 * var(--stellar-theme-edge));
+    max-block-size: calc(100dvh - var(--stellar-theme-top) - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
 /* Keep the dock controls in flow, but give the chooser a viewport-sized
    surface below the sticky site header even when the dock has scrolled. */
 .stellar-ai-page #stellar-utility-dock .ita-language-menu {

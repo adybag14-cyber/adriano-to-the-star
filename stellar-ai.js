@@ -111,9 +111,33 @@
           dock.querySelector(selector + '[aria-expanded="true"]')?.click();
         }
       });
+      let themePanelObserver;
+      const useViewportForTheme = (container) => {
+        if (!container || themePanelObserver || typeof container.showPopover !== 'function' ||
+            typeof container.hidePopover !== 'function' || !CSS.supports('selector(:popover-open)')) return;
+        const sync = () => {
+          const trigger = container.querySelector('#theme-toggle-btn');
+          const panel = container.querySelector('#theme-selector-menu');
+          if (!panel) return;
+          if (panel.hidden || trigger?.getAttribute('aria-expanded') !== 'true') {
+            if (panel.matches(':popover-open')) panel.hidePopover();
+            panel.removeAttribute('popover');
+          } else if (!panel.matches(':popover-open')) {
+            panel.setAttribute('popover', 'manual');
+            try { panel.showPopover(); }
+            catch { panel.removeAttribute('popover'); }
+          }
+        };
+        themePanelObserver = new MutationObserver(sync);
+        themePanelObserver.observe(container, {
+          subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-expanded']
+        });
+        sync();
+      };
       const mount = () => {
         const controls = ['.ita-language-switcher', '#theme-toggle-container', '#cosmic-music-player'].map(selector => document.querySelector(selector));
         controls.filter(Boolean).forEach(control => { if (control.parentElement !== dock) dock.append(control); });
+        useViewportForTheme(controls[1]);
         return controls.every(Boolean);
       };
       if (mount()) return;
