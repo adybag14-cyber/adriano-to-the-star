@@ -29,10 +29,15 @@
     document.addEventListener('pointerdown', event => {
         if (menu?.open && !menu.contains(event.target)) menu.open = false;
     }, { passive: true });
+    const adjacentUtility = '.ita-language-toggle,#theme-toggle-btn,#minimize-player,[data-atlas-trigger]';
+    const closeMenuForUtility = utility => {
+        if (menu?.open && utility && !menu.contains(utility)) menu.open = false;
+    };
     let coordinating = false;
     header.addEventListener('click', event => {
         if (coordinating) return;
         if (event.target.closest('.mobile-menu nav a') && menu) menu.open = false;
+        closeMenuForUtility(event.target.closest(adjacentUtility));
         // Three independent, native controls share this edge of the viewport.
         // Keep at most one panel there without changing sound playback.
         coordinating = true;
@@ -51,6 +56,10 @@
         }
     }, true);
     header.addEventListener('keydown', (event) => {
+        // The language chooser handles Enter and Space itself, without a click.
+        if (event.key === 'Enter' || event.key === ' ') {
+            closeMenuForUtility(event.target.closest('.ita-language-toggle[aria-expanded="true"]'));
+        }
         if (event.key !== 'Escape') return;
         if (menu?.open) {
             menu.open = false;
