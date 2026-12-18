@@ -176,6 +176,21 @@
     outline: none;
 }
 
+/* Give the long native options a full row on the smallest layouts. */
+@media (max-width: 344px) {
+    .marketplace-filters > .filter-group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: .4rem;
+    }
+    .marketplace-filters > .filter-group > :is(#filter-select, #sort-select) {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-inline-size: 0;
+    }
+}
+
 .listings-container {
     min-height: 400px;
 }
