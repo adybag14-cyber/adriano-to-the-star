@@ -373,16 +373,17 @@ class InteractiveStarMaps {
                     </div>
                 </div>
                 <p id="stellar-map-announcer" class="visually-hidden" aria-live="polite"></p>
-                <dialog id="stellar-map-tutorial-dialog" class="stellar-map-tutorial-dialog" aria-labelledby="stellar-map-tutorial-title" aria-describedby="stellar-map-tutorial-copy">
+                <dialog id="stellar-map-tutorial-dialog" class="stellar-map-tutorial-dialog" aria-labelledby="stellar-map-tutorial-title" aria-describedby="stellar-map-tutorial-count stellar-map-tutorial-copy">
                     <form method="dialog">
                         <div class="stellar-map-tutorial-progress" aria-hidden="true"><span id="stellar-map-tutorial-meter"></span></div>
                         <p class="stellar-map-eyebrow">ASTROMETRY FIELD LAB · <span id="stellar-map-tutorial-count">1 / 5</span></p>
                         <h2 id="stellar-map-tutorial-title">Read the reference frame</h2>
                         <p id="stellar-map-tutorial-copy"></p>
+                        <span id="stellar-map-tutorial-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
                         <div class="stellar-map-tutorial-actions">
                             <button id="stellar-map-tutorial-back" class="stellar-map-button" type="button">Previous</button>
                             <button class="stellar-map-button" value="cancel">Close</button>
-                            <button id="stellar-map-tutorial-next" class="stellar-map-button stellar-map-button-primary" type="button" data-ita-charge data-star-map-tutorial-charge>Next</button>
+                            <button id="stellar-map-tutorial-next" class="stellar-map-button stellar-map-button-primary" type="button" autofocus data-ita-charge data-star-map-tutorial-charge><span id="stellar-map-tutorial-next-label" data-i18n="common.next">Next</span></button>
                         </div>
                     </form>
                 </dialog>
@@ -654,8 +655,10 @@ class InteractiveStarMaps {
         this.tutorialStep = 0;
         this.renderTutorial();
         if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-        requestAnimationFrame(() => dialog.querySelector('#stellar-map-tutorial-next')?.focus());
+        else {
+            dialog.setAttribute('open', '');
+            dialog.querySelector('#stellar-map-tutorial-next')?.focus({ preventScroll: true });
+        }
     }
 
     changeTutorialStep(delta) {
@@ -668,6 +671,10 @@ class InteractiveStarMaps {
             return;
         }
         this.tutorialStep = Math.max(0, next);
+        const previous = this.container?.querySelector('#stellar-map-tutorial-back');
+        if (this.tutorialStep === 0 && previous && document.activeElement === previous) {
+            this.container.querySelector('#stellar-map-tutorial-next')?.focus({ preventScroll: true });
+        }
         this.renderTutorial();
     }
 
@@ -678,7 +685,17 @@ class InteractiveStarMaps {
         set('stellar-map-tutorial-title', step.title);
         set('stellar-map-tutorial-copy', step.copy);
         set('stellar-map-tutorial-count', `${this.tutorialStep + 1} / ${steps.length}`);
-        set('stellar-map-tutorial-next', this.tutorialStep === steps.length - 1 ? 'Finish' : 'Next');
+        set('stellar-map-tutorial-status', `Step ${this.tutorialStep + 1} of ${steps.length}: ${step.title}`);
+        const label = this.container?.querySelector('#stellar-map-tutorial-next-label');
+        if (label) {
+            if (this.tutorialStep === steps.length - 1) {
+                label.removeAttribute('data-i18n');
+                label.textContent = 'Finish';
+            } else {
+                label.setAttribute('data-i18n', 'common.next');
+                label.textContent = window.i18n?.()?.t?.('common.next') ?? 'Next';
+            }
+        }
         const meter = this.container?.querySelector('#stellar-map-tutorial-meter');
         if (meter) meter.style.width = `${((this.tutorialStep + 1) / steps.length) * 100}%`;
         const back = this.container?.querySelector('#stellar-map-tutorial-back');
