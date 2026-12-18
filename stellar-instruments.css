@@ -1102,3 +1102,26 @@ body[data-stellar-page="star-maps"] .stellar-map-status::before { background:var
     border-radius:4px;
   }
 }
+
+/* Let these two compact instrument rails form a second row when their
+   controls need more room. Keep their menus beneath the rendered rail. */
+@media (max-width: 660px) {
+  body:is([data-stellar-page="brotli2-memory-profiler"], [data-stellar-page="galaxy-object-trading"]) > .stellar-rail[data-instrument-rail] {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--site-header-height);
+    row-gap: 0;
+  }
+  body:is([data-stellar-page="brotli2-memory-profiler"], [data-stellar-page="galaxy-object-trading"]) > .stellar-rail[data-instrument-rail] :is(.ita-language-menu, #theme-selector-menu) {
+    position: absolute !important;
+    inset: calc(100% + 1px) var(--nav-edge) auto auto !important;
+    max-block-size: min(550px, calc(100dvh - 120px));
+    overflow-y: auto;
+  }
+}
+
+/* This breadcrumb has a higher stacking layer than ordinary controls.
+   Restore the rail's own instrument layer only for its open language list. */
+body[data-stellar-page="galaxy-object-trading"] > .stellar-rail[data-instrument-rail]:has(.ita-language-switcher.is-open > .ita-language-toggle[aria-expanded="true"]) {
+  z-index: 9900;
+}
