@@ -188,3 +188,24 @@ body.database-page #planet-details-modal .ita-legacy-details-grid {
 @media (max-width:360px) {
   body.database-page #observatory-evidence-dialog.ita-has-later-disposition > header { padding-block-end:.875rem; }
 }
+
+/* Keep the full catalogue status next to its illustration on compact cards. */
+@media (max-width: 348px) {
+  body.database-page .ita-card-visual > .ita-card-state {
+    min-inline-size: 0;
+  }
+
+  body.database-page .ita-card-state > :is(.ita-status, .ita-availability) {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  body.database-page .ita-card-state > .ita-status {
+    padding: 2px 7px;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
