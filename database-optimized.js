@@ -588,9 +588,9 @@ class OptimizedDatabase {
         } catch (error) {
             // A degraded catalogue must be visible, not mistaken for a complete result.
             console.warn('Multi-archive catalogue unavailable; using the checked-in Kepler snapshot:', error.message);
-            await this.loadLargeDataset();
-            this.allData = this.largeDatasetLoader?.largeDataset || [];
-            if (!this.allData.length) throw new Error('Neither catalogue snapshot could be loaded.');
+            const fallbackRecords = await this.loadLargeDataset();
+            if (!fallbackRecords?.length) throw new Error('Neither catalogue snapshot could be loaded.');
+            this.allData = fallbackRecords;
             this.catalogueSummary = { source: 'kepler', date: null };
             const status = document.getElementById('observatory-catalogue-controls');
             if (status) {
@@ -620,7 +620,7 @@ class OptimizedDatabase {
      * 
      * @private
      * @async
-     * @returns {Promise<void>}
+     * @returns {Promise<Array|null>}
      * @throws {Error} If loading times out after 10 seconds
      */
     async loadLargeDataset() {
@@ -636,7 +636,7 @@ class OptimizedDatabase {
             this.largeDatasetLoader = new Loader();
         } else {
             console.info('Large optional dataset loader is unavailable; the bundled Kepler catalog remains active.');
-            return;
+            return null;
         }
 
         // Add timeout to prevent hanging (10 seconds max)
@@ -651,10 +651,10 @@ class OptimizedDatabase {
                 const loadPromise = this.largeDatasetLoader.loadLargeDataset(filePath);
                 const largeData = await Promise.race([loadPromise, timeoutPromise]);
 
-                if (largeData && largeData.length > 0) {
+                if (Array.isArray(largeData) && largeData.length > 0) {
                     console.log(`✅ Successfully loaded ${largeData.length.toLocaleString()} exoplanets from large dataset`);
                     this.largeDatasetLoaded = true;
-                    return;
+                    return largeData;
                 }
             } catch (error) {
                 // File not found or timeout, try next path
@@ -669,6 +669,7 @@ class OptimizedDatabase {
         }
 
         console.log('⚠️ Large dataset file not found or timed out. Using Kepler data only.');
+        return null;
     }
 
     // Merge datasets, avoiding duplicates
