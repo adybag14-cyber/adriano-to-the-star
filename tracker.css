@@ -50,6 +50,7 @@ html { scroll-behavior: smooth; }
   min-height: 72px;
   margin: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
@@ -81,6 +82,8 @@ html { scroll-behavior: smooth; }
 .tracker-nav-shell nav :is(a, button):hover { color: var(--tracker-text) !important; }
 
 .tracker-page main, .tracker-page .ita-breadcrumb { width: min(1360px, calc(100% - 32px)); }
+/* Keep native fragment landing stable while the tall catalogue reveal scales. */
+body.tracker-page #tracker-react-root.ita-reveal-ready { transform-origin: center top; }
 .tracker-hero {
   margin: 1.2rem 0;
   padding: clamp(1.6rem, 5vw, 4rem);
@@ -301,6 +304,8 @@ html { scroll-behavior: smooth; }
 .tracker-facility small, .tracker-archive-update { color: var(--tracker-muted); font-size: 0.72rem; }
 
 .tracker-provenance { padding: 1rem; }
+/* Let the scientific notes reflow without changing their type scale. */
+:is(.tracker-methods-intro, .tracker-provenance) { overflow-wrap: anywhere; }
 .tracker-snapshot-badge { padding: 0.45rem 0.7rem; color: var(--tracker-lime); font: 700 0.7rem/1.4 "DM Mono", monospace; border: 1px solid rgba(190, 242, 100, 0.3); border-radius: 999px; background: rgba(54, 83, 20, 0.18); }
 .tracker-method-grid, .tracker-sources { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
 .tracker-method-grid article, .tracker-sources article, .tracker-coordinate-note { padding: 1rem; border: 1px solid var(--tracker-line); border-radius: 16px; background: rgba(3, 8, 21, 0.58); }
