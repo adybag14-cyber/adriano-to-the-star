@@ -88,6 +88,7 @@
 
   function Tutorial({ open, onClose }) {
     const dialogRef = useRef(null);
+    const primaryRef = useRef(null);
     const [step, setStep] = useState(0);
     const steps = [
       { title: 'Read the frame', text: 'The Sun is the origin. Positions use a heliocentric equatorial teaching frame in parsecs. The rings mark 5 pc intervals; this is orientation, not spacecraft navigation.' },
@@ -96,31 +97,48 @@
       { title: 'Verify provenance', text: 'Every record identifies its source. Numerical planet data comes from the NASA Exoplanet Archive snapshot; nearby landmark context links to Gaia GCNS and CNS5.' }
     ];
 
-    useEffect(() => {
+    useLayoutEffect(() => {
       const dialog = dialogRef.current;
       if (!dialog) return;
-      if (open && !dialog.open) { setStep(0); dialog.showModal(); }
-      if (!open && dialog.open) dialog.close();
-    }, [open]);
+      if (!open) {
+        if (dialog.open) dialog.close();
+        if (step !== 0) setStep(0);
+      } else if (!dialog.open && step === 0) {
+        // Set native dialog autofocus before opening; do not schedule a focus change.
+        primaryRef.current?.setAttribute('autofocus', '');
+        dialog.showModal();
+      }
+    }, [open, step]);
+
+    const stepBack = event => {
+      if (step === 1 && document.activeElement === event.currentTarget) {
+        primaryRef.current?.focus({ preventScroll: true });
+      }
+      setStep(value => Math.max(0, value - 1));
+    };
+    const last = step === steps.length - 1;
+    const announcement = `Step ${step + 1} of ${steps.length}: ${steps[step].title}`;
 
     return h('dialog', {
       ref: dialogRef,
       className: 'tracker-tutorial',
       'aria-labelledby': 'tracker-tutorial-title',
+      'aria-describedby': 'tracker-tutorial-copy',
       onCancel: event => { event.preventDefault(); onClose(); },
-      onClose
+      onClose: event => { if (!event.currentTarget.open) onClose(); }
     },
       h('div', { className: 'tracker-tutorial-progress', 'aria-label': `Tutorial step ${step + 1} of ${steps.length}` },
         steps.map((_, index) => h('span', { key: index, className: index <= step ? 'is-active' : '', 'aria-hidden': 'true' }))
       ),
       h('p', { className: 'tracker-overline' }, `FIELD TUTORIAL · ${String(step + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`),
       h('h2', { id: 'tracker-tutorial-title' }, steps[step].title),
-      h('p', null, steps[step].text),
+      h('p', { id: 'tracker-tutorial-copy' }, steps[step].text),
+      h('span', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true',
+        style: { position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 } }, announcement),
       h('div', { className: 'tracker-tutorial-actions' },
-        h('button', { type: 'button', disabled: step === 0, onClick: () => setStep(value => value - 1) }, 'Previous'),
-        step < steps.length - 1
-          ? h('button', { type: 'button', className: 'is-primary', onClick: () => setStep(value => value + 1) }, 'Next')
-          : h('button', { type: 'button', className: 'is-primary', onClick: onClose }, 'Begin analysis')
+        h('button', { type: 'button', disabled: step === 0, onClick: stepBack }, 'Previous'),
+        h('button', { ref: primaryRef, type: 'button', className: 'is-primary', onClick: last ? onClose : () => setStep(value => Math.min(steps.length - 1, value + 1)) },
+          last ? h('span', { key: 'begin' }, 'Begin analysis') : h('span', { key: 'next', 'data-i18n': 'common.next' }, 'Next'))
       ),
       h('button', { type: 'button', className: 'tracker-dialog-close', onClick: onClose, 'aria-label': 'Close tutorial' }, '×')
     );
