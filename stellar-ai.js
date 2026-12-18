@@ -64,10 +64,30 @@
       const menu = document.querySelector('header[data-shared-site-header] details.mobile-menu');
       const dockControls = ['.ita-language-toggle', '#theme-toggle-btn', '#minimize-player'];
       const closeNavigation = () => { if (menu?.open) menu.open = false; };
+      const dismissOtherChooser = (opener) => {
+        if (opener?.getAttribute('aria-expanded') !== 'false') return;
+        if (opener.matches('.ita-language-toggle')) {
+          if (dock.querySelector('#theme-toggle-btn[aria-expanded="true"]')) {
+            window.themeToggle?.()?.hideThemeSelector?.();
+          }
+        } else if (opener.matches('#theme-toggle-btn')) {
+          // This follows the language toggle's existing close path without
+          // moving focus or applying a language.
+          dock.querySelector('.ita-language-toggle[aria-expanded="true"]')?.click();
+        }
+      };
       dock.addEventListener('click', event => {
         if (event.isTrusted && !event.defaultPrevented && event.target.closest(dockControls.join(','))) {
           closeNavigation();
+          dismissOtherChooser(event.target.closest('.ita-language-toggle, #theme-toggle-btn'));
         }
+      }, { capture: true });
+      dock.addEventListener('keydown', event => {
+        // Language handles these keys directly; Theme uses native click.
+        if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.repeat ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            (event.key !== 'Enter' && event.key !== ' ')) return;
+        dismissOtherChooser(event.target.closest('.ita-language-toggle'));
       }, { capture: true });
       dock.addEventListener('keydown', event => {
         if (!event.isTrusted) return;
