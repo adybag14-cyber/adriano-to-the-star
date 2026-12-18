@@ -65,7 +65,11 @@
             .monitor-tools { width:100%; }
             body[data-stellar-page="monitor"] main.monitor-shell { padding-block-start:1.88rem; }
             body[data-stellar-page="monitor"] main.monitor-shell .monitor-copy { margin-top:.67rem; }
-            .monitor-refresh { width:auto; flex:0 0 auto; }
+            .monitor-refresh { width:auto; flex:0 0 auto; max-inline-size:100%; }
+            body[data-stellar-page="monitor"] main.monitor-shell .monitor-tools .monitor-refresh {
+                /* The shared coarse-pointer button rule marks its padding important. */
+                padding-inline:min(1rem,max(.25rem,calc((100% - 4.55em - 2px) / 2))) !important;
+            }
             .monitor-timestamp { padding-inline:.08rem; }
         }
         @media(forced-colors:active) {
