@@ -1357,6 +1357,7 @@ class OptimizedDatabase {
                 <div id="nl-query-context" style="min-height: 1.1rem; font-size: 0.85rem; color: rgba(186, 148, 79, 0.9); opacity: 0; visibility: hidden; margin-bottom: 0.5rem;"></div>
                 
                 <div id="filter-buttons"></div>
+                <p id="catalogue-radius-coverage-note" role="status" aria-atomic="true" style="margin:0; font-size:.95rem; line-height:1.5; overflow-wrap:anywhere;"></p>
                 <details id="catalogue-advanced-panel">
                     <summary id="toggle-advanced-filters"><span>Advanced filters</span><span class="catalogue-advanced-tag">Reported mass</span></summary>
                     <div id="catalogue-advanced-controls">
@@ -1987,6 +1988,16 @@ class OptimizedDatabase {
         const searchCount = document.getElementById('search-count');
         if (searchCount) {
             searchCount.textContent = `${this.filteredData.length} result${this.filteredData.length !== 1 ? 's' : ''}`;
+        }
+        const radiusNote = document.getElementById('catalogue-radius-coverage-note');
+        if (radiusNote) {
+            const hasRadiusConstraint = ['Sub-Earth', 'Earth-like', 'Super-Earth', 'Mini-Neptune', 'Neptune-like', 'Gas Giant'].includes(this.activeFilters.type)
+                || radiusMin !== null || radiusMax !== null;
+            const coverage = this.stats.measurementCoverage?.radius;
+            const message = hasRadiusConstraint && coverage && this.stats.total > 0 && !Object.keys(coverage).length
+                ? "This snapshot reports no planet radii. Zero size matches reflect missing measurements, not evidence that planets of this size are absent. Clear size and radius filters to search by name or status."
+                : '';
+            if (radiusNote.textContent !== message) radiusNote.textContent = message;
         }
 
         if (!preservePage || !this.currentPage || this.currentPage < 1) {
