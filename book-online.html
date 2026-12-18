@@ -97,6 +97,16 @@
         body[data-stellar-page="book-online"] main .booking-shell header { margin-bottom:0; }
         body[data-stellar-page="book-online"] main .booking-shell header p:last-child { font-size:clamp(.94rem,2.55vw,1.03rem); line-height:1.52; margin:.55rem 0; }
         .booking-shell [hidden] { display:none!important; }
+        .planner-focus-caption {
+            grid-column:2/-1;
+            margin:-.35rem 0 0;
+            min-inline-size:0;
+            color:inherit;
+            overflow-wrap:anywhere;
+        }
+        @media(max-width:680px) {
+            .planner-focus-caption { grid-column:1/-1; }
+        }
         .planner-time-field { min-inline-size:0; display:grid; gap:.38rem; }
         .planner-time-field input, .planner-time-field select { box-sizing:border-box; inline-size:100%; min-inline-size:0; }
         .planner-time-field small, .planner-standby p { color:#bdcfdf; line-height:1.5; }
@@ -178,6 +188,7 @@
                     <select id="mission-experience"><option value="tracker">Nearby-star tracker</option><option value="maps">Interactive star maps</option><option value="education">Planetary education</option><option value="database">Kepler database research</option><option value="pioneer">Exoplanet Pioneer simulation</option></select>
                     <label for="mission-focus">Learning focus</label>
                     <select id="mission-focus"><option value="astrometry">Astrometry and reference frames</option><option value="exoplanets">Exoplanet discovery methods</option><option value="planetary">Planetary surfaces and atmospheres</option><option value="missions">Mission design and systems thinking</option></select>
+                    <p id="mission-focus-caption" class="planner-focus-caption" aria-hidden="true" hidden></p>
                     <label for="mission-duration">Session duration</label>
                     <select id="mission-duration"><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select>
                     <label for="mission-start">Optional local start time</label>

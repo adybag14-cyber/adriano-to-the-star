@@ -107,6 +107,72 @@
             } else standby.hidden = true;
             form.hidden = false;
             el('mission-plan-output').hidden = false;
+            this.watchFocusCaption();
+        }
+
+        watchFocusCaption() {
+            const select = el('mission-focus');
+            const caption = el('mission-focus-caption');
+            if (!caption) return;
+            const measure = document.createElement('div');
+            measure.inert = true;
+            measure.setAttribute('aria-hidden', 'true');
+            Object.assign(measure.style, {
+                position: 'fixed', inset: '0 auto auto 0', width: '0', height: '0',
+                visibility: 'hidden', overflow: 'hidden', contain: 'strict', pointerEvents: 'none'
+            });
+            const probe = document.createElement('select');
+            probe.tabIndex = -1;
+            const option = new Option();
+            probe.append(option);
+            measure.append(probe);
+            const metricProperties = ['font-family', 'font-size', 'font-style', 'font-weight', 'font-stretch',
+                'line-height', 'letter-spacing', 'text-transform', 'text-indent', 'direction', 'writing-mode', 'appearance',
+                'padding-inline-start', 'padding-inline-end', 'border-inline-start-width', 'border-inline-end-width',
+                'border-inline-start-style', 'border-inline-end-style', 'box-sizing'];
+            const sizing = {
+                position: 'fixed', top: '0', left: '0', width: 'max-content', 'inline-size': 'max-content',
+                'min-width': '0', 'min-inline-size': '0', 'max-width': 'none', 'max-inline-size': 'none',
+                display: 'inline-block', margin: '0'
+            };
+            Object.entries(sizing).forEach(([property, value]) => probe.style.setProperty(property, value, 'important'));
+            let lastMetrics = '';
+            const update = () => {
+                const name = select.selectedOptions[0]?.label || '';
+                const available = select.getBoundingClientRect().width;
+                if (!name || !available) {
+                    caption.hidden = true;
+                    lastMetrics = '';
+                    return;
+                }
+                const style = getComputedStyle(select);
+                const metrics = metricProperties.map(property => style.getPropertyValue(property));
+                const key = JSON.stringify([name, available, ...metrics]);
+                if (lastMetrics === key) return;
+                lastMetrics = key;
+                // Compare with the browser's native single-option width so the
+                // indicator is measured, not estimated from a font-size ratio.
+                // The probe is inert, never participates in the form and is
+                // removed after layout before the document can paint.
+                metricProperties.forEach((property, n) => probe.style.setProperty(property, metrics[n], 'important'));
+                option.text = name;
+                document.body.append(measure);
+                const needed = probe.getBoundingClientRect().width;
+                measure.remove();
+                const needsCaption = needed > available + .5;
+                if (needsCaption && caption.textContent !== name) caption.textContent = name;
+                caption.hidden = !needsCaption;
+            };
+            select.addEventListener('input', update);
+            select.addEventListener('change', update);
+            select.addEventListener('focus', update);
+            if (typeof ResizeObserver === 'function') new ResizeObserver(update).observe(select);
+            window.addEventListener('resize', update, { passive:true });
+            document.fonts?.ready.then(() => {
+                lastMetrics = '';
+                update();
+            });
+            update();
         }
         readFields() {
             return ['experience','focus','duration','start','occurrence'].map(field => el('mission-' + field).value);
