@@ -78,12 +78,24 @@ class SpaceAPIIntegrations {
 
     async getBuildCachedSnapshot() {
         if (!this.staticFeedPromise) {
-            this.staticFeedPromise = this.fetchWithTimeout('data/space-feeds.json', { cache: 'no-cache' }, 2500)
-                .then(response => {
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    return response.json();
-                })
-                .then(snapshot => {
+            this.staticFeedPromise = (async () => {
+                const controller = new AbortController();
+                // Fetch can resolve at the headers; the same deadline must cover the body.
+                const timeout = setTimeout(() => controller.abort(), 2500);
+                try {
+                    const response = await fetch('data/space-feeds.json', {
+                        cache: 'no-cache',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) {
+                        controller.abort();
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    return await response.json();
+                } finally {
+                    clearTimeout(timeout);
+                }
+            })().then(snapshot => {
                     if (!Array.isArray(snapshot?.feeds) || snapshot.feeds.some(row => !row || typeof row !== 'object' || typeof row.type !== 'string')) {
                         throw new Error('Unexpected local snapshot shape');
                     }
