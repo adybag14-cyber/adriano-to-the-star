@@ -579,6 +579,51 @@
             border-color: #555;
             color: #888;
         }
+        /* Both standby cards are fixed scrollports. Give the existing native
+           policy footer its own bottom row instead of covering its link. */
+        body[data-stellar-page="exoplanet-pioneer"]:has(#ep-no-script, #ep-arrival:not([hidden])) {
+            --ep-standby-policy-row: calc(56px + env(safe-area-inset-bottom, 0px));
+        }
+        body[data-stellar-page="exoplanet-pioneer"]:has(#ep-no-script, #ep-arrival:not([hidden]))
+            :is(#ep-no-script, #ep-arrival:not([hidden])) {
+            inset-block-end: var(--ep-standby-policy-row);
+        }
+        body[data-stellar-page="exoplanet-pioneer"]:has(#ep-no-script, #ep-arrival:not([hidden]))
+            > .ita-policy-links {
+            position: fixed;
+            z-index: 12;
+            inset: auto 0 0;
+            min-height: var(--ep-standby-policy-row);
+            box-sizing: border-box;
+            margin: 0;
+            padding: 6px max(12px, env(safe-area-inset-right, 0px))
+                calc(6px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+            background: var(--atlas-deep);
+            transition-property: none;
+        }
+        body[data-stellar-page="exoplanet-pioneer"]:has(#ep-no-script, #ep-arrival:not([hidden]))
+            > .ita-policy-links a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding-inline: .65rem;
+        }
+
+        /* Keep the reserved scrollport fixed. The existing entrance motion
+           belongs to its content, not to the boundary next to the policy link. */
+        @media (prefers-reduced-motion: no-preference) {
+            body[data-stellar-page="exoplanet-pioneer"] #ep-arrival:not([hidden]).ita-reveal-ready {
+                transform: none;
+            }
+            body[data-stellar-page="exoplanet-pioneer"] #ep-arrival:not([hidden]).ita-reveal-ready > div {
+                transform: translate3d(0, 26px, 0) scale(.985);
+                transition: inherit;
+            }
+            body[data-stellar-page="exoplanet-pioneer"] #ep-arrival:not([hidden]).ita-revealed > div {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
         /* A native no-script link: immediate feedback, never a navigation delay. */
         html body #ep-no-script a[href="tracker.html"] {
             color: #f8f9ff !important;
