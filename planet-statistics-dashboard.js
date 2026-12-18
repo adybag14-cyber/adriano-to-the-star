@@ -38,12 +38,81 @@
       </div>`;
   }
 
+  function trackDelayedMountLinkUse(areas) {
+    const links = areas.filter(Boolean);
+    if (!links.length) return { show(render) { render(); }, cancel() {} };
+    const presses = new Map();
+    let pending, frame = 0;
+    const asLink = target => {
+      const link = target?.closest?.('a[href]');
+      return links.some(area => area.contains(link)) ? link : null;
+    };
+    const inUse = () => presses.size > 0 || asLink(document.activeElement);
+    function schedule() {
+      if (!pending || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!pending || inUse()) return;
+        const render = pending;
+        pending = null;
+        render();
+      });
+    }
+    const release = id => {
+      clearTimeout(presses.get(id)?.timer);
+      presses.delete(id);
+      schedule();
+    };
+    for (const area of links) {
+      area.addEventListener('focusout', schedule);
+      area.addEventListener('pointerdown', event => {
+        const link = event.isTrusted && event.button === 0 && asLink(event.target);
+        if (!link) return;
+        release(event.pointerId);
+        presses.set(event.pointerId, { link, timer: 0 });
+      }, { passive: true });
+      area.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        for (const [id, press] of presses) if (asLink(event.target) === press.link) release(id);
+      }, { passive: true });
+    }
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+      const press = presses.get(event.pointerId);
+      if (!event.isTrusted || !press) return;
+      if (type === 'pointercancel' || asLink(event.target) !== press.link) {
+        release(event.pointerId);
+        return;
+      }
+      // Leave the original link under the pointer through native activation.
+      press.timer = setTimeout(() => release(event.pointerId), event.pointerType === 'touch' ? 400 : 0);
+    }, { capture: true, passive: true });
+    window.addEventListener('blur', () => { for (const id of presses.keys()) release(id); });
+    return {
+      show(render, announce) {
+        if (!inUse()) { render(); return; }
+        pending = render;
+        announce();
+      },
+      cancel() {
+        pending = null;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+  }
+
   class PlanetStatisticsDashboard {
     constructor() {
       this.container = document.getElementById('planet-statistics-dashboard');
       this.stats = null;
       this.worker = null;
       this.stopCurrentWorker = null;
+      const related = document.querySelector('.stellar-field-relay[data-stellar-field-relay]');
+      const footer = related?.nextElementSibling;
+      this.relatedLinkUse = trackDelayedMountLinkUse([
+        related?.querySelector('nav'),
+        footer?.matches('footer.site-footer') ? footer : null
+      ]);
     }
 
     init() {
@@ -51,6 +120,7 @@
     }
 
     restart(moveFocus) {
+      this.relatedLinkUse.cancel();
       this.renderLoading();
       const loadingTitle = this.container.querySelector('#analytics-loading-title');
       if (moveFocus) loadingTitle?.focus({ preventScroll: true });
@@ -99,14 +169,19 @@
             fail('The local catalogue snapshot could not be read.');
             return;
           }
-          this.stats = event.data.stats;
-          const restoreFocus = ownsFocus();
-          try {
-            this.render();
-            if (restoreFocus) this.container.querySelector('#analytics-reload')?.focus({ preventScroll: true });
-          } catch {
-            fail('The catalogue analysis could not be displayed.', restoreFocus);
-          }
+          this.relatedLinkUse.show(() => {
+            this.stats = event.data.stats;
+            const restoreFocus = ownsFocus();
+            try {
+              this.render();
+              if (restoreFocus) this.container.querySelector('#analytics-reload')?.focus({ preventScroll: true });
+            } catch {
+              fail('The catalogue analysis could not be displayed.', restoreFocus);
+            }
+          }, () => {
+            const notice = this.container.querySelector('#analytics-display-status');
+            if (notice) notice.textContent = 'The Kepler analysis is ready. Results will appear after you leave the exploration and footer links.';
+          });
         });
         worker.addEventListener('error', () => {
           if (finish()) fail('The catalogue analyser stopped before completing.');
@@ -121,7 +196,7 @@
     }
 
     renderLoading() {
-      this.container.innerHTML = '<section class="database-analytics-panel" aria-busy="true"><p class="analytics-kicker">SAME-ORIGIN DATA PIPELINE</p><h2 id="analytics-loading-title" tabindex="-1">Analysing the Kepler snapshot…</h2><p>The 9,500+ JSONL records are parsed in a dedicated worker so scrolling and controls stay responsive.</p></section>';
+      this.container.innerHTML = '<section class="database-analytics-panel" aria-busy="true"><p class="analytics-kicker">SAME-ORIGIN DATA PIPELINE</p><h2 id="analytics-loading-title" tabindex="-1">Preparing the Kepler analysis…</h2><p>The 9,500+ JSONL records are parsed in a dedicated worker so scrolling and controls stay responsive.</p></section><p id="analytics-display-status" class="sr-only" role="status"></p>';
     }
 
     renderError(message, restoreFocus = false) {
