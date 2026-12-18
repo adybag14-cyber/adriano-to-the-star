@@ -443,15 +443,21 @@
         this.visible = !document.hidden && this.intersecting;
         if (this.visible) { this.lastFrame=performance.now(); this.invalidate(); }
       };
+      const beyondTap = (drag, event) =>
+        Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 2;
       this.onPointerDown = event => {
+        if (!event.isPrimary || event.button !== 0 || this.drag) return;
         canvas.setPointerCapture(event.pointerId);
-        this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+        this.drag = {
+          id: event.pointerId, x: event.clientX, y: event.clientY,
+          startX: event.clientX, startY: event.clientY, moved: false
+        };
       };
       this.onPointerMove = event => {
         if (!this.drag || this.drag.id !== event.pointerId) return;
         const dx = event.clientX - this.drag.x;
         const dy = event.clientY - this.drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 2) this.drag.moved = true;
+        if (beyondTap(this.drag, event)) this.drag.moved = true;
         this.yaw -= dx * 0.006;
         this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch + dy * 0.005));
         this.drag.x = event.clientX;
@@ -460,10 +466,12 @@
       };
       this.onPointerUp = event => {
         if (!this.drag || this.drag.id !== event.pointerId) return;
-        if (event.type==='pointerup' && !this.drag.moved) this.pick(event);
+        const drag = this.drag;
         this.drag = null;
+        if (event.type === 'pointerup' && !drag.moved && !beyondTap(drag, event)) this.pick(event);
       };
       this.onWheel = event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !event.deltaY) return;
         event.preventDefault();
         this.radius = Math.max(4, Math.min(82, this.radius * Math.exp(event.deltaY * 0.0012)));
         this.updateCamera();
@@ -489,6 +497,7 @@
       canvas.addEventListener('pointermove', this.onPointerMove);
       canvas.addEventListener('pointerup', this.onPointerUp);
       canvas.addEventListener('pointercancel', this.onPointerUp);
+      canvas.addEventListener('lostpointercapture', this.onPointerUp);
       canvas.addEventListener('wheel', this.onWheel, { passive: false });
       canvas.addEventListener('keydown', this.onKeyDown);
 
@@ -598,6 +607,7 @@
       canvas.removeEventListener('pointermove', this.onPointerMove);
       canvas.removeEventListener('pointerup', this.onPointerUp);
       canvas.removeEventListener('pointercancel', this.onPointerUp);
+      canvas.removeEventListener('lostpointercapture', this.onPointerUp);
       canvas.removeEventListener('wheel', this.onWheel);
       canvas.removeEventListener('keydown', this.onKeyDown);
       this.points?.geometry.dispose();
