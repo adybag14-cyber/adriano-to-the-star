@@ -184,6 +184,116 @@
     return region;
   }
 
+  function focusRebuiltDetails(button) {
+    button.focus({preventScroll:true});
+    if (document.activeElement !== button) return;
+
+    // A search redraw may already be smoothly moving the page underneath the
+    // dialog. Return focus now, then reveal it after that motion has settled.
+    const controller = new AbortController();
+    const options = {capture:true, passive:true, signal:controller.signal};
+    let frame = null;
+    let expiry;
+    let pendingRail = null;
+    const cancel = () => {
+      controller.abort();
+      pendingRail?.disconnect();
+      pendingRail = null;
+      if (frame !== null) cancelAnimationFrame(frame);
+      clearTimeout(expiry);
+    };
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin']) {
+      document.addEventListener(type, cancel, options);
+    }
+    window.addEventListener('blur', cancel, {signal:controller.signal});
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, options);
+    const sample = () => {
+      const bounds = button.getBoundingClientRect();
+      return [window.scrollY, bounds.top, bounds.bottom, window.visualViewport?.height ?? window.innerHeight];
+    };
+    const database = window.databaseInstance;
+    const generation = database?.renderGeneration;
+    let last = sample();
+    let quiet = 0;
+    const deadline = performance.now() + 1200;
+    const stillReturning = now => !controller.signal.aborted && now < deadline && !document.hidden &&
+      button.isConnected && document.activeElement === button &&
+      window.databaseInstance === database && database?.renderGeneration === generation &&
+      !document.getElementById('observatory-evidence-dialog')?.open;
+    const settle = now => {
+      frame = null;
+      if (!stillReturning(now)) {
+        cancel();
+        return;
+      }
+      const current = sample();
+      quiet = current.every((value, index) => Math.abs(value - last[index]) < .5) ? quiet + 1 : 0;
+      last = current;
+      if (quiet < 3) {
+        frame = requestAnimationFrame(settle);
+        return;
+      }
+      revealRebuiltDetails(button);
+      if (!pendingRail) cancel();
+    };
+
+    // Even after scroll settles, the optional visualization toolbar can be
+    // inserted above the results. Recheck only that first real insertion,
+    // within this focus return, and only if the same button still owns focus.
+    const tools = button.closest('#nasa-data-container')?.querySelector('#catalogue-instruments');
+    const hasRail = () => tools?.querySelector('.catalogue-visual-tool-rail');
+    if (tools && !hasRail()) {
+      pendingRail = new MutationObserver(() => {
+        if (!hasRail()) return;
+        pendingRail?.disconnect();
+        pendingRail = null;
+        if (!stillReturning(performance.now())) {
+          cancel();
+          return;
+        }
+        last = sample();
+        quiet = 0;
+        if (frame === null) frame = requestAnimationFrame(settle);
+      });
+      pendingRail.observe(tools, {childList:true, subtree:true});
+    }
+    // The bound only tears down listeners; it never triggers a scroll.
+    expiry = setTimeout(cancel, 1200);
+    frame = requestAnimationFrame(settle);
+  }
+
+  function revealRebuiltDetails(button) {
+    const bounds = button.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
+    let visibleTop = viewportTop;
+    for (const header of document.querySelectorAll('[data-shared-site-header], .ita-db-header')) {
+      const box = header.getBoundingClientRect();
+      const position = getComputedStyle(header).position;
+      if ((position === 'sticky' || position === 'fixed') && box.top <= viewportTop + 1 &&
+          box.right > bounds.left && box.left < bounds.right) {
+        visibleTop = Math.max(visibleTop, box.bottom);
+      }
+    }
+    const style = getComputedStyle(button);
+    const outline = Math.max(0, parseFloat(style.outlineWidth) || 0);
+    const offset = Math.max(0, parseFloat(style.outlineOffset) || 0);
+    const margin = Math.max(8, outline + offset + 2);
+    const top = visibleTop + margin;
+    const bottom = viewportBottom - margin;
+    if (bottom - top < bounds.height) {
+      // An exceptionally short viewport may not fit both the control and its margin.
+      if (bounds.top < visibleTop || bounds.bottom > viewportBottom) {
+        button.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+      }
+      return;
+    }
+    const distance = bounds.top < top ? Math.floor(bounds.top - top)
+      : bounds.bottom > bottom ? Math.ceil(bounds.bottom - bottom) : 0;
+    if (distance) window.scrollBy({top:distance,left:0,behavior:'instant'});
+  }
+
   async function showDetails(reference) {
     const db=window.databaseInstance;
     const planet=typeof reference==='object' ? reference : db?.findPlanet(reference);
@@ -219,8 +329,22 @@
         // Search can redraw the results while this evidence is open.
         const replacement=[...document.querySelectorAll('#results-container article[data-record-id]')]
           .find(card=>card.dataset.recordId===returnRecord)?.querySelector(returnAction);
-        if (replacement) replacement.focus();
-        else document.getElementById('planet-search')?.focus();
+        if (returnAction === 'button.details-btn') {
+          const active = document.activeElement;
+          // A new action may have taken focus while the native dialog closed.
+          if (active && active !== document.body && active !== document.documentElement && active !== opener) return;
+          if (replacement instanceof HTMLButtonElement && !replacement.disabled &&
+              replacement.getClientRects().length && !replacement.closest('[hidden], [inert]') &&
+              getComputedStyle(replacement).visibility === 'visible') {
+            focusRebuiltDetails(replacement);
+          } else {
+            document.getElementById('planet-search')?.focus();
+          }
+        } else if (replacement) {
+          replacement.focus();
+        } else {
+          document.getElementById('planet-search')?.focus();
+        }
       }
     });
     document.body.append(dialog);dialog.showModal();
