@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="ita-charge-outline.css">
   <style>
     html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge] { color: #f8f9ff !important; }
+    .tracker-page #tracker-react-root { scroll-margin-block-start: calc(var(--site-header-height, 8rem) + 1.5rem); }
     html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge]:is(:hover,:active) { color: #fff !important; }
     @media (forced-colors: active) {
       html body.tracker-page[data-stellar-page="tracker"] .tracker-hero-links a[data-tracker-map-charge]:is(:any-link,:hover,:active) { color: ButtonText !important; }
@@ -100,8 +101,10 @@
       </dl>
     </section>
 
-    <p id="tracker-boot-status" class="tracker-boot-status" role="status" aria-live="polite">Loading the enhanced React and Three.js tracker. The accessible catalogue remains available during startup.</p>
-    <div id="tracker-react-root" aria-busy="true"></div>
+    <section id="tracker-react-root" tabindex="-1" aria-label="Nearby star tracker" aria-describedby="tracker-boot-status">
+      <p id="tracker-boot-status" class="tracker-boot-status" role="status" aria-live="polite">The interactive tracker needs JavaScript and the site’s tracker files. The HTML catalogue and source links are available below.</p>
+      <div id="tracker-react-app"></div>
+    </section>
 
     <section id="tracker-static-fallback" class="tracker-static-fallback" aria-labelledby="fallback-title">
       <p class="tracker-overline">ACCESSIBLE HTML FALLBACK</p>
@@ -128,6 +131,68 @@
         <a href="https://doi.org/10.1051/0004-6361/202244250" rel="external noopener">CNS5 paper ↗</a>
       </div>
     </section>
+
+  <script>
+    (() => {
+      const root = document.getElementById('tracker-react-app');
+      const panel = root && document.getElementById('tracker-static-fallback');
+      if (!root || !panel) return;
+      const listeners = new AbortController();
+      const signal = listeners.signal;
+      const presses = new Map();
+      let pending, frame = 0;
+      let pendingStatus;
+      const linkFor = target => {
+        const link = target.closest?.('a[href]');
+        return panel.contains(link) ? link : null;
+      };
+      function schedule() {
+        if (frame || (!pending && !pendingStatus)) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (presses.size) return;
+          const report = pendingStatus;
+          pendingStatus = null;
+          report?.();
+          if (!pending || panel.contains(document.activeElement)) return;
+          const start = pending;
+          pending = null;
+          delete root.mountTrackerWhenIdle;
+          delete root.reportTrackerStandbyStatus;
+          listeners.abort();
+          start();
+        });
+      }
+      function release(id) {
+        clearTimeout(presses.get(id)?.timer);
+        presses.delete(id);
+        schedule();
+      }
+      panel.addEventListener('focusout', schedule, { signal });
+      panel.addEventListener('pointerdown', event => {
+        const link = event.isTrusted && event.button === 0 && linkFor(event.target);
+        if (!link) return;
+        release(event.pointerId);
+        presses.set(event.pointerId, { link, timer: 0 });
+      }, { passive: true, signal });
+      for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+        const press = presses.get(event.pointerId);
+        if (!event.isTrusted || !press) return;
+        if (type !== 'pointerup' || linkFor(event.target) !== press.link) return release(event.pointerId);
+        // A touch click may arrive after pointerup. Let native activation finish.
+        press.timer = setTimeout(() => release(event.pointerId), event.pointerType === 'touch' ? 400 : 0);
+      }, { capture: true, passive: true, signal });
+      panel.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        for (const [id, press] of presses) if (press.timer && linkFor(event.target) === press.link) release(id);
+      }, { passive: true, signal });
+      window.addEventListener('blur', () => {
+        for (const id of presses.keys()) release(id);
+      }, { signal });
+      root.mountTrackerWhenIdle = start => { pending = start; schedule(); };
+      root.reportTrackerStandbyStatus = report => { pendingStatus = report; schedule(); };
+    })();
+  </script>
 
     <section id="tracker-methods" class="tracker-methods-intro" aria-labelledby="methods-title">
       <p class="tracker-overline">SCIENTIFIC BOUNDARY</p>

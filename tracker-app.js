@@ -1,26 +1,36 @@
 (function bootNearbyStarTracker(global) {
   'use strict';
 
-  const mount = document.getElementById('tracker-react-root');
+  const mount = document.getElementById('tracker-react-app');
   const bootStatus = document.getElementById('tracker-boot-status');
   if (!mount) return;
   document.querySelectorAll('[data-current-year]').forEach(node => { node.textContent = String(new Date().getFullYear()); });
 
+  function reportStatus(message) {
+    if (!bootStatus) return;
+    const report = () => { bootStatus.textContent = message; };
+    if (mount.reportTrackerStandbyStatus) mount.reportTrackerStandbyStatus(report);
+    else report();
+  }
+
   const fail = message => {
-    if (bootStatus) bootStatus.textContent = message+' The accessible catalogue below remains available.';
+    reportStatus(message + ' The HTML catalogue and source links are available below.');
     document.getElementById('tracker-static-fallback')?.removeAttribute('hidden');
     mount.setAttribute('aria-busy','false');
     document.body.dataset.trackerReady='false';
     mount.setAttribute('data-tracker-error', 'true');
   };
 
-  if (!global.React || !global.ReactDOM?.createRoot || !global.ITAStarTrackerScene) {
-    fail('The enhanced React/Three view could not start.');
+  if (!global.React || !global.ReactDOM?.createRoot || !global.ReactDOM?.flushSync || !global.ITAStarTrackerScene) {
+    fail('The interactive tracker could not start.');
     return;
   }
 
+  mount.setAttribute('aria-busy', 'true');
+  reportStatus('Loading the interactive tracker. The HTML catalogue and source links are available below.');
+
   const React = global.React;
-  const { useCallback, useEffect, useMemo, useRef, useState } = React;
+  const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
   const h = React.createElement;
 
   function classNames(...values) { return values.filter(Boolean).join(' '); }
@@ -369,13 +379,13 @@
       setActiveView(target);
       document.getElementById(target+'-tab')?.focus();
     }
-    useEffect(()=>{
-      // The static table belongs to the document, not the React subtree.
-      // Only hide it after this tree has mounted, and restore it on failure.
+    useLayoutEffect(()=>{
+      // Commit before paint, only after the original catalogue has no
+      // focused control or pending native link activation.
       const table=document.getElementById('tracker-static-fallback');
       table?.setAttribute('hidden','');
       mount.setAttribute('aria-busy','false');
-      if (bootStatus) bootStatus.textContent='Interactive tracker loaded from the same-origin snapshot generated '+formatDate(data.generatedAt)+'. The file format was checked; this is not a live catalogue check.';
+      reportStatus('Interactive tracker loaded from the same-origin snapshot generated '+formatDate(data.generatedAt)+'. The file format was checked; this is not a live catalogue check.');
       document.body.dataset.trackerReady='true';
       return ()=>table?.removeAttribute('hidden');
     },[data.generatedAt]);
@@ -456,10 +466,24 @@
   }
 
   loadData().then(data => {
-    global.ReactDOM.createRoot(mount).render(h(TrackerErrorBoundary, null, h(TrackerApp, { data })));
+    const render = () => {
+      try {
+        const root = global.ReactDOM.createRoot(mount);
+        global.ReactDOM.flushSync(() => root.render(h(TrackerErrorBoundary, null, h(TrackerApp, { data }))));
+      } catch (error) {
+        console.error('Nearby star tracker could not mount', error);
+        fail('The interactive tracker could not start.');
+      }
+    };
+    // A fetched snapshot is no longer loading even when a visitor is still
+    // using the HTML catalogue. Its links retain focus and native activation.
+    mount.setAttribute('aria-busy', 'false');
+    reportStatus('The snapshot is ready. The interactive tracker opens when you leave the HTML catalogue.');
+    if (mount.mountTrackerWhenIdle) mount.mountTrackerWhenIdle(render);
+    else render();
   }).catch(error => {
     console.error('Nearby star snapshot unavailable', error);
     mount.setAttribute('aria-busy', 'false');
-    fail('The current scientific snapshot could not be loaded.');
+    fail('The scientific snapshot could not be loaded.');
   });
 })(window);
