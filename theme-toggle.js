@@ -260,7 +260,21 @@ class ThemeToggle {
 
         selector.hidden = false;
         document.getElementById('theme-toggle-btn')?.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => selector.querySelector('.theme-option.active')?.focus({ preventScroll: true }));
+        // Only this opening may autofocus, and only until the visitor changes focus.
+        const focusAtOpening = document.activeElement;
+        this.pendingThemeFocus?.abort();
+        const pendingFocus = new AbortController();
+        this.pendingThemeFocus = pendingFocus;
+        document.addEventListener('focusin', (event) => {
+            if (event.target !== focusAtOpening) pendingFocus.abort();
+        }, { capture: true, signal: pendingFocus.signal });
+        requestAnimationFrame(() => {
+            const shouldFocus = this.pendingThemeFocus === pendingFocus && !pendingFocus.signal.aborted &&
+                selector.isConnected && !selector.hidden && document.activeElement === focusAtOpening;
+            pendingFocus.abort();
+            if (this.pendingThemeFocus === pendingFocus) this.pendingThemeFocus = null;
+            if (shouldFocus) selector.querySelector('.theme-option.active')?.focus({ preventScroll: true });
+        });
     }
 
     /**
