@@ -255,6 +255,7 @@ class OptimizedDatabase {
      * @returns {Promise<void>}
      */
     async init() {
+        let loadingGrid = null;
         // Show skeleton loader immediately for better UX
         try {
             this.createStatsSection();
@@ -263,7 +264,7 @@ class OptimizedDatabase {
 
             const resultsContainer = document.getElementById('nasa-data-container') || document.getElementById('results-container');
             if (resultsContainer) {
-                this.showSkeletonLoader(resultsContainer);
+                loadingGrid = this.showSkeletonLoader(resultsContainer);
             }
         } catch (e) { }
 
@@ -304,6 +305,7 @@ class OptimizedDatabase {
             console.error('❌ OptimizedDatabase.init loadData() failed:', error);
             if (!this.allData.length) {
                 this.catalogueSummary = { source: 'unavailable', date: null };
+                this.retireFailedLoadingGrid(loadingGrid);
                 this.createStatsSection();
             }
             try {
@@ -312,6 +314,63 @@ class OptimizedDatabase {
                 }
             } catch (e) { }
         }
+    }
+
+    retireFailedLoadingGrid(grid) {
+        const mount = document.getElementById('nasa-data-container');
+        if (!mount || !grid || grid.parentElement !== mount) return;
+        const sourceDesk = mount.parentElement?.querySelector(':scope > .catalogue-recovery');
+        let activeLink = document.activeElement;
+        const focusInSources = activeLink instanceof HTMLAnchorElement
+            && sourceDesk?.matches('.catalogue-recovery') && sourceDesk.contains(activeLink);
+        const header = document.querySelector('[data-shared-site-header]');
+        const visible = (rect) => rect.top >= Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+            && rect.bottom <= innerHeight;
+        if (!focusInSources) {
+            grid.remove();
+            return;
+        }
+
+        // A native focus scroll can still be moving toward a source link.
+        // Pause only our decoration now; let native scrolling finish before collapse.
+        grid.querySelectorAll('.planet-card-skeleton [style*="skeleton-shimmer"]').forEach(node => {
+            node.style.animationPlayState = 'paused';
+        });
+        const guard = new AbortController();
+        let frame, last, still = 0;
+        let start = performance.now();
+        const finish = () => {
+            guard.abort();
+            cancelAnimationFrame(frame);
+            if (grid.parentElement === mount) grid.remove();
+        };
+        document.addEventListener('focusin', event => {
+            if (!(event.target instanceof HTMLAnchorElement) || !sourceDesk.contains(event.target)) {
+                finish();
+            } else if (event.target !== activeLink) {
+                activeLink = event.target;
+                still = 0;
+                last = null;
+                start = performance.now();
+            }
+        }, { signal: guard.signal });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) finish();
+        }, { signal: guard.signal });
+        function settle(time) {
+            if (grid.parentElement !== mount || document.activeElement !== activeLink) {
+                finish();
+                return;
+            }
+            const rect = activeLink.getBoundingClientRect();
+            const position = [scrollY, rect.top, rect.bottom];
+            still = last && position.every((value, index) => Math.abs(value - last[index]) < 0.5) ? still + 1 : 0;
+            last = position;
+            // Bounds work without scrollend, including no-motion and interrupted scrolling.
+            if (still >= (visible(rect) ? 4 : 8) || time - start >= 2200) finish();
+            else frame = requestAnimationFrame(settle);
+        }
+        frame = requestAnimationFrame(settle);
     }
 
     trackEvent(eventName, data = {}) {
@@ -502,6 +561,7 @@ class OptimizedDatabase {
                 ${skeletonHTML}
             </div>
         `;
+        return container.lastElementChild;
     }
 
     /**
