@@ -185,6 +185,61 @@
         <p><a href="index.html">Back to Home</a></p>
     </footer>
 
+  <script>
+    (() => {
+      const root = document.getElementById('space-api-dashboard-container');
+      const panel = root?.querySelector('.mission-boot-standby');
+      if (!root || !panel) return;
+      const listeners = new AbortController();
+      const signal = listeners.signal;
+      const presses = new Map();
+      let pending, frame = 0;
+      const linkFor = target => {
+        const link = target.closest?.('a[href]');
+        return panel.contains(link) ? link : null;
+      };
+      function schedule() {
+        if (frame || (!pending)) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (presses.size) return;
+          if (!pending || panel.contains(document.activeElement)) return;
+          const start = pending;
+          pending = null;
+          delete root.mountMissionWhenIdle;
+          listeners.abort();
+          start();
+        });
+      }
+      function release(id) {
+        clearTimeout(presses.get(id)?.timer);
+        presses.delete(id);
+        schedule();
+      }
+      panel.addEventListener('focusout', schedule, { signal });
+      panel.addEventListener('pointerdown', event => {
+        const link = event.isTrusted && event.button === 0 && linkFor(event.target);
+        if (!link) return;
+        release(event.pointerId);
+        presses.set(event.pointerId, { link, timer: 0 });
+      }, { passive: true, signal });
+      for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+        const press = presses.get(event.pointerId);
+        if (!event.isTrusted || !press) return;
+        if (type !== 'pointerup' || linkFor(event.target) !== press.link) return release(event.pointerId);
+        // A touch click may arrive after pointerup. Let native activation finish.
+        press.timer = setTimeout(() => release(event.pointerId), event.pointerType === 'touch' ? 400 : 0);
+      }, { capture: true, passive: true, signal });
+      panel.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        for (const [id, press] of presses) if (press.timer && linkFor(event.target) === press.link) release(id);
+      }, { passive: true, signal });
+      window.addEventListener('blur', () => {
+        for (const id of presses.keys()) release(id);
+      }, { signal });
+      root.mountMissionWhenIdle = start => { pending = start; schedule(); };
+    })();
+  </script>
     <script src="nasa-api-config.js" defer></script>
     <script src="space-api-integrations.js" defer></script>
     <script src="space-api-dashboard.js" defer></script>
@@ -206,17 +261,17 @@
                 return;
             }
 
-            const transferFocus = standby.contains(document.activeElement);
-            try {
-                const spaceAPI = new SpaceAPIIntegrations({ nasaApiKey: window.NASA_API_KEY || null });
-                const dashboard = new SpaceAPIDashboard(spaceAPI);
-                const ready = dashboard.init(container);
-                dashboard.show();
-                if (transferFocus) container.querySelector('#refresh-space-data')?.focus({ preventScroll: true });
-                await ready;
-            } catch {
-                unavailable();
-            }
+            container.mountMissionWhenIdle(async () => {
+                try {
+                    const spaceAPI = new SpaceAPIIntegrations({ nasaApiKey: window.NASA_API_KEY || null });
+                    const dashboard = new SpaceAPIDashboard(spaceAPI);
+                    const ready = dashboard.init(container);
+                    dashboard.show();
+                    await ready;
+                } catch {
+                    unavailable();
+                }
+            });
         }, { once: true });
     </script>
     <script src="pwa-loader.js"></script>
