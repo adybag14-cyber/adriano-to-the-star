@@ -85,6 +85,7 @@ class SpaceAPIDashboard {
             tab.addEventListener('click', () => this.showTab(tab.dataset.tab));
         }
         strip.addEventListener('keydown', event => {
+            if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const current = tabs.indexOf(event.target.closest('.tab-btn'));
             if (current < 0) return;
             let next;
