@@ -29,11 +29,13 @@ body #main-content.lab-profiler .lab-deck-title {display:flex;align-items:center
 body #main-content.lab-profiler .lab-kicker {font:700 .73rem/1.45 ui-monospace,monospace;color:var(--lab-ice);letter-spacing:.12em;text-transform:uppercase}
 body #main-content.lab-profiler .lab-deck-title h2 {color:var(--lab-ink);font-size:clamp(1.14rem,2.3vw,1.65rem);line-height:1.2;margin:.18rem 0 0}
 body #main-content.lab-profiler .lab-boundary-chip {color:var(--lab-ink);padding:.28rem .55rem;border:1px solid #567283;border-radius:8px;font-size:.79rem;font-weight:620;background:#0a151f}
+body #main-content.lab-profiler .profiler-console {container:profiler-actions / inline-size}
 body #main-content.lab-profiler .profiler-controls {display:grid;grid-template-columns:minmax(8rem,13rem) repeat(3,minmax(5.5rem,max-content));gap:.5rem .63rem;align-items:end}
 body #main-content.lab-profiler .profiler-controls label {grid-column:1/-1;margin:0;color:var(--lab-faint);font:600 .86rem/1.2 system-ui}
 body #main-content.lab-profiler .profiler-controls select,
 html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge] {
   width:100%;box-sizing:border-box;min-height:44px;padding:.38rem .65rem;border-radius:8px !important;line-height:1.15;
+  scroll-margin-block:8px;
 }
 body #main-content.lab-profiler .profiler-controls select {min-width:0;font-size:.94rem;color:var(--lab-ink);background:#091321;border:1px solid #829aa9}
 html body[data-stellar-page="brotli2-memory-profiler"] #main-content.lab-profiler .profiler-controls button.lab-action[data-ita-charge] {
@@ -69,6 +71,17 @@ body #main-content.lab-profiler :is(.lab-action,select,summary,.profiler-table-w
   body #main-content.lab-profiler .profiler-controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .51rem}
   body #main-content.lab-profiler .lab-deck-title {gap:.55rem;margin-bottom:.68rem}
   body #main-content.lab-profiler .profiler-table-wrap table {min-width:35rem}
+}
+/* Let the action labels reflow only when their own font-relative space runs out. */
+@media(max-width:600px) {
+  @container profiler-actions (inline-size < 11.05rem) {
+    body #main-content.lab-profiler .profiler-controls {grid-template-columns:minmax(0,1fr)}
+  }
+}
+@media(width > 600px) {
+  @container profiler-actions (inline-size < 25.5rem) {
+    body #main-content.lab-profiler .profiler-controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7rem,calc((100% - .63rem)/2))),1fr))}
+  }
 }
 @media(max-height:450px) and (min-width:551px) {
   body[data-stellar-page="brotli2-memory-profiler"] .ita-breadcrumb {padding-block:.34rem .17rem !important;margin-block:0 !important}
