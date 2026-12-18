@@ -382,7 +382,7 @@ class InteractiveStarMaps {
                         <div class="stellar-map-tutorial-actions">
                             <button id="stellar-map-tutorial-back" class="stellar-map-button" type="button">Previous</button>
                             <button class="stellar-map-button" value="cancel">Close</button>
-                            <button id="stellar-map-tutorial-next" class="stellar-map-button stellar-map-button-primary" type="button">Next</button>
+                            <button id="stellar-map-tutorial-next" class="stellar-map-button stellar-map-button-primary" type="button" data-ita-charge data-star-map-tutorial-charge>Next</button>
                         </div>
                     </form>
                 </dialog>

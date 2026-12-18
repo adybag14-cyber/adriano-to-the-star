@@ -69,6 +69,54 @@
     <script src="theme-toggle.js" defer></script>
     <script src="accessibility.js" defer></script>
     <script src="i18n.js" defer></script>
+    <style>
+      /* Only the tutorial’s native Next/Finish action opts into the shared perimeter. */
+      #stellar-map-tutorial-dialog #stellar-map-tutorial-next[data-star-map-tutorial-charge] {
+        color: #f8f9ff;
+        background: rgba(4, 6, 10, .78);
+        border-color: rgba(224, 232, 247, .49);
+        box-shadow: inset 0 0 0 1px rgba(224, 232, 247, .49);
+        text-shadow: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #stellar-map-tutorial-dialog #stellar-map-tutorial-next[data-star-map-tutorial-charge]:is(:hover,:active) {
+        color: #fff;
+        background: rgba(2, 3, 6, .91);
+      }
+      #stellar-map-tutorial-dialog #stellar-map-tutorial-next[data-star-map-tutorial-charge]:is(:focus-visible,[data-ita-charge-static]) {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+      }
+      html:not([data-ita-charge-engine]) #stellar-map-tutorial-dialog #stellar-map-tutorial-next:active {
+        box-shadow: inset 0 0 0 2px #fff;
+      }
+      #stellar-map-tutorial-dialog .ita-charge-perimeter[data-ita-charge-target-group="data-star-map-tutorial-charge"] {
+        display: block;
+        position: absolute;
+        z-index: 100990;
+        margin: 0;
+        pointer-events: none;
+        overflow: visible;
+        contain: layout style;
+      }
+      @media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+        #stellar-map-tutorial-dialog .ita-charge-perimeter[data-ita-charge-target-group="data-star-map-tutorial-charge"] {
+          display: none !important;
+        }
+      }
+      @media (forced-colors: active) {
+        #stellar-map-tutorial-dialog #stellar-map-tutorial-next[data-star-map-tutorial-charge] {
+          forced-color-adjust: auto;
+          color: ButtonText;
+          background: ButtonFace;
+          border-color: ButtonText;
+          box-shadow: none;
+        }
+        #stellar-map-tutorial-dialog #stellar-map-tutorial-next[data-star-map-tutorial-charge]:is(:focus-visible,[data-ita-charge-static]) {
+          outline-color: Highlight;
+        }
+      }
+    </style>
 </head>
 <body class="star-maps-page">
     <a class="visually-hidden" href="#main-content">Skip to stellar map</a>
@@ -123,6 +171,7 @@
         <p><a href="index.html">Back to Home</a></p>
     </footer>
 
+    <script src="ita-charge-outline.js" data-ita-charge-scope="data-star-map-tutorial-charge" defer></script>
     <script src="interactive-star-maps.js" defer></script>
     <script>
         (() => {
