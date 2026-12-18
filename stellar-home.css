@@ -669,6 +669,9 @@ body[data-stellar-family="home"] #transit-bench {
   cursor: ew-resize;
 }
 .crossing-times { font: .78rem/1.25 var(--atlas-mono); color: var(--scope-sub); margin-top: -6px; }
+@media (max-width: 340px) {
+  .crossing-times { column-gap: min(1em, 2vw); }
+}
 #transit-bench .crossing-size {
   flex-wrap: wrap;
   justify-content: start;
@@ -863,6 +866,8 @@ body[data-stellar-family="home"] .footer-grid nav a:hover { text-decoration: und
   }
   .routes-section .section-heading { padding-bottom: 35px; gap: 20px; }
   .routes-section .section-heading h2 { font-size: clamp(2.5rem,8.6vw,4.5rem); }
+  body[data-stellar-family="home"] dl.hero-stats,
+  #transit-bench .crossing-readout { flex-wrap: wrap; }
   .hero-stats > div { flex: 1; }
   .hero-stats dd { font-size: .71rem; line-height: 1.45; }
   .hero-stats dt { font-size: 1.35rem; }
