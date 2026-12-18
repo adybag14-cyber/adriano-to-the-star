@@ -55,3 +55,19 @@ body.projects-page #project-catalog .project-card[data-cpu-renderer="true"]:has(
 @media (forced-colors:active) {
   body.projects-page #project-catalog .project-card:has(.project-plate) {border-color:CanvasText;background:Canvas}
 }
+
+/* Keep the full Projects header name available when landing.css hides its second line. */
+@media (max-width: 760px) {
+  body[data-stellar-page="projects"][data-site-header="home"] .site-header .brand .brand-copy > span {
+    display: block;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
