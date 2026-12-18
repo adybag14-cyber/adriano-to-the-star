@@ -131,6 +131,22 @@
             body[data-stellar-page="book-online"] main .booking-shell { row-gap:.52rem!important; }
             .mission-plan-actions button { flex:0 1 auto; }
         }
+        /* Let the original native selector use the narrow viewport without shrinking its labels. */
+        @media(max-width:389px) {
+            body[data-stellar-page="book-online"] #mission-plan-form {
+                --planner-narrow-span:clamp(0px,calc(390px - 100vw),70px);
+                --planner-form-overhang:calc(var(--planner-narrow-span) / 5);
+                box-sizing:border-box;
+                inline-size:calc(100% + 2 * var(--planner-form-overhang));
+                margin-inline:calc(-1 * var(--planner-form-overhang));
+                padding-inline:clamp(.1875rem,calc(1.2rem - .232 * var(--planner-narrow-span)),1.2rem);
+            }
+            body[data-stellar-page="book-online"] #mission-plan-form > select {
+                box-sizing:border-box;
+                min-inline-size:0;
+                padding-inline:clamp(.375rem,calc(.7rem - .075 * var(--planner-narrow-span)),.7rem);
+            }
+        }
         @media(forced-colors:active) {
             .mission-plan-output[data-generated="true"] { color:CanvasText!important; background:Canvas!important; border-color:CanvasText!important; }
             .mission-plan-output[data-generated="true"] :is(.planner-stage,li), .mission-plan-output[data-generated="true"] li::before { color:CanvasText!important; border-color:CanvasText!important; }
