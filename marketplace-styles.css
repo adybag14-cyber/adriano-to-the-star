@@ -579,9 +579,19 @@
         gap: 1rem;
     }
 
-    .listings-grid {
-        grid-template-columns: 1fr;
+    /* Override only the generic mobile one-column and card-padding rules here. */
+    .marketplace .listings-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        margin-inline: clamp(-.9rem, calc((100% - 6.5rem) / 2), 0px);
     }
+
+    .marketplace .listing-card {
+        min-inline-size: 0;
+        padding-inline: min(1rem, max(.375rem, calc((100% - 5.75rem - 2px) / 2))) !important;
+        container: registry-card / inline-size;
+    }
+
+    .marketplace .listing-card .buy-btn { scroll-margin-block-end: 8px; }
 
     .modal-content {
         width: 95%;
@@ -592,4 +602,26 @@
     .modal-body {
         padding: 1.5rem;
     }
+}
+
+@container registry-card (max-width: 10.5rem) {
+    .marketplace .listing-card :is(.listing-header, .listing-price) {
+        flex-wrap: wrap;
+        row-gap: .25em;
+    }
+
+    .marketplace .listing-card .listing-type-badge {
+        max-inline-size: 100%;
+        padding-inline: min(.75rem, max(.2rem, calc((100% - 4.5rem - 2px) / 2)));
+    }
+
+    .marketplace .listing-card .buy-btn {
+        padding-inline: min(1.5rem, max(.3rem, calc((100% - 4.65rem - 4px) / 2)));
+    }
+}
+
+/* Let long exchange words use some of the existing card gutter at large type. */
+.marketplace .listing-card .listing-trade {
+    margin-inline: clamp(-.3rem, calc((100% - 6.2rem) / 2), 0px);
+    padding-inline: min(1rem, max(.125rem, calc((100% - 5.95rem - 2px) / 2)));
 }
