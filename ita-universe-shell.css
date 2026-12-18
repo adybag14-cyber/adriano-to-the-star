@@ -77,6 +77,11 @@ body.ita-universe-enabled header:not(.site-header):not(.ita-db-header) {
   z-index: 1;
 }
 
+/* Let the open Theme chooser cross the instrument content layer, like Language. */
+body.ita-universe-enabled > :is(header.stellar-rail[data-instrument-rail], header.tracker-header[data-instrument-header]):has(#theme-toggle-container > #theme-toggle-btn[aria-expanded="true"] + #theme-selector-menu:not([hidden])) {
+  z-index: 2;
+}
+
 /* Upgrade legacy page shells into a consistent I.T.A mission surface. */
 body.ita-universe-enabled .page-hero {
   position: relative;
