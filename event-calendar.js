@@ -750,10 +750,16 @@ function initEventCalendar() {
     return eventCalendarInstance;
 }
 
+function startEventCalendar() {
+    const container = document.getElementById('event-calendar-container');
+    if (container?.mountCalendarWhenIdle) container.mountCalendarWhenIdle(initEventCalendar);
+    else initEventCalendar();
+}
+
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initEventCalendar);
+    document.addEventListener('DOMContentLoaded', startEventCalendar, { once: true });
 } else {
-    initEventCalendar();
+    startEventCalendar();
 }
 
 // Make available globally

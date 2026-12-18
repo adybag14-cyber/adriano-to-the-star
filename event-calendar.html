@@ -255,8 +255,8 @@ body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-wee
             <div class="content-container">
                 <div id="event-calendar-container">
                     <section class="calendar-standby" aria-labelledby="calendar-standby-title">
-                        <h2 id="calendar-standby-title">Calendar controls unavailable</h2>
-                        <p>The interactive calendar needs JavaScript and the site’s calendar files. You can still read the Events archive.</p>
+                        <h2 id="calendar-standby-title">Browse the archived events</h2>
+                        <p>The interactive calendar needs JavaScript and the site’s calendar files. The Events archive is available below.</p>
                         <a href="events.html">Browse the Events archive</a>
                     </section>
                 </div>
@@ -269,6 +269,61 @@ body[data-stellar-page="event-calendar"] #event-calendar-container .calendar-wee
         <p><a href="index.html">Back to Home</a></p>
     </footer>
 
+  <script>
+    (() => {
+      const root = document.getElementById('event-calendar-container');
+      const panel = root?.querySelector('.calendar-standby');
+      if (!root || !panel) return;
+      const listeners = new AbortController();
+      const signal = listeners.signal;
+      const presses = new Map();
+      let pending, frame = 0;
+      const linkFor = target => {
+        const link = target.closest?.('a[href]');
+        return panel.contains(link) ? link : null;
+      };
+      function schedule() {
+        if (frame || (!pending)) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (presses.size) return;
+          if (!pending || panel.contains(document.activeElement)) return;
+          const start = pending;
+          pending = null;
+          delete root.mountCalendarWhenIdle;
+          listeners.abort();
+          start();
+        });
+      }
+      function release(id) {
+        clearTimeout(presses.get(id)?.timer);
+        presses.delete(id);
+        schedule();
+      }
+      panel.addEventListener('focusout', schedule, { signal });
+      panel.addEventListener('pointerdown', event => {
+        const link = event.isTrusted && event.button === 0 && linkFor(event.target);
+        if (!link) return;
+        release(event.pointerId);
+        presses.set(event.pointerId, { link, timer: 0 });
+      }, { passive: true, signal });
+      for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+        const press = presses.get(event.pointerId);
+        if (!event.isTrusted || !press) return;
+        if (type !== 'pointerup' || linkFor(event.target) !== press.link) return release(event.pointerId);
+        // A touch click may arrive after pointerup. Let native activation finish.
+        press.timer = setTimeout(() => release(event.pointerId), event.pointerType === 'touch' ? 400 : 0);
+      }, { capture: true, passive: true, signal });
+      panel.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        for (const [id, press] of presses) if (press.timer && linkFor(event.target) === press.link) release(id);
+      }, { passive: true, signal });
+      window.addEventListener('blur', () => {
+        for (const id of presses.keys()) release(id);
+      }, { signal });
+      root.mountCalendarWhenIdle = start => { pending = start; schedule(); };
+    })();
+  </script>
     <script src="space-api-integrations.js"></script>
     <script src="event-calendar.js"></script>
     <script src="pwa-loader.js"></script>
