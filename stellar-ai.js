@@ -60,6 +60,37 @@
     dockUtilities() {
       const dock = document.getElementById('stellar-utility-dock');
       if (!dock) return;
+      // These controls leave the shared header on this route only.
+      const menu = document.querySelector('header[data-shared-site-header] details.mobile-menu');
+      const dockControls = ['.ita-language-toggle', '#theme-toggle-btn', '#minimize-player'];
+      const closeNavigation = () => { if (menu?.open) menu.open = false; };
+      dock.addEventListener('click', event => {
+        if (event.isTrusted && !event.defaultPrevented && event.target.closest(dockControls.join(','))) {
+          closeNavigation();
+        }
+      }, { capture: true });
+      dock.addEventListener('keydown', event => {
+        if (!event.isTrusted) return;
+        // The language switcher implements these keys without firing click.
+        if ((event.key === 'Enter' || event.key === ' ') &&
+            event.target.closest('.ita-language-toggle[aria-expanded="true"]')) {
+          closeNavigation();
+        }
+        if (event.key === 'Escape' && !event.defaultPrevented && event.target.closest('#cosmic-music-player')) {
+          const opener = dock.querySelector('#minimize-player[aria-expanded="true"]');
+          if (opener) {
+            event.preventDefault();
+            opener.click();
+            opener.focus({ preventScroll: true });
+          }
+        }
+      });
+      menu?.querySelector('summary')?.addEventListener('click', event => {
+        if (!event.isTrusted || event.defaultPrevented || menu.open) return;
+        for (const selector of dockControls) {
+          dock.querySelector(selector + '[aria-expanded="true"]')?.click();
+        }
+      });
       const mount = () => {
         const controls = ['.ita-language-switcher', '#theme-toggle-container', '#cosmic-music-player'].map(selector => document.querySelector(selector));
         controls.filter(Boolean).forEach(control => { if (control.parentElement !== dock) dock.append(control); });
