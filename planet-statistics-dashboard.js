@@ -170,7 +170,7 @@
             <article><span>Confirmed in snapshot</span><strong>${stats.confirmed.toLocaleString()}</strong><small>${fraction} · historical classifications</small></article>
             <article><span>Candidate rows</span><strong>${stats.candidates.toLocaleString()}</strong><small>Catalogue classification</small></article>
             <article><span>Rows with Kepler names</span><strong>${stats.named.toLocaleString()}</strong><small>Not a distinct-world count</small></article>
-            <article class="database-stat-local"><span>Local claims</span><strong>${localCount}</strong><small>${localDetail}</small></article>
+            <article class="database-stat-local"><span>Local claims</span><strong${browserLocal.status === 'unavailable' ? ' data-claims-unavailable' : ''}>${localCount}</strong><small>${localDetail}</small></article>
           </div>
           <div class="database-chart-grid">
             <section aria-labelledby="classification-title">
