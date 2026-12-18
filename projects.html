@@ -86,7 +86,11 @@
 
     <section id="project-catalog" class="project-catalog section-shell" aria-labelledby="catalog-title">
       <div class="catalog-heading"><div><p class="section-index">01 / CAPABILITY CATALOG</p><h2 id="catalog-title">Choose a flight system.</h2><p>Each entry states what is live, what is simulated, and what your device must support.</p><p id="project-filter-fallback">All 11 projects can be opened below. Search and filters appear when the catalog script is ready.</p></div><div class="catalog-tools" hidden>
-        <label for="project-search">Search projects</label><input id="project-search" type="search" placeholder="Search graphics, AI, XR…" autocomplete="off">
+        <div class="catalog-search-heading">
+          <label for="project-search">Search projects</label>
+          <p id="project-search-hint" class="catalog-search-hint">Try nebula, Bonsai or XR.</p>
+        </div>
+        <input id="project-search" type="search" placeholder="Enter a term" autocomplete="off" aria-describedby="project-search-hint">
         <div class="filter-row" role="group" aria-label="Filter projects"><button type="button" class="filter-chip is-active" data-ita-charge data-filter="all" aria-pressed="true">All</button><button type="button" class="filter-chip" data-ita-charge data-filter="graphics" aria-pressed="false">Graphics</button><button type="button" class="filter-chip" data-ita-charge data-filter="ai" aria-pressed="false">AI</button><button type="button" class="filter-chip" data-ita-charge data-filter="immersive" aria-pressed="false">XR</button><button type="button" class="filter-chip" data-ita-charge data-filter="connectivity" aria-pressed="false">P2P</button><button type="button" class="filter-chip" data-ita-charge data-filter="device" aria-pressed="false">Device</button></div>
       </div></div>
       <p class="project-plate-qualifier">Graphics plates are illustrations, not lab output.</p><p id="project-result-count" class="result-count" aria-live="polite">Showing all 11 projects</p><div class="project-grid">
