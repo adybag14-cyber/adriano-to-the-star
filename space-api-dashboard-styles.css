@@ -697,8 +697,14 @@ body[data-stellar-page="space-dashboard"] .refresh-btn[aria-disabled="true"] {
     cursor: wait;
 }
 body[data-stellar-page="space-dashboard"] .dashboard-tabs {
+    --mission-tab-columns: 8;
+    /* Keep each breakpoint's original maximum, but let an enlarged label
+       occupy a wider track before placing another button on the same row. */
+    --mission-tab-shell-gap: .58rem;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0,1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.8rem,
+        calc((100% + var(--mission-tab-shell-gap)) / var(--mission-tab-columns) - var(--mission-tab-shell-gap) - .25px)
+    )), 1fr));
     justify-content: stretch;
     gap: .42rem;
     margin-block: 0 1.2rem;
@@ -708,6 +714,7 @@ body[data-stellar-page="space-dashboard"] .dashboard-tabs .tab-btn {
     height: auto;
     min-inline-size: 0;
     min-block-size: 44px;
+    scroll-margin-block-end: 8px;
     padding: .45rem .4rem;
     border: 1px solid var(--relay-edge);
     border-radius: .31rem;
@@ -733,7 +740,7 @@ body[data-stellar-page="space-dashboard"] :is([role="tabpanel"],#space-data-cont
     display: none !important;
 }
 @media (max-width: 970px) {
-    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { --mission-tab-columns: 4; }
 }
 @media (max-width: 700px) {
     body[data-stellar-page="space-dashboard"] .dashboard-header { grid-template-columns: minmax(0,1fr); align-items: start; }
@@ -741,10 +748,17 @@ body[data-stellar-page="space-dashboard"] :is([role="tabpanel"],#space-data-cont
     body[data-stellar-page="space-dashboard"] .refresh-btn { justify-self: start; }
 }
 @media (max-width: 550px) {
-    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { --mission-tab-columns: 3; }
 }
 @media (max-width: 345px) {
-    body[data-stellar-page="space-dashboard"] .dashboard-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs { --mission-tab-columns: 2; }
+}
+@media (hover: none) and (pointer: coarse) {
+    body[data-stellar-page="space-dashboard"] .dashboard-tabs .tab-btn {
+        /* Match the shared coarse-pointer shorthand priority for inline
+           padding only; leave its height, block padding and focus intact. */
+        padding-inline: min(1rem, max(.2rem, calc(100% - 5.15em - 3px))) !important;
+    }
 }
 @media (prefers-reduced-data: reduce), print {
     body[data-stellar-page="space-dashboard"] .mission-relay-mark { display: none; }
