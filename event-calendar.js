@@ -322,6 +322,8 @@ class EventCalendar {
             control.addEventListener('keydown', event => {
                 if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
                 const date = new Date(control.dataset.calendarDate);
+                const oldGrid = control.closest('.calendar-grid');
+                const previousLeft = oldGrid?.scrollLeft;
                 const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
                     Home: -date.getDay(), End: 6 - date.getDay() };
                 if (event.key === 'PageUp' || event.key === 'PageDown') {
@@ -331,6 +333,13 @@ class EventCalendar {
                     event.preventDefault();
                     date.setDate(date.getDate() + offsets[event.key]);
                     this.selectDate(date);
+                } else {
+                    return;
+                }
+                const focusedDay = document.activeElement;
+                const grid = focusedDay?.closest('.calendar-grid');
+                if (oldGrid && grid && root.contains(focusedDay) && focusedDay.matches('.calendar-day[aria-pressed="true"]')) {
+                    this.revealFocusedMonthDay(focusedDay, grid, previousLeft);
                 }
             });
         });
@@ -341,6 +350,41 @@ class EventCalendar {
                 this.showEventDetails(control.dataset.eventId, control);
             });
         });
+    }
+
+    revealFocusedMonthDay(day, grid, previousLeft) {
+        if (grid.scrollWidth <= grid.clientWidth) return;
+        // Redrawing the month replaces the scroll container. Keep the reader's
+        // horizontal position first, then reveal only the clipped focused day.
+        if (Math.abs(grid.scrollLeft - previousLeft) > .5) {
+            grid.scrollTo({ left: previousLeft, behavior: 'instant' });
+        }
+        // These newly focused month buttons normally transition every property.
+        // Keep the colour fades, but measure and draw the focus-ring geometry
+        // immediately so it never extends past a clamped edge during the fade.
+        day.style.transitionProperty = 'background-color, border-color';
+        day.addEventListener('blur', () => {
+            day.style.removeProperty('transition-property');
+            day.style.removeProperty('outline-offset');
+        }, { once: true });
+        const style = getComputedStyle(day);
+        const outline = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) || 0;
+        const halo = Math.max(0, outline + (parseFloat(style.outlineOffset) || 0));
+        const gridLeft = grid.getBoundingClientRect().left + grid.clientLeft;
+        const gridRight = gridLeft + grid.clientWidth;
+        const cell = day.getBoundingClientRect();
+        const left = cell.left - halo - gridLeft;
+        const right = cell.right + halo - gridRight;
+        const correction = left < -.25 ? left : Math.max(0, right);
+        if (Math.abs(correction) > .25) {
+            grid.scrollBy({ left: correction, behavior: 'instant' });
+            const settled = day.getBoundingClientRect();
+            // The outside ring cannot extend past the scrollable first or
+            // last column. Keep it visible within that button at an edge.
+            if (outline && (settled.left - halo < gridLeft - .75 || settled.right + halo > gridRight + .75)) {
+                day.style.setProperty('outline-offset', `-${outline}px`, 'important');
+            }
+        }
     }
 
     // Keep the native touch click and the scroll/cancel sequence independent of this visual state.
