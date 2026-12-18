@@ -6,6 +6,7 @@ import path from 'node:path';
 const REGISTRY = 'scripts/site-pages.mjs';
 const COMPILER = 'scripts/prepare-production-pages.mjs';
 const HEADER_FACTORY = 'scripts/shared-site-header.mjs';
+const HEADER_RUNTIME = 'site-header.js';
 const ATLAS = 'navigation.js';
 const LOCALIZER = 'i18n.js';
 const LOSSLESS_PICTURES = 'scripts/sitemap-lossless-pictures.json';
@@ -193,6 +194,41 @@ function sharedHeaderDestinations(source, kind) {
   const full = source.slice(fullAt);
   const rewriting = full.match(/\bheader\s*=\s*header\.replace\([\s\S]{0,500}?\);/)?.[0];
   return [authoredDestinations(full), codeProjection(rewriting)];
+}
+
+
+// A shared header can close its own native disclosure without changing content.
+// Recognize only a selector-only helper with this pure effect, and its two
+// direct event bindings. Everything outside those spans (and the entire
+// source when the shape is unfamiliar) retains ordinary source dating.
+function sharedHeaderRuntimeProjection(source) {
+  const candidates = [...source.matchAll(/^([ \t]*)const ([A-Za-z_$][\w$]*) = '([^'\r\n]+)';\r?\n\1const ([A-Za-z_$][\w$]*) = (\([A-Za-z_$][\w$]*\)|[A-Za-z_$][\w$]*) => \{\r?\n([^\r\n]+)\r?\n\1\};\r?\n/gm)];
+  if (candidates.length !== 1) return source;
+  const [, , selector, list, close, parameter, body] = candidates[0];
+  const operation = /^[ \t]*if \(([A-Za-z_$][\w$]*)\?\.open && ([A-Za-z_$][\w$]*) && !\1\.contains\(\2\)\) \1\.open = false;$/.exec(body);
+  if (!operation || operation[2] !== parameter.replace(/^\(|\)$/g, '')) return source;
+  const disclosure = operation[1];
+  const safeSelector = value => /^(?:[.#][a-z][\w-]*(?:\[aria-expanded="true"\])?|\[data-[a-z][\w-]*\])$/i.test(value);
+  if (!list.split(',').every(value => safeSelector(value.trim()))
+      || !source.includes("const " + disclosure + " = header.querySelector('.mobile-menu');")) return source;
+
+  const escape = word => word.replace(/[$]/g, '\\$');
+  const references = name => [...source.matchAll(new RegExp('(?:^|[^\\w$])' + escape(name) + '(?![\\w$])', 'g'))].length;
+  if (references(selector) !== 2 || references(close) !== 3) return source;
+  const click = [...source.matchAll(new RegExp('^[ \\t]*' + escape(close)
+    + '\\(event\\.target\\.closest\\(' + escape(selector) + '\\)\\);\\r?\\n', 'gm'))];
+  const keys = [...source.matchAll(/^(?:[ \t]*\/\/[^\r\n]*\r?\n)?[ \t]*if \(event\.key === 'Enter' \|\| event\.key === ' '\) \{\r?\n[ \t]+([A-Za-z_$][\w$]*)\(event\.target\.closest\('([^'\r\n]+)'\)\);\r?\n[ \t]*\}\r?\n/gm)]
+    .filter(match => match[1] === close && safeSelector(match[2]));
+  if (click.length !== 1 || keys.length !== 1) return source;
+
+  const clickListener = source.indexOf("header.addEventListener('click', event => {");
+  const keyboardListener = source.indexOf("header.addEventListener('keydown', (event) => {");
+  const listenerEnd = keyboardListener < 0 ? -1 : source.indexOf('\n    });', keyboardListener);
+  if (!(candidates[0].index < clickListener && clickListener < click[0].index
+      && click[0].index < keyboardListener && keyboardListener < keys[0].index
+      && keys[0].index + keys[0][0].length <= listenerEnd + 1)) return source;
+  return [candidates[0], click[0], keys[0]].sort((a, b) => b.index - a.index)
+    .reduce((text, part) => text.slice(0, part.index) + text.slice(part.index + part[0].length), source);
 }
 
 function atlasDestinations(source) {
@@ -594,7 +630,7 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
     const hasLocalizer = seen.has(LOCALIZER) && localizer;
     const representationOnly = optimizedPages.has(page.path);
     const latestSource = readLog([...new Set(scoped)].filter(file =>
-      files.has(file) && file !== ATLAS && !(hasLocalizer && file === LOCALIZER) &&
+      files.has(file) && file !== ATLAS && file !== HEADER_RUNTIME && !(hasLocalizer && file === LOCALIZER) &&
       !(representationOnly && file === page.path)), 1)[0];
     const localized = [];
     if (hasLocalizer) {
@@ -634,6 +670,7 @@ export function pageLastModified(pages, htmlByPath, { cwd = process.cwd(), labPa
       header && changedAt('index.html', src => headerPart(src, header), header),
       header && changedAt(HEADER_FACTORY, src => sharedHeaderDestinations(src, header), header),
       seen.has(ATLAS) && changedAt(ATLAS, atlasDestinations, 'destinations'),
+      seen.has(HEADER_RUNTIME) && changedAt(HEADER_RUNTIME, sharedHeaderRuntimeProjection, 'header-runtime'),
       ...localized,
     ];
     const date = candidates.filter(Boolean).sort().at(-1)?.slice(0, 10);

@@ -289,3 +289,72 @@ test('real Git: localized shared labels, page-advertised accessible names and di
   });
   assert.deepEqual(get(),dates(5,5,5));
 });
+
+
+test('real Git: pure header disclosure coordination does not redate pages, but substantive or unfamiliar runtime changes do', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const rendered = new Map(html);
+  for (const route of ['a.html', 'business-promise.html']) {
+    rendered.set(route, rendered.get(route).replace('</head>', '<script src="site-header.js"></script></head>'));
+  }
+  const values = () => Object.fromEntries(pageLastModified(pages, rendered, { cwd: f.cwd, labPaths: labs }));
+  const skeleton = destination => [
+    '(() => {',
+    "    const header = document.querySelector('[data-shared-site-header]');",
+    "    const menu = header.querySelector('.mobile-menu');",
+    "    const related = '/" + destination + "';",
+    '    /* helper binding */',
+    "    header.addEventListener('click', event => {",
+    '        /* click binding */',
+    '        if (event.target.matches("[data-route]")) location.href = related;',
+    '    });',
+    "    header.addEventListener('keydown', (event) => {",
+    '        /* keyboard binding */',
+    '    });',
+    '})();',
+    '',
+  ].join('\n').replace(/^ *\/\* [a-z]+ binding \*\/\n/gm, '');
+  const coordinated = (destination, extra = '') => skeleton(destination)
+    .replace("    header.addEventListener('click'", [
+      "    const controlList = '.chooser,#view-selector,[data-panel-toggle]';",
+      '    const dismissDisclosure = (control) => {',
+      '        if (menu?.open && control && !menu.contains(control)) menu.open = false;',
+      extra,
+      '    };',
+      "    header.addEventListener('click'",
+    ].filter(Boolean).join('\n'))
+    .replace('        if (event.target.matches', '        dismissDisclosure(event.target.closest(controlList));\n        if (event.target.matches')
+    .replace("    header.addEventListener('keydown', (event) => {\n", [
+      "    header.addEventListener('keydown', (event) => {",
+      '        // Isolate keyboard-only utility activation.',
+      "        if (event.key === 'Enter' || event.key === ' ') {",
+      "            dismissDisclosure(event.target.closest('.chooser[aria-expanded=\"true\"]'));",
+      '        }',
+      '',
+    ].join('\n'));
+
+  f.commit(2, 'shared header runtime starts owning these readers', { 'site-header.js': skeleton('catalogue') });
+  assert.deepEqual(values(), dates(2,1,2));
+  f.commit(3, 'coordinate only the existing native disclosure', { 'site-header.js': coordinated('catalogue') });
+  assert.deepEqual(values(), dates(2,1,2));
+  f.commit(3, 'allow the same pure disclosure helper with a bare arrow parameter', {
+    'site-header.js': coordinated('catalogue').replace('(control) =>', 'control =>')
+  });
+  assert.deepEqual(values(), dates(2,1,2));
+  f.commit(4, 'change a genuine navigational destination', { 'site-header.js': coordinated('source-index') });
+  assert.deepEqual(values(), dates(4,1,4));
+  f.commit(5, 'change a non-reader page-specific runtime', { 'entry-copy.js': 'export const copy = "Updated teaching contents";' });
+  assert.deepEqual(values(), dates(5,1,4));
+  const withDependency = "import './header-dependency.js';\n" + coordinated('source-index');
+  f.commit(6,'add an actual header runtime dependency',{
+    'site-header.js':withDependency, 'header-dependency.js':'export const feature = "Original";'
+  });
+  assert.deepEqual(values(), dates(6,1,6));
+  f.commit(7,'change the newly discovered dependency',{ 'header-dependency.js':'export const feature = "Updated";' });
+  assert.deepEqual(values(), dates(7,1,7));
+  f.commit(8,'an unfamiliar helper with an additional effect must date the content', {
+    'site-header.js':"import './header-dependency.js';\n" + coordinated('source-index', '        menu.dataset.routeMode = "source";')
+  });
+  assert.deepEqual(values(), dates(8,1,8));
+});
