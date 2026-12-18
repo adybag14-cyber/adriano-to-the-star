@@ -54,6 +54,92 @@
       });
       this.prepareResults();
       this.renderListings();
+      this.watchClippedSelections(container.querySelector('.marketplace-filters'));
+    }
+
+    watchClippedSelections(filters) {
+      const notes = document.createElement('div');
+      notes.className = 'marketplace-selection-notes';
+      notes.setAttribute('aria-hidden', 'true');
+      notes.hidden = true;
+      filters.after(notes);
+      const measure = document.createElement('div');
+      measure.inert = true;
+      measure.setAttribute('aria-hidden', 'true');
+      Object.assign(measure.style, {
+          position: 'fixed', inset: '0 auto auto 0', width: '0', height: '0',
+          visibility: 'hidden', overflow: 'hidden', contain: 'strict', pointerEvents: 'none'
+      });
+      const probe = document.createElement('select');
+      probe.tabIndex = -1;
+      const option = new Option();
+      probe.append(option);
+      measure.append(probe);
+      const metricProperties = ['font-family', 'font-size', 'font-style', 'font-weight', 'font-stretch',
+          'line-height', 'letter-spacing', 'text-transform', 'text-indent', 'direction', 'writing-mode', 'appearance',
+          'padding-inline-start', 'padding-inline-end', 'border-inline-start-width', 'border-inline-end-width',
+          'border-inline-start-style', 'border-inline-end-style', 'box-sizing'];
+      const sizing = {
+          position: 'fixed', top: '0', left: '0', width: 'max-content', 'inline-size': 'max-content',
+          'min-width': '0', 'min-inline-size': '0', 'max-width': 'none', 'max-inline-size': 'none',
+          display: 'inline-block', margin: '0'
+      };
+      Object.entries(sizing).forEach(([property, value]) => probe.style.setProperty(property, value, 'important'));
+      const values = [...filters.querySelectorAll('select')].map(select => {
+        const caption = document.createElement('p');
+        caption.hidden = true;
+        const prefix = document.createElement('strong');
+        prefix.textContent = `${select.labels[0].textContent}: `;
+        const value = document.createElement('span');
+        caption.append(prefix, value);
+        notes.append(caption);
+        return { select, caption, value, key: '' };
+      });
+      const update = () => {
+        for (const item of values) {
+          const {select, caption, value} = item;
+          const name = select.selectedOptions[0]?.label || '';
+          const available = select.getBoundingClientRect().width;
+          if (!name || !available) {
+            caption.hidden = true;
+            item.key = '';
+            continue;
+          }
+          const style = getComputedStyle(select);
+          const metrics = metricProperties.map(property => style.getPropertyValue(property));
+          const key = JSON.stringify([name, available, ...metrics]);
+          if (item.key === key) continue;
+          item.key = key;
+          // Ask the native picker to size this option, including its indicator,
+          // without exposing a second form control or changing either picker.
+          metricProperties.forEach((property, n) => probe.style.setProperty(property, metrics[n], 'important'));
+          option.text = name;
+          document.body.append(measure);
+          const needed = probe.getBoundingClientRect().width;
+          measure.remove();
+          // Native intrinsic sizing rounds the trailing inset to a whole
+          // pixel. Do not add a caption for a label that already paints in full.
+          caption.hidden = needed <= available + 1.5;
+          if (!caption.hidden) {
+            value.textContent = name;
+            caption.style.fontSize = style.fontSize;
+          }
+        }
+        notes.hidden = values.every(item => item.caption.hidden);
+      };
+      const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+      for (const {select} of values) {
+        select.addEventListener('input', update);
+        select.addEventListener('change', update);
+        select.addEventListener('focus', update);
+        resize?.observe(select);
+      }
+      window.addEventListener('resize', update, { passive:true });
+      document.fonts?.ready.then(() => {
+        for (const item of values) item.key = '';
+        update();
+      });
+      update();
     }
 
     prepareResults() {

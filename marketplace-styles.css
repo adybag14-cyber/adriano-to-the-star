@@ -191,6 +191,28 @@
     }
 }
 
+.marketplace-selection-notes {
+    display: grid;
+    gap: .3rem;
+    margin: 0 0 1.15rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.marketplace-selection-notes[hidden],
+.marketplace-selection-notes > [hidden] {
+    display: none;
+}
+
+.marketplace-selection-notes > p {
+    margin: 0;
+    line-height: 1.25;
+}
+
+.marketplace-filters:has(+ .marketplace-selection-notes:not([hidden])) {
+    margin-bottom: .65rem;
+}
+
 .listings-container {
     min-height: 400px;
 }
