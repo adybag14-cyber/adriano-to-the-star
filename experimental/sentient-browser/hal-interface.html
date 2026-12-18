@@ -26,6 +26,8 @@
     body.signal-console #hal-command-form { gap:.55rem; margin:1rem 0 .5rem; }
     body.signal-console #hal-command-form input { min-height:44px; }
     body.signal-console #hal-command-form button { min-width:44px; min-height:44px; }
+    body.signal-console #hal-command-form { flex-wrap:wrap; }
+    body.signal-console #hal-command-form input { flex-basis:min(100%,calc(11ch + 1.32rem + 2px)); }
     body.signal-console .hal-voice-control, body.signal-console #hal-model-options { margin:0; padding:0; border:0; min-width:0; }
     body.signal-console #hal-console-recovery { display:flex; flex-wrap:wrap; gap:0 .85rem; }
     body.signal-console #hal-console-recovery a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; }
@@ -72,7 +74,7 @@
         </nav>
         <p id="hal-catalogue-status" role="status" hidden></p>
         <form class="command-line" id="hal-command-form" hidden>
-          <input id="text-input" autocomplete="off" aria-label="H.A.L. command" placeholder="Write a command…" enterkeyhint="send" aria-describedby="hal-command-hint">
+          <input id="text-input" autocomplete="off" aria-label="H.A.L. command" placeholder="Command…" enterkeyhint="send" aria-describedby="hal-command-hint">
           <button type="submit" id="hal-send" disabled>Send</button>
           <fieldset class="hal-voice-control" aria-label="Voice command" disabled>
           <button type="button" id="voice-btn" aria-label="Start voice command" aria-describedby="voice-note" aria-pressed="false">
