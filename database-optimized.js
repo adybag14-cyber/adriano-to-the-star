@@ -1318,7 +1318,7 @@ class OptimizedDatabase {
                     </p>
                     <div class="quick-filter-buttons" style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;">
                         <button type="button" class="quick-filter-btn" data-quick-filter="habitable" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.6); background: rgba(186, 148, 79, 0.12); color: #fbbf24; cursor: pointer;">
-                            🌍 Habitable-style (Earth-like & confirmed)
+                            🌍 Earth-sized · confirmed in snapshot
                         </button>
                         <button type="button" class="quick-filter-btn" data-quick-filter="super-earths" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; border-radius: 999px; border: 1px solid rgba(186, 148, 79, 0.6); background: rgba(186, 148, 79, 0.08); color: #bae6fd; cursor: pointer;">
                             🪐 Super-Earths
