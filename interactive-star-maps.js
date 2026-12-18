@@ -20,7 +20,7 @@ class InteractiveStarMaps {
         this.cosmos = null;
         this.artVisible=true;
         this.camera = { x: 0, y: 0, zoom: 1 };
-        this.pointer = { active: false, moved: false, id: null, x: 0, y: 0 };
+        this.pointer = { active: false };
         this.routesVisible = true;
         this.orbitsVisible = true;
         this.filter = 'all';
@@ -461,8 +461,15 @@ class InteractiveStarMaps {
         this.container.querySelector('#stellar-map-tutorial-back').addEventListener('click', () => this.changeTutorialStep(-1));
         this.container.querySelector('#stellar-map-tutorial-next').addEventListener('click', () => this.changeTutorialStep(1));
 
+        const traveled = event =>
+            Math.abs(event.clientX - this.pointer.startX) + Math.abs(event.clientY - this.pointer.startY) > 2;
         this.canvas.addEventListener('pointerdown', event => {
-            this.pointer = { active: true, moved: false, id: event.pointerId, x: event.clientX, y: event.clientY };
+            if (!event.isPrimary || event.button !== 0 || this.pointer.active) return;
+            this.pointer = {
+                active: true, moved: false, id: event.pointerId,
+                startX: event.clientX, startY: event.clientY,
+                x: event.clientX, y: event.clientY
+            };
             this.canvas.setPointerCapture(event.pointerId);
             this.canvas.classList.add('is-dragging');
         });
@@ -470,7 +477,7 @@ class InteractiveStarMaps {
             if (!this.pointer.active || event.pointerId !== this.pointer.id) return;
             const dx = event.clientX - this.pointer.x;
             const dy = event.clientY - this.pointer.y;
-            if (Math.abs(dx) + Math.abs(dy) > 2) this.pointer.moved = true;
+            if (traveled(event)) this.pointer.moved = true;
             this.camera.x += dx;
             this.camera.y += dy;
             this.pointer.x = event.clientX;
@@ -479,21 +486,22 @@ class InteractiveStarMaps {
         });
         const endPointer = event => {
             if (!this.pointer.active || event.pointerId !== this.pointer.id) return;
-            const moved = this.pointer.moved;
-            this.pointer.active = false;
-            this.pointer.id = null;
+            const tap = event.type === 'pointerup' && !this.pointer.moved && !traveled(event);
+            this.pointer = { active: false };
             this.canvas.classList.remove('is-dragging');
-            if (event.type === 'pointerup' && !moved) this.pick(event.offsetX, event.offsetY);
+            if (tap) this.pick(event.offsetX, event.offsetY);
         };
         this.canvas.addEventListener('pointerup', endPointer);
         this.canvas.addEventListener('pointercancel', endPointer);
         this.canvas.addEventListener('lostpointercapture', endPointer);
         this.canvas.addEventListener('wheel', event => {
+            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !event.deltaY) return;
             event.preventDefault();
             const factor = Math.exp(-event.deltaY * 0.0012);
             this.zoomAt(factor, event.offsetX, event.offsetY);
         }, { passive: false });
         this.canvas.addEventListener('keydown', event => {
+            if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
             const amount = event.shiftKey ? 70 : 30;
             if (event.key === 'ArrowLeft') this.camera.x += amount;
             else if (event.key === 'ArrowRight') this.camera.x -= amount;
