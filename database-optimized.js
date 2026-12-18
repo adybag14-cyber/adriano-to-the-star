@@ -262,7 +262,7 @@ class OptimizedDatabase {
             this.createSearchBar();
             this.createFilterButtons();
 
-            const resultsContainer = document.getElementById('nasa-data-container') || document.getElementById('results-container');
+            const resultsContainer = document.getElementById('catalogue-result-mount') || document.getElementById('nasa-data-container') || document.getElementById('results-container');
             if (resultsContainer) {
                 loadingGrid = this.showSkeletonLoader(resultsContainer);
             }
@@ -317,9 +317,11 @@ class OptimizedDatabase {
     }
 
     retireFailedLoadingGrid(grid) {
-        const mount = document.getElementById('nasa-data-container');
+        const fragment = document.getElementById('nasa-data-container');
+        const mount = document.getElementById('catalogue-result-mount') || fragment;
         if (!mount || !grid || grid.parentElement !== mount) return;
-        const sourceDesk = mount.parentElement?.querySelector(':scope > .catalogue-recovery');
+        const sourceDesk = fragment.querySelector(':scope > .catalogue-recovery')
+            || fragment.parentElement?.querySelector(':scope > .catalogue-recovery');
         let activeLink = document.activeElement;
         const focusInSources = activeLink instanceof HTMLAnchorElement
             && sourceDesk?.matches('.catalogue-recovery') && sourceDesk.contains(activeLink);
@@ -594,9 +596,15 @@ class OptimizedDatabase {
             this.catalogueSummary = { source: 'kepler', date: null };
             const status = document.getElementById('observatory-catalogue-controls');
             if (status) {
-                status.textContent = `Limited catalogue: only the older Kepler snapshot is available. Multi-institution data could not be verified (${error.message}).`;
-                status.classList.add('observatory-warning');
-                status.setAttribute('role', 'status');
+                const present = () => {
+                    if (!status.isConnected) return;
+                    status.textContent = `Limited catalogue: only the older Kepler snapshot is available. Multi-institution data could not be verified (${error.message}).`;
+                    status.classList.add('observatory-warning');
+                    status.setAttribute('role', 'status');
+                };
+                const presentation = document.getElementById('nasa-data-container')?.itaCataloguePresentation;
+                if (presentation) presentation.publish('snapshot-scope', present);
+                else present();
             }
         }
         this.buildSearchIndex();
@@ -606,7 +614,28 @@ class OptimizedDatabase {
         this.renderPlanetOfDayCard();
         if (!document.getElementById('results-container')) this.createSearchBar();
         this.createFilterButtons();
-        if (catalogue) window.ObservatoryCatalogue.mount(this, catalogue);
+        if (catalogue) {
+            const region = document.getElementById('observatory-catalogue-controls');
+            const presentation = document.getElementById('nasa-data-container')?.itaCataloguePresentation;
+            const deferView = region && presentation?.held();
+            const standbyNodes = deferView ? [...region.childNodes] : null;
+            // Initialize the genuine metadata, URL filters and handlers now.
+            window.ObservatoryCatalogue.mount(this, catalogue);
+            if (standbyNodes) {
+                const readyNodes = [...region.childNodes];
+                // Stay in the same task so neither the expanded rail nor its
+                // related hero style paints above the active source reader.
+                region.replaceChildren(...standbyNodes);
+                presentation.publish('snapshot-scope', () => {
+                    if (!region.isConnected) return;
+                    region.replaceChildren(...readyNodes);
+                    for (const name of ['catalogue', 'facility']) {
+                        const select = region.querySelector(`#observatory-${name}`);
+                        if (select) select.value = this.observatoryFilters?.[name] ?? 'all';
+                    }
+                });
+            }
+        }
         this.applyStateFromURL();
         this.applyLastSearchFromHistoryIfNeeded();
         this.loadUserClaims().catch(error => console.info('Local teaching claims unavailable:', error.message));
@@ -1306,7 +1335,7 @@ class OptimizedDatabase {
      * @returns {void}
      */
     createSearchBar() {
-        const container = document.getElementById('nasa-data-container');
+        const container = document.getElementById('catalogue-result-mount') || document.getElementById('nasa-data-container');
         if (!container) return;
 
         const searchHTML = `

@@ -474,8 +474,6 @@
         <!-- NASA Data Container -->
         <section class="content-section" data-entrance="slideUp">
             <div class="content-container database-console">
-                <div id="database-debug-status" style="font-size:0.75rem;color:rgba(255,255,255,0.7);margin-bottom:0.5rem;"></div>
-
                 <section id="observatory-catalogue-controls" tabindex="-1" class="observatory-catalogue-controls" aria-label="Catalogue scope and institution filters">
                     <p role="status">Interactive source filters appear when the local catalogue is ready.</p>
                 </section>
@@ -518,21 +516,21 @@
                     <noscript><p class="atmosphere-catalog-status">JavaScript is required to inspect the local atmosphere-model snapshot.</p></noscript>
                 </details>
 
-                <div id="data-visualization" style="margin-top: 2rem;"></div>
-
                 <div id="nasa-data-container" tabindex="-1">
-                    <!-- Data will be populated by database-optimized.js -->
+                    <section class="catalogue-recovery" aria-labelledby="catalogue-recovery-title">
+                        <p class="catalogue-recovery-kicker" aria-hidden="true">WORLD DATABASE / SOURCE DESK</p>
+                        <h2 id="catalogue-recovery-title">Read the source catalogues</h2>
+                        <p id="catalogue-recovery-status" role="status">The interactive search needs JavaScript and this site's catalogue files. You can still use the links below.</p>
+                        <nav aria-label="Catalogue recovery links" class="catalogue-recovery-links">
+                            <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive</a>
+                            <a href="https://exoplanet.eu/catalog/" target="_blank" rel="noopener noreferrer">Paris Observatory catalogue</a>
+                            <a href="api.html#api-signal-archives-title">Local snapshot documentation</a>
+                        </nav>
+                    </section>
+                    <div id="catalogue-result-mount"></div>
                 </div>
-                <section class="catalogue-recovery" aria-labelledby="catalogue-recovery-title">
-                    <p class="catalogue-recovery-kicker" aria-hidden="true">WORLD DATABASE / SOURCE DESK</p>
-                    <h2 id="catalogue-recovery-title">Read the source catalogues</h2>
-                    <p id="catalogue-recovery-status" role="status">The interactive search needs JavaScript and this site's catalogue files. You can still use the links below.</p>
-                    <nav aria-label="Catalogue recovery links" class="catalogue-recovery-links">
-                        <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive</a>
-                        <a href="https://exoplanet.eu/catalog/" target="_blank" rel="noopener noreferrer">Paris Observatory catalogue</a>
-                        <a href="api.html#api-signal-archives-title">Local snapshot documentation</a>
-                    </nav>
-                </section>
+                <div id="database-debug-status" style="font-size:0.75rem;color:rgba(255,255,255,0.7);margin-bottom:0.5rem;"></div>
+                <div id="data-visualization" style="margin-top: 2rem;"></div>
 
 
                 <div id="planet-of-day-container" style="margin-top: 2rem;"></div>
@@ -757,6 +755,75 @@
         const results = document.getElementById('nasa-data-container');
         const standby = status?.closest('.catalogue-recovery');
         if (!standby || !results) return;
+
+        // These upstream decorations can grow above someone already using
+        // the source desk or the adjacent atmosphere disclosure. Their
+        // data may be ready; publish only their layout after input leaves.
+        const atmosphere = document.getElementById('atmosphere-catalog-panel');
+        const pendingPresentation = new Map();
+        const presentationHeld = () => standby.hasAttribute('data-standby-pointer') ||
+            standby.contains(document.activeElement) || atmosphere?.contains(document.activeElement);
+        let presentationFrame = 0;
+        const considerPresentation = () => {
+            if (!pendingPresentation.size || presentationFrame) return;
+            presentationFrame = requestAnimationFrame(() => {
+                presentationFrame = 0;
+                if (presentationHeld() || !results.isConnected) return;
+                const ready = [...pendingPresentation.values()];
+                pendingPresentation.clear();
+                for (const present of ready) present();
+            });
+        };
+        results.itaCataloguePresentation = {
+            held: presentationHeld,
+            publish(key, present) {
+                if (presentationHeld()) pendingPresentation.set(key, present);
+                else {
+                    pendingPresentation.delete(key);
+                    present();
+                }
+            }
+        };
+        document.addEventListener('focusin', considerPresentation, true);
+        document.addEventListener('focusout', considerPresentation, true);
+
+        // A touch can be held without focusing the link. Leave the source
+        // desk mounted through its native click, even if the results arrive.
+        let clearSourcePress = null;
+        standby.addEventListener('pointerdown', start => {
+            const link = start.target.closest('a[href]');
+            if (!start.isTrusted || !start.isPrimary || start.button !== 0 || !standby.contains(link)) return;
+            clearSourcePress?.();
+            const controller = new AbortController();
+            const active = { capture: true, signal: controller.signal };
+            const clear = () => {
+                controller.abort();
+                if (clearSourcePress !== clear) return;
+                clearSourcePress = null;
+                delete standby.dataset.standbyPointer;
+                considerPresentation();
+            };
+            clearSourcePress = clear;
+            standby.dataset.standbyPointer = '';
+            window.addEventListener('pointerdown', next => {
+                if (next.isPrimary) clear();
+            }, active);
+            window.addEventListener('pointercancel', end => {
+                if (end.pointerId === start.pointerId) clear();
+            }, active);
+            window.addEventListener('pointerup', end => {
+                if (end.pointerId !== start.pointerId) return;
+                if (!link.contains(document.elementFromPoint(end.clientX, end.clientY))) clear();
+                else window.addEventListener('keydown', clear, { ...active, once: true });
+            }, active);
+            standby.addEventListener('click', event => {
+                if (event.isTrusted && event.detail && link.contains(event.target)) requestAnimationFrame(clear);
+            }, { signal: controller.signal });
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) clear();
+            }, { signal: controller.signal });
+        }, { passive: true });
+
         let explicitJump = false;
         if (location.hash === '#nasa-data-container' && document.readyState !== 'complete') {
             const keepReadFocus = event => {
@@ -879,9 +946,10 @@
         }
 
         /* A native recovery card must not take the keyboard from a reader. */
-        #nasa-data-container:has(#planet-search) ~ .catalogue-recovery:not(:focus-within,[data-standby-focus-return]) {
+        #nasa-data-container:has(#planet-search) > .catalogue-recovery:not(:focus-within,[data-standby-focus-return],[data-standby-pointer]) {
             display: none !important;
         }
+        #catalogue-result-mount { display: contents; }
         .catalogue-recovery {
             display: grid !important;
             gap: .7rem;

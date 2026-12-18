@@ -68,6 +68,12 @@
     const catalogue = document.getElementById('nasa-data-container');
     const atmosphereRegistry = document.getElementById('atmosphere-catalog-panel');
     const observatory = document.getElementById('observatory-catalogue-controls');
+    const ready = Boolean(contentSection && trends && claims && databaseConsole && catalogue && atmosphereRegistry);
+    const presentation = catalogue?.itaCataloguePresentation;
+    if (presentation?.held()) {
+      presentation.publish('catalogue-layout', arrangePrimaryFlow);
+      return ready;
+    }
 
     if (main && contentSection && trends && (trends.compareDocumentPosition(contentSection) & Node.DOCUMENT_POSITION_FOLLOWING)) {
       main.insertBefore(contentSection, trends);
@@ -89,7 +95,7 @@
         databaseConsole.insertBefore(catalogue, atmosphereRegistry.nextElementSibling);
       }
     }
-    return Boolean(contentSection && trends && claims && databaseConsole && catalogue && atmosphereRegistry);
+    return ready;
   }
 
   let flowAttempts = 0;
@@ -121,7 +127,12 @@
     const status = document.createElement('div');
     status.className = 'db-hero-status';
     status.innerHTML = '<span class="db-status-chip"><i></i> Research snapshot</span><span class="db-status-chip" data-observatory-hero-count>Verifying catalogue</span><span class="db-status-chip">Browser-local tools</span>';
-    hero.appendChild(status);
+    const presentation = document.getElementById('nasa-data-container')?.itaCataloguePresentation;
+    const attachStatus = () => {
+      if (hero.isConnected && !hero.querySelector('.db-hero-status')) hero.appendChild(status);
+    };
+    if (presentation) presentation.publish('catalogue-hero', attachStatus);
+    else attachStatus();
     const count = status.querySelector('[data-observatory-hero-count]');
     const setCount = message => {
       if (count && count.textContent !== message) count.textContent = message;
