@@ -376,6 +376,23 @@
         }
         .notebook-profile-dialog [data-profile-close] { min-width: 44px; white-space: nowrap; }
         .notebook-profile-dialog [data-profile-target] { margin-inline-start: .25rem; }
+        .notebook-startup[hidden] { display: none !important; }
+        .notebook-startup {
+            margin: .75rem 0 0;
+            padding: .8rem 1rem;
+            border: 1px solid currentColor;
+            border-radius: .4rem;
+        }
+        .notebook-startup p { margin: 0; }
+        .notebook-startup-links { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+        .notebook-startup-links a {
+            display: inline-flex;
+            min-height: 44px;
+            align-items: center;
+            text-decoration: underline;
+            text-underline-offset: .15em;
+        }
+        .notebook-startup-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
         .notebook-profile-dialog :is(button,input,a):focus-visible {
             outline: 2px solid #fff;
             outline-offset: 2px;
@@ -395,10 +412,10 @@
                     <span class="user-display" style="display: none;">Guest</span>
                 </div>
                 <div class="secure-chat-actions-buttons">
-                    <button type="button" class="login-button" data-ita-charge data-open-notebook-profile aria-haspopup="dialog">
+                    <button type="button" class="login-button" data-ita-charge data-open-notebook-profile aria-haspopup="dialog" disabled>
                         Sign in to local profile
                     </button>
-                    <button type="button" id="notebook-sign-out" class="logout-button" data-ita-charge style="display: none;">
+                    <button type="button" id="notebook-sign-out" class="logout-button" data-ita-charge style="display: none;" disabled>
                         Sign out of local profile
                     </button>
                 </div>
@@ -409,9 +426,17 @@
                     <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h18v14H5zM9 10V8a5 5 0 0 1 10 0v2M10 15h8M10 19h5"/></svg>
                     <div><span class="notebook-state-name">NOTEBOOK STATUS</span><span id="key-status" role="status">Checking this browser…</span></div>
                 </div>
-                <button id="manage-keys-btn" class="action-btn" type="button" aria-describedby="key-status" data-ita-charge>Manage notebook</button>
+                <button id="manage-keys-btn" class="action-btn" type="button" aria-describedby="key-status" data-ita-charge disabled>Manage notebook</button>
                 <p class="notebook-boundary">Entries are not sent, synced, or backed up. Keep your notebook password; the vault cannot recover it for you.</p>
             </section>
+            <div id="notebook-startup" class="notebook-startup">
+                <p id="notebook-startup-text" role="status" aria-atomic="true">Loading the local profile and notebook tools…</p>
+                <noscript>This browser notebook requires JavaScript for local encryption. No entries were opened.</noscript>
+                <nav class="notebook-startup-links" aria-label="Notebook recovery">
+                    <a href="members.html">Open Members</a>
+                    <a href="">Retry the notebook</a>
+                </nav>
+            </div>
         </section>
 
         <!-- Chat Container -->
@@ -420,7 +445,7 @@
             <div class="chat-sidebar">
                 <div class="sidebar-header">
                     <h3>🔐 Local vault</h3>
-                    <button id="refresh-users-btn" class="new-chat-btn" type="button" aria-label="Refresh local vault status">
+                    <button id="refresh-users-btn" class="new-chat-btn" type="button" aria-label="Refresh local vault status" disabled>
                         🔄
                     </button>
                 </div>
@@ -478,7 +503,7 @@
                 </div>
             </div>
         </div>
-        <noscript><style>.notebook-profile-bar,.notebook-control-rail,#refresh-users-btn{display:none!important}</style>This browser notebook requires JavaScript for local encryption. No entries were opened.</noscript>
+        <noscript><style>.notebook-profile-bar,.notebook-control-rail,#refresh-users-btn,#notebook-startup-text{display:none!important}</style></noscript>
     </main>
 
     <footer class="site-footer">
@@ -610,8 +635,8 @@
     </dialog>
 
     <!-- Scripts -->
-    <script src="auth-local.js" defer></script>
-    <script src="secure-chat.js" defer></script>
+    <script id="notebook-auth-runtime" src="auth-local.js" defer></script>
+    <script id="notebook-encryption-runtime" src="secure-chat.js" defer></script>
     <script>
         const notebookProfilePanels = {
             login: document.getElementById('login-modal'),
@@ -621,8 +646,92 @@
         let notebookProfilePanel = null;
         let notebookProfileReturn = null;
         let notebookProfileVersion = 0;
+        const notebookStartup = document.getElementById('notebook-startup');
+        const notebookStartupText = document.getElementById('notebook-startup-text');
+        const notebookKeyStatus = document.getElementById('key-status');
+        const notebookSignIn = document.querySelector('[data-open-notebook-profile]');
+        const notebookActions = ['manage-keys-btn', 'refresh-users-btn', 'notebook-sign-out']
+            .map(id => document.getElementById(id));
+        let authScriptFailed = false;
+        let notebookScriptFailed = false;
+        let notebookStartupDeadline = false;
+        let notebookLoadFinished = false;
+        let notebookToolsReady = false;
+
+        function notebookAuthReady() {
+            const auth = window.authManager;
+            return auth?.isLocalPlatform === true && auth?.isReady === true
+                && typeof auth.login === 'function' && typeof auth.register === 'function';
+        }
+
+        function syncNotebookStartup() {
+            const authReady = notebookAuthReady();
+            const notebookReady = typeof window.secureChat?.manage === 'function'
+                && typeof window.secureChat?.refresh === 'function';
+            const authUnavailable = !authReady && (authScriptFailed || notebookLoadFinished || notebookStartupDeadline);
+            const notebookUnavailable = !notebookReady && (notebookScriptFailed || notebookLoadFinished || notebookStartupDeadline);
+            notebookToolsReady = authReady && notebookReady;
+            notebookSignIn.disabled = !authReady;
+            for (const button of notebookActions) button.disabled = !notebookToolsReady;
+
+            if (!notebookReady) {
+                const label = notebookUnavailable ? 'Notebook tools did not start.' : 'Checking this browser…';
+                if (notebookKeyStatus.textContent !== label) notebookKeyStatus.textContent = label;
+            }
+            let message;
+            if (notebookToolsReady) {
+                clearTimeout(notebookStartupTimer);
+                message = 'The local profile and notebook tools are ready.';
+            } else if (authUnavailable && notebookUnavailable) {
+                message = 'Local sign-in and notebook tools did not start. No entries were opened.';
+            } else if (authUnavailable) {
+                message = 'Local sign-in did not start. Retry here or check Members.';
+            } else if (notebookUnavailable) {
+                message = authReady ? 'The encrypted notebook did not start. Local profile sign-in is available.'
+                    : 'The encrypted notebook did not start. Still checking local sign-in.';
+            } else if (authReady) {
+                message = 'Local sign-in is ready. Waiting for the encrypted notebook…';
+            } else if (notebookReady) {
+                message = 'Notebook tools are ready. Waiting for local sign-in…';
+            } else {
+                message = 'Loading the local profile and notebook tools…';
+            }
+            // Let someone finish using the native recovery links if readiness changes underneath them.
+            notebookStartup.hidden = notebookToolsReady && !notebookStartup.contains(document.activeElement);
+            if (notebookStartupText.textContent !== message) notebookStartupText.textContent = message;
+        }
+
+        const notebookStartupTimer = setTimeout(() => {
+            notebookStartupDeadline = true;
+            syncNotebookStartup();
+        }, 3500);
+        document.getElementById('notebook-auth-runtime').addEventListener('error', () => {
+            authScriptFailed = true;
+            syncNotebookStartup();
+        });
+        document.getElementById('notebook-encryption-runtime').addEventListener('error', () => {
+            notebookScriptFailed = true;
+            syncNotebookStartup();
+        });
+        for (const scriptId of ['notebook-auth-runtime', 'notebook-encryption-runtime']) {
+            document.getElementById(scriptId).addEventListener('load', syncNotebookStartup);
+        }
+        document.addEventListener('auth:ready', syncNotebookStartup);
+        document.addEventListener('DOMContentLoaded', () => queueMicrotask(syncNotebookStartup), { once: true });
+        window.addEventListener('load', () => {
+            notebookLoadFinished = true;
+            syncNotebookStartup();
+        }, { once: true });
+        notebookStartup.addEventListener('focusout', event => {
+            if (event.relatedTarget && notebookStartup.contains(event.relatedTarget)) return;
+            requestAnimationFrame(() => {
+                if (notebookToolsReady && !notebookStartup.contains(document.activeElement)) notebookStartup.hidden = true;
+            });
+        });
+        syncNotebookStartup();
 
         function openNotebookProfileDialog(kind = 'login', opener = document.activeElement) {
+            if (!notebookAuthReady()) return false;
             const next = notebookProfilePanels[kind];
             if (!(next instanceof HTMLDialogElement)) return false;
             if (next.open) return true;
@@ -661,8 +770,9 @@
                 if (current !== document.body && current !== opener && !panel.contains(current)) return;
                 const canFocus = node => node?.isConnected && !node.hidden && !node.disabled
                     && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
-                const target = canFocus(opener) ? opener : document.getElementById('manage-keys-btn');
-                if (canFocus(target)) target.focus({ preventScroll: true });
+                const target = [opener, document.getElementById('manage-keys-btn'),
+                    notebookStartup.querySelector('a[href="members.html"]')].find(canFocus);
+                target?.focus({ preventScroll: true });
             });
         }
 
@@ -671,30 +781,18 @@
                 && notebookProfilePanel === notebookProfilePanels[kind] && notebookProfilePanel.open;
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const syncAuthUI = () => {
-                if (window.authManager) {
-                    authManager.updateUI();
-                } else {
-                    setTimeout(syncAuthUI, 250);
-                }
-            };
-            syncAuthUI();
-        });
-
         async function handleLogin(event) {
             event.preventDefault();
+            if (!notebookAuthReady()) {
+                syncNotebookStartup();
+                return;
+            }
             const dialogVersion = notebookProfileVersion;
             const username = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
 
             if (!username || !password) {
                 alert('Please enter both your username/email and password.');
-                return;
-            }
-
-            if (!window.authManager) {
-                alert('Authentication system is still loading. Please try again in a moment.');
                 return;
             }
 
@@ -714,6 +812,10 @@
 
         async function handleRegister(event) {
             event.preventDefault();
+            if (!notebookAuthReady()) {
+                syncNotebookStartup();
+                return;
+            }
             const dialogVersion = notebookProfileVersion;
 
             const username = document.getElementById('register-username').value.trim();
@@ -731,11 +833,6 @@
                 return;
             }
 
-            if (!window.authManager) {
-                alert('Authentication system is still loading. Please try again in a moment.');
-                return;
-            }
-
             try {
                 const result = await authManager.register(username, email, password, fullName);
                 if (!currentNotebookProfileRequest('register', dialogVersion)) return;
@@ -747,7 +844,9 @@
                     }
                     notebookProfilePanels.register.close();
                     notebookProfileStatus.textContent = 'Local profile created. You’re signed in.';
-                    document.getElementById('manage-keys-btn')?.focus();
+                    const manage = document.getElementById('manage-keys-btn');
+                    if (manage?.disabled) notebookStartup.querySelector('a[href="members.html"]')?.focus({ preventScroll: true });
+                    else manage?.focus();
                 } else {
                     alert(result.error || 'Registration failed. Please try again.');
                 }
