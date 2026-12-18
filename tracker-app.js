@@ -307,7 +307,38 @@
   }
 
   function SystemsTable({ stars, selectedId, onSelect }) {
-    return h('div', { className: 'tracker-table-region', role: 'region', 'aria-labelledby': 'tracker-table-title', tabIndex: 0 },
+    const tableRegion = useRef(null);
+    const revealFocusedAction = button => {
+      const scroller = tableRegion.current;
+      if (!scroller || !scroller.contains(button) || !button?.matches('tbody button:focus-visible')
+        || scroller.scrollWidth <= scroller.clientWidth) return;
+      const style = getComputedStyle(button);
+      // The shared ring needs 3px + 2px (4px + 3px in high contrast).
+      // Reserve its final size even on the first frame of a transition.
+      const standardHalo = button.closest('.high-contrast') ? 7 : 5;
+      const halo = Math.max(standardHalo,
+        (parseFloat(style.outlineWidth) || 0) + (parseFloat(style.outlineOffset) || 0));
+      const scrollport = scroller.getBoundingClientRect();
+      const panelStyle = getComputedStyle(scroller);
+      const extension = panelStyle.boxSizing === 'border-box' ? 0 :
+        ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+          .reduce((sum, side) => sum + (parseFloat(panelStyle[side]) || 0), 0);
+      const borderBoxWidth = (parseFloat(panelStyle.width) || 0) + extension;
+      // The entrance reveal scales the painted box, but scrollBy and the
+      // scrollport's client measurements are in unscaled CSS pixels.
+      const scale = borderBoxWidth > 0 ? scrollport.width / borderBoxWidth : 1;
+      if (!(scale > 0)) return;
+      const box = button.getBoundingClientRect();
+      const left = (box.left - scrollport.left) / scale - scroller.clientLeft - halo;
+      const right = (box.right - scrollport.left) / scale - scroller.clientLeft - scroller.clientWidth + halo;
+      // Preserve already visible actions and native vertical focus scrolling.
+      const change = left < -.25 ? Math.floor(left) : right > .25 ? Math.ceil(right) : 0;
+      if (change) scroller.scrollBy({ left: change, behavior: 'instant' });
+    };
+    // Inspect becomes the wider Selected label without losing focus.
+    useLayoutEffect(() => { revealFocusedAction(document.activeElement); }, [selectedId]);
+    return h('div', { className: 'tracker-table-region', role: 'region', 'aria-labelledby': 'tracker-table-title',
+      tabIndex: 0, ref: tableRegion, onFocus: event => revealFocusedAction(event.target) },
       h('table', null,
         h('caption', { id: 'tracker-table-title' }, 'Filtered local stellar-neighbourhood catalogue'),
         h('thead', null, h('tr', null,
