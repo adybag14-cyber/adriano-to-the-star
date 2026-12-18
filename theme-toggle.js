@@ -235,6 +235,8 @@ class ThemeToggle {
 
             // Keyboard navigation
             option.addEventListener('keydown', (e) => {
+                if (e.key.startsWith('Arrow') && (e.defaultPrevented || e.isComposing ||
+                    e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) return;
                 let targetIndex = index;
                 if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
                     e.preventDefault();
